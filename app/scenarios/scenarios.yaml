@@ -1,0 +1,691 @@
+# BLUESHIFT scenario definitions.
+# Edit or add scenarios here; app/scenarios/__init__.py validates this file with Pydantic.
+# Alert and IOC `mitre` lists reference MITRE ATT&CK v20 (Enterprise + Mobile) IDs.
+shift:
+  start_min: 480
+  end_min: 960
+  sla_default:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+scenarios:
+  ransomware_tuesday:
+    id: ransomware_tuesday
+    name: Ransomware staging on month-end
+    company: Northwind Freight
+    profile: 420 staff · hybrid · freight & customs brokerage · M365, Okta, CrowdStrike, NetFlow
+    brief: A quiet Tuesday shift. Finance is closing month-end. EDR is noisy with a new detection cluster.
+    threat_level: ELEVATED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      FIN-WS-14:
+        owner: Finance
+        criticality: high
+        os: Windows 11 24H2
+        services: ERP client, month-end close workbook, mapped finance share
+      FIN-WS-22:
+        owner: Finance
+        criticality: medium
+        os: Windows 11 24H2
+        services: AP inbox, expense portal
+      DC-01:
+        owner: IT Infrastructure
+        criticality: critical
+        os: Windows Server 2022
+        services: AD DS, DNS, DHCP
+      BACKUP-SRV-02:
+        owner: IT Infrastructure
+        criticality: high
+        os: Windows Server 2022
+        services: Veeam backup jobs
+    users:
+      m.velasquez:
+        name: Mateo Velasquez
+        dept: Finance
+        role: Senior Accountant
+        mfa: push
+        notes: Month-end close owner; approved for ERP export
+      svc-backup:
+        name: Backup Service Account
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: Veeam backup jobs; no interactive logins expected
+      ap.clerk:
+        name: Priya Shah
+        dept: Finance
+        role: AP Clerk
+        mfa: push
+        notes: Handles vendor invoices and month-end archive
+    iocs:
+      185.220.101.47:
+        verdict: malicious
+        note: Cobalt Strike beacon C2, 14 hits in 30d, Tor exit ASN
+        mitre:
+        - T1071.001
+      45.148.10.22:
+        verdict: malicious
+        note: Ransomware affiliate staging host
+        mitre:
+        - T1071.001
+      update.microsoft-cdn.top:
+        verdict: malicious
+        note: Typosquat update domain, registered 6 days ago
+        mitre:
+        - T1071.001
+      nordwind-logistics.com:
+        verdict: benign
+        note: Long-standing vendor domain on finance allowlist
+        mitre:
+        - T1566.001
+      comsvcs.dll:
+        verdict: dual-use
+        note: Signed Windows DLL frequently abused for LSASS dumping
+        mitre:
+        - T1003.001
+        - T1218.011
+    alerts:
+    - id: ALT-7301
+      title: Credential dumping on finance workstation
+      source: EDR · CrowdStrike
+      severity: critical
+      entity: FIN-WS-14
+      entity_type: host
+      signal: LSASS memory read by rundll32.exe invoking comsvcs.dll MiniDump (T1003.001)
+      evidence:
+      - 08:02:11 EDR FIN-WS-14 rundll32.exe opened lsass.exe with PROCESS_VM_READ
+      - 08:02:14 EDR FIN-WS-14 comsvcs.dll MiniDump written to C:\Windows\Temp\dbg_0412.dmp
+      - 08:02:40 NetFlow FIN-WS-14 → 185.220.101.47:443, 1.8 MB outbound
+      - 08:03:02 EDR FIN-WS-14 14 files renamed with .locked extension in D:\Finance\Close
+      ground_truth: true_positive
+      attack_type: Ransomware staging
+      arrival_min: 0
+      recommended_action:
+        action: isolate_host
+        target: FIN-WS-14
+      mitre:
+      - T1003.001
+      - T1218.011
+      - T1486
+    - id: ALT-7302
+      title: Macro-enabled invoice from external sender
+      source: Email Gateway
+      severity: medium
+      entity: ap@northwindfreight.com
+      entity_type: mailbox
+      signal: Macro-enabled .docm invoice from first-time sender to AP inbox
+      evidence:
+      - '08:04:22 Email GW From: billing@nordwind-logistics.com DKIM pass, SPF pass'
+      - Attachment Invoice_7302.docm signed by vendor ERP platform; 38 similar invoices in 90 days
+      - Recipient ap.clerk has opened 12 messages from this sender with zero prior incidents
+      ground_truth: false_positive
+      attack_type: Benign vendor invoice
+      arrival_min: 6
+      mitre:
+      - T1566.001
+      - T1204.002
+    - id: ALT-7303
+      title: Impossible travel on backup service account
+      source: IdP · Okta
+      severity: high
+      entity: svc-backup
+      entity_type: user
+      signal: Impossible travel sign-in and privilege change for service account
+      evidence:
+      - 08:05:10 Okta svc-backup sign-in from 185.220.101.47 (Frankfurt) — success, MFA none
+      - Previous sign-in 07:40 from 10.20.4.18 (Chicago backup server)
+      - 08:05:31 Okta svc-backup added to 'Backup Operators' group
+      - 08:05:48 Okta svc-backup password changed
+      ground_truth: true_positive
+      attack_type: Credential theft / privilege escalation
+      arrival_min: 11
+      recommended_action:
+        action: disable_user
+        target: svc-backup
+      mitre:
+      - T1078
+      - T1098
+      - T1556
+    - id: ALT-7304
+      title: Periodic beacon to rare ASN
+      source: NetFlow
+      severity: high
+      entity: FIN-WS-14
+      entity_type: host
+      signal: Beacon every 60s to rare ASN with typosquatted TLS SNI
+      evidence:
+      - 08:06–08:16 NetFlow FIN-WS-14 → 185.220.101.47:443 every 60s ±2s, 4.1 MB total
+      - 'TLS SNI: update.microsoft-cdn.top'
+      - Same JA3 fingerprint as 3 prior C2 alerts this quarter
+      ground_truth: true_positive
+      attack_type: C2 beaconing
+      arrival_min: 17
+      recommended_action:
+        action: block_ip
+        target: 185.220.101.47
+      mitre:
+      - T1071.001
+    - id: ALT-7305
+      title: Bulk rename of finance spreadsheets
+      source: DLP
+      severity: low
+      entity: ap.clerk
+      entity_type: user
+      signal: 38 files renamed in shared finance drive
+      evidence:
+      - 08:07:40 DLP ap.clerk renamed 38 files in Finance\Close
+      - 'Change ticket CHG-2211: ''month-end archive renaming'' approved 07:30'
+      - No external transfer; all files remain in SharePoint
+      ground_truth: false_positive
+      attack_type: Approved month-end archive
+      arrival_min: 23
+      mitre:
+      - T1074.001
+    - id: ALT-7306
+      title: LSASS access blocked by EDR policy
+      source: EDR · CrowdStrike
+      severity: medium
+      entity: FIN-WS-22
+      entity_type: host
+      signal: LSASS access blocked — signed IT tool
+      evidence:
+      - 08:09:02 EDR FIN-WS-22 pwAudit.exe (signed, IT Ops) requested handle to lsass.exe — blocked
+      - 'Change ticket CHG-2210: ''quarterly password audit tool rollout'' approved'
+      - Tool hash matches allowlisted IT baseline
+      ground_truth: false_positive
+      attack_type: Approved IT password audit
+      arrival_min: 29
+      mitre:
+      - T1003.001
+  bec_monday:
+    id: bec_monday
+    name: Business email compromise, Monday AP
+    company: Halcyon Studio
+    profile: 140 staff · creative agency · Google Workspace, Okta, macOS fleet
+    brief: Monday morning. The AP inbox is busy and the CEO is traveling with spotty signal.
+    threat_level: GUARDED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      AP-MBP-07:
+        owner: Finance
+        criticality: high
+        os: macOS 15
+        services: AP inbox, banking portal
+      CEO-MBP-01:
+        owner: Executive
+        criticality: high
+        os: macOS 15
+        services: Email, board materials
+      DRIVE-AP:
+        owner: Finance
+        criticality: medium
+        os: Google Workspace
+        services: AP shared drive, vendor contracts
+    users:
+      r.lopez:
+        name: Rosa Lopez
+        dept: Finance
+        role: AP Lead
+        mfa: push
+        notes: Owns wire approvals; works 08:00–17:00 CT
+      e.chen:
+        name: Eric Chen
+        dept: Executive
+        role: CEO
+        mfa: push
+        notes: Traveling this week, intermittent connectivity
+      m.doyle:
+        name: Mina Doyle
+        dept: Finance
+        role: Finance Director
+        mfa: push
+        notes: Approves invoices over $10k
+    iocs:
+      halcyon-studios.co:
+        verdict: malicious
+        note: Lookalike domain registered 4 days ago, SPF fail
+        mitre:
+        - T1566
+        - T1585.002
+        - T1660
+      103.75.44.12:
+        verdict: malicious
+        note: Credential stuffing proxy, 2 prior BEC cases
+        mitre:
+        - T1621
+        - T1635
+        - T1078
+      pay-halcyon.biz:
+        verdict: malicious
+        note: Newly registered wire-fraud domain
+        mitre:
+        - T1585.002
+        - T1566
+      quickbooks.intuit.com:
+        verdict: benign
+        note: Legitimate Intuit domain
+        mitre: []
+    alerts:
+    - id: ALT-8110
+      title: CEO impersonation email to AP
+      source: Email Gateway
+      severity: high
+      entity: r.lopez@halcyon.studio
+      entity_type: mailbox
+      signal: Inbound email impersonating CEO from lookalike domain
+      evidence:
+      - '08:01 From: ceo@halcyon-studios.co — SPF fail, domain registered 4 days ago'
+      - 'Subject: ''Quiet favor — need this today''; Reply-To: eric.chen.ceo@gmail.com'
+      - Body asks for discreet wire confirmation; no link or attachment
+      ground_truth: true_positive
+      attack_type: CEO impersonation (BEC)
+      arrival_min: 0
+      recommended_action:
+        action: quarantine_email
+        target: r.lopez@halcyon.studio
+      mitre:
+      - T1566
+      - T1585.002
+      - T1660
+    - id: ALT-8111
+      title: MFA fatigue on AP lead account
+      source: IdP · Okta
+      severity: high
+      entity: r.lopez
+      entity_type: user
+      signal: 12 MFA push prompts in 4 minutes, one approved
+      evidence:
+      - '07:58–08:02 Okta Verify: 12 push prompts for r.lopez — 10 denied, 1 approved at 08:02:41'
+      - Source IP 103.75.44.12 (Lagos) vs usual 10.10.x office range
+      - New device fingerprint enrolled immediately after approval
+      ground_truth: true_positive
+      attack_type: Credential stuffing → MFA fatigue
+      arrival_min: 5
+      recommended_action:
+        action: disable_user
+        target: r.lopez
+      mitre:
+      - T1621
+      - T1635
+      - T1078
+    - id: ALT-8112
+      title: Inbox forwarding rule to external Gmail
+      source: Workspace Audit
+      severity: critical
+      entity: r.lopez@halcyon.studio
+      entity_type: mailbox
+      signal: New inbox forwarding rule created for invoice threads
+      evidence:
+      - 08:06 Workspace r.lopez created filter 'invoice' → forward to eric.chen.ceo@gmail.com
+      - Rule created from 103.75.44.12; no change ticket
+      - Mailbox holds 14 active wire-related threads
+      ground_truth: true_positive
+      attack_type: BEC persistence
+      arrival_min: 11
+      recommended_action:
+        action: reset_credentials
+        target: r.lopez
+      mitre:
+      - T1114.003
+    - id: ALT-8113
+      title: Newsletter unsubscribe spike
+      source: Email Gateway
+      severity: low
+      entity: marketing@halcyon.studio
+      entity_type: mailbox
+      signal: 41 unsubscribe requests in 10 minutes
+      evidence:
+      - 08:14 41 unsubscribe clicks for campaign 'Q4 reel' — all from known subscriber IPs
+      - No spoofing indicators; campaign was sent 07:30 today
+      - Same churn pattern as the last three campaigns
+      ground_truth: false_positive
+      attack_type: Normal campaign churn
+      arrival_min: 21
+      mitre: []
+    - id: ALT-8114
+      title: HTML invoice flagged by sandbox
+      source: DLP
+      severity: medium
+      entity: m.doyle
+      entity_type: user
+      signal: Invoice HTML attachment flagged by sandbox
+      evidence:
+      - '08:17 From: invoices@quickbooks-halcyon.com — DKIM pass, on vendor allowlist'
+      - HTML invoice links to quickbooks.intuit.com; 200+ similar per week, 0 detections
+      - Recipient m.doyle has interacted with this vendor for 2 years
+      ground_truth: false_positive
+      attack_type: Legit vendor e-invoice
+      arrival_min: 28
+      mitre:
+      - T1566.001
+      - T1204.002
+  insider_exfil:
+    id: insider_exfil
+    name: Insider exfiltration before resignation
+    company: Meridian Health
+    profile: 2,300 staff · regional clinic network · Epic, M365, CrowdStrike, Netskope
+    brief: A research coordinator resigned on Friday. DLP has been unusually loud all weekend.
+    threat_level: GUARDED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      RES-LAP-31:
+        owner: Research
+        criticality: high
+        os: Windows 11
+        services: Clinical research share, Epic reporting
+      RES-LAP-44:
+        owner: Research
+        criticality: medium
+        os: Windows 11
+        services: Research laptops, shared drive sync
+    users:
+      t.nguyen:
+        name: Thanh Nguyen
+        dept: Research
+        role: Clinical Research Coordinator
+        mfa: push
+        notes: Resignation submitted Friday 17:04; last day next Friday
+      a.okafor:
+        name: Amara Okafor
+        dept: Nursing
+        role: Nurse Manager
+        mfa: push
+        notes: On approved on-call rota this weekend
+      it.deploy:
+        name: IT Deployment
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: SCCM software deployment
+    iocs:
+      dropbox.com:
+        verdict: benign
+        note: Legitimate consumer cloud storage
+        mitre:
+        - T1567.002
+      198.51.100.77:
+        verdict: suspicious
+        note: Commercial VPN exit node
+        mitre:
+        - T1071.001
+      t.nguyen.private@gmail.com:
+        verdict: suspicious
+        note: Personal webmail, not in corporate directory
+        mitre:
+        - T1567.002
+        - T1114.003
+    alerts:
+    - id: ALT-9201
+      title: 3.2 GB uploaded to personal Dropbox
+      source: DLP · Netskope
+      severity: high
+      entity: t.nguyen
+      entity_type: user
+      signal: Large upload from clinical research share to personal cloud account
+      evidence:
+      - 03:12–03:48 Netskope 3.2 GB uploaded to dropbox.com personal account t.nguyen.private@…
+      - 'Source: \\MERIDIAN\Research\Trial-4412 (12k rows incl. patient identifiers)'
+      - Resignation submitted Friday 17:04; last day next Friday
+      ground_truth: true_positive
+      attack_type: Insider data exfiltration
+      arrival_min: 0
+      recommended_action:
+        action: disable_user
+        target: t.nguyen
+      mitre:
+      - T1567.002
+      - T1074.001
+    - id: ALT-9202
+      title: USB mass storage mounted after hours
+      source: EDR · CrowdStrike
+      severity: medium
+      entity: RES-LAP-31
+      entity_type: host
+      signal: Unapproved USB mounted at 02:58, 1.4 GB copied
+      evidence:
+      - 02:58 EDR RES-LAP-31 USB SanDisk 128GB mounted — device not in approved asset list
+      - 1.4 GB copied from Research\Trial-4412 to E:\export
+      - Badge logs show t.nguyen on site at 02:51
+      ground_truth: true_positive
+      attack_type: Exfiltration via removable media
+      arrival_min: 8
+      recommended_action:
+        action: isolate_host
+        target: RES-LAP-31
+      mitre:
+      - T1052.001
+      - T1074.001
+    - id: ALT-9203
+      title: Patient records accessed outside schedule
+      source: IdP · Epic
+      severity: medium
+      entity: a.okafor
+      entity_type: user
+      signal: 18 chart views between 04:10 and 04:40
+      evidence:
+      - 04:10–04:40 Epic 18 chart views by a.okafor
+      - Nurse Manager on approved on-call rota — schedule change SCH-3391
+      - All views in her assigned ward; no export events
+      ground_truth: false_positive
+      attack_type: Approved on-call access
+      arrival_min: 15
+      mitre:
+      - T1078
+    - id: ALT-9204
+      title: Auto-forward to personal Gmail enabled
+      source: Workspace Audit
+      severity: high
+      entity: t.nguyen
+      entity_type: user
+      signal: Mail rule forwarding Trial-4412 and budget mail externally
+      evidence:
+      - '04:02 Rule created: mail with ''Trial-4412'' or ''budget'' → t.nguyen.private@gmail.com'
+      - Rule created from RES-LAP-31; 9 messages forwarded so far
+      - No approved business justification on file
+      ground_truth: true_positive
+      attack_type: Insider exfiltration persistence
+      arrival_min: 22
+      recommended_action:
+        action: reset_credentials
+        target: t.nguyen
+      mitre:
+      - T1114.003
+    - id: ALT-9205
+      title: Unsigned binary in temp folder
+      source: EDR · CrowdStrike
+      severity: medium
+      entity: RES-LAP-44
+      entity_type: host
+      signal: Unsigned binary launched from C:\Users\Public\tmp
+      evidence:
+      - C:\Users\Public\tmp\install_4412.exe is unsigned
+      - 'Parent process: SCCM remote deploy (IT baseline)'
+      - Hash matches approved deployment package 'Clinical App 4.12'; 60 hosts have same hash
+      ground_truth: false_positive
+      attack_type: Approved software deployment
+      arrival_min: 30
+      mitre:
+      - T1204.002
+  cloud_key_leak:
+    id: cloud_key_leak
+    name: Leaked AWS key in public repo
+    company: Cinder Labs
+    profile: 60 staff · B2B SaaS · AWS, GitHub, Okta, GuardDuty
+    brief: A weekend code push went public. GuardDuty is waking up in an unused region.
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      prod-api:
+        owner: Platform
+        criticality: critical
+        os: AWS us-east-1
+        services: Production API, customer data plane
+      ci-runner:
+        owner: Platform
+        criticality: high
+        os: Ubuntu 24.04
+        services: GitHub Actions runner, deploy role
+      s3-cinder-customer-exports:
+        owner: Data
+        criticality: critical
+        os: AWS S3
+        services: 1.2M customer export files
+      iam-deploy:
+        owner: Platform
+        criticality: high
+        os: AWS IAM
+        services: CI deploy role svc-deploy
+    users:
+      svc-deploy:
+        name: CI Deploy Role
+        dept: Platform
+        role: IAM role / access key
+        mfa: none
+        notes: Used only by ci-runner 10.40.1.9; long-lived key AKIA…DEPLOY
+      d.park:
+        name: Dana Park
+        dept: Executive
+        role: CTO
+        mfa: push
+        notes: On-call executive for Sev-1
+      contractor.jules:
+        name: Jules Martin
+        dept: Contractor
+        role: Frontend contractor
+        mfa: push
+        notes: Occasional after-hours commits
+    iocs:
+      203.0.113.66:
+        verdict: malicious
+        note: Known cloud-credential scanner, 3 ASN hops
+        mitre:
+        - T1078.004
+        - T1552.001
+      198.51.100.23:
+        verdict: malicious
+        note: Credential abuse proxy
+        mitre:
+        - T1078.004
+      AKIA...DEPLOY:
+        verdict: compromised
+        note: Long-lived CI access key committed to public repo
+        mitre:
+        - T1552.001
+        - T1098.001
+      pool.minexmr.com:
+        verdict: malicious
+        note: Monero mining pool
+        mitre:
+        - T1496
+    alerts:
+    - id: ALT-5301
+      title: Access key used from unknown IP
+      source: CloudTrail
+      severity: high
+      entity: AKIA...DEPLOY
+      entity_type: key
+      signal: Access key used outside CI window from unknown IP
+      evidence:
+      - 05:12 CloudTrail GetCallerIdentity + ListBuckets from 203.0.113.66
+      - Key AKIA...DEPLOY belongs to svc-deploy (CI); normal source ci-runner 10.40.1.9
+      - GitHub repo cinder-labs/infra made public 05:02; key removed from commit at 05:19
+      ground_truth: true_positive
+      attack_type: Leaked cloud access key
+      arrival_min: 0
+      recommended_action:
+        action: rotate_access_key
+        target: AKIA...DEPLOY
+      mitre:
+      - T1552.001
+      - T1078.004
+    - id: ALT-5302
+      title: CreateUser with AdministratorAccess
+      source: CloudTrail
+      severity: critical
+      entity: svc-deploy
+      entity_type: user
+      signal: IAM user created with admin policy from unusual region
+      evidence:
+      - 05:18 IAM CreateUser 'svc-backup-temp'
+      - AttachUserPolicy AdministratorAccess; source 203.0.113.66 (ap-southeast-1)
+      - No change ticket; IAM changes normally come from Terraform role
+      ground_truth: true_positive
+      attack_type: IAM privilege escalation
+      arrival_min: 4
+      recommended_action:
+        action: disable_user
+        target: svc-backup-temp
+      mitre:
+      - T1098.001
+      - T1098
+    - id: ALT-5303
+      title: Crypto mining instances launched
+      source: GuardDuty
+      severity: high
+      entity: i-0f3a9c2
+      entity_type: host
+      signal: Crypto mining instance launched in unused region
+      evidence:
+      - 05:24 RunInstances c5.4xlarge ×2 in ap-southeast-1, tag svc-backup-temp
+      - Egress to pool.minexmr.com; spend so far $340
+      - Region has never been used by this account
+      ground_truth: true_positive
+      attack_type: Resource hijacking / cryptomining
+      arrival_min: 9
+      recommended_action:
+        action: isolate_host
+        target: i-0f3a9c2
+      mitre:
+      - T1496
+    - id: ALT-5304
+      title: S3 Block Public Access disabled
+      source: CloudTrail
+      severity: high
+      entity: s3-cinder-customer-exports
+      entity_type: bucket
+      signal: Bucket public access block removed and ACL set public-read
+      evidence:
+      - 05:27 PutBucketPublicAccessBlock from svc-backup-temp
+      - ACL set public-read on bucket; 0 external GETs observed yet
+      - Bucket holds 1.2M customer export files
+      ground_truth: true_positive
+      attack_type: Data exposure attempt
+      arrival_min: 13
+      recommended_action:
+        action: block_ip
+        target: 203.0.113.66
+      mitre:
+      - T1530
+    - id: ALT-5305
+      title: Failed MFA for contractor account
+      source: IdP · Okta
+      severity: low
+      entity: contractor.jules
+      entity_type: user
+      signal: Single failed MFA prompt
+      evidence:
+      - 07:40 One failed Okta Verify prompt for contractor.jules
+      - Correct password, user mistyped code; success at 07:41 from usual IP
+      - No other anomalies on the account
+      ground_truth: false_positive
+      attack_type: User typo
+      arrival_min: 20
+      mitre:
+      - T1078

@@ -1,0 +1,29 @@
+# Python-generated files
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+
+# Local configuration and secrets (keep the example file)
+.env
+.env.*
+!.env.example
+
+# Runtime state: SQLite history / knowledge base and eval output
+data/
+eval_report.json
+
+# Tooling caches / coverage
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# macOS
+.DS_Store

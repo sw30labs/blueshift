@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BLUESHIFT documentation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --paper: #060a0c;
+      --ink: #e8f0ec;
+      --muted: #9db2ae;
+      --soft: #7f9894;
+      --accent: #5ff2c8;
+      --link: #6db8ff;
+      --rule: rgba(232, 240, 236, 0.12);
+      --sans: 'Geist', system-ui, sans-serif;
+      --serif: 'Instrument Serif', 'Noto Serif', serif;
+      --mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--sans);
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 4rem 2rem;
+    }
+    .frame { max-width: 1080px; margin: 0 auto; }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--serif);
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+      margin-bottom: 0.9rem;
+    }
+    .lead {
+      max-width: 62ch;
+      font-size: 1rem;
+      line-height: 1.6;
+      color: var(--muted);
+      margin-bottom: 3rem;
+    }
+    .doc-list { border-top: 1px solid var(--rule); }
+    .doc {
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1.1fr) minmax(0, 1fr) 96px;
+      gap: 1.5rem;
+      align-items: baseline;
+      padding: 1.6rem 0;
+      border-bottom: 1px solid var(--rule);
+      text-decoration: none;
+      color: inherit;
+    }
+    .doc:hover .title { color: var(--accent); }
+    .doc:hover .go { color: var(--accent); }
+    .num {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      color: var(--soft);
+    }
+    .title {
+      font-family: var(--serif);
+      font-size: 1.65rem;
+      line-height: 1.15;
+      transition: color 0.15s;
+    }
+    .desc {
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+    .go {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      color: var(--link);
+      text-align: right;
+      transition: color 0.15s;
+    }
+    .foot {
+      margin-top: 2.5rem;
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--soft);
+    }
+    .foot a { color: var(--link); text-decoration: none; }
+    @media (max-width: 720px) {
+      .doc { grid-template-columns: 40px minmax(0, 1fr); }
+      .desc, .go { grid-column: 2; text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">BLUESHIFT · Documentation</p>
+    <h1>Diagrams for the SOC process simulator</h1>
+    <p class="lead">Five views of the system: what runs where, what data feeds it today and on the roadmap, how a case moves through the playbook, how a human approval resumes the paused LangGraph run, and where the roadmap goes next. All generated with the diagram-design skill on the BLUESHIFT dark profile.</p>
+
+    <div class="doc-list">
+      <a class="doc" href="architecture.html">
+        <span class="num">01</span>
+        <span class="title">System architecture</span>
+        <span class="desc">Dashboard, FastAPI server, process engine, YAML and ATT&amp;CK knowledge base, SQLite run history, and the LLM endpoint.</span>
+        <span class="go">OPEN →</span>
+      </a>
+      <a class="doc" href="data-flow.html">
+        <span class="num">02</span>
+        <span class="title">Data sources &amp; stores</span>
+        <span class="desc">Current sources — MITRE ATT&amp;CK, scenarios, prompts/playbooks, LLM endpoint, FIELD NOTES and run history — plus roadmap sources: a second model, a judge, Neo4j, vectors and real telemetry.</span>
+        <span class="go">OPEN →</span>
+      </a>
+      <a class="doc" href="incident-lifecycle.html">
+        <span class="num">03</span>
+        <span class="title">Incident lifecycle</span>
+        <span class="desc">Triage to review as a state machine: auto-approved actions, the human approval wait state, the denied shortcut, terminal outcomes, and review lessons flowing into FIELD NOTES.</span>
+        <span class="go">OPEN →</span>
+      </a>
+      <a class="doc" href="approval-sequence.html">
+        <span class="num">04</span>
+        <span class="title">Approval handshake</span>
+        <span class="desc">The interrupt/resume sequence: manager advice with prior decisions, pending approval over SSE, human decision, and the Command that resumes the graph.</span>
+        <span class="go">OPEN →</span>
+      </a>
+      <a class="doc" href="roadmap.html">
+        <span class="num">05</span>
+        <span class="title">Roadmap</span>
+        <span class="desc">Gantt-style view of shipped, now, next and later: FIELD NOTES Phase 2, dual-model brute force + judge, Neo4j coverage graph, hybrid retrieval, multi-shift campaigns.</span>
+        <span class="go">OPEN →</span>
+      </a>
+    </div>
+
+    <div class="foot">
+      <a href="../README.md">README</a> · <a href="ROADMAP.md">Roadmap</a> · <a href="adr/README.md">ADRs</a>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,165 @@
+# BLUESHIFT FIELD NOTES — curated knowledge base seed.
+# Validated by Pydantic (KnowledgeFile) and loaded by app/knowledge/__init__.py.
+# These are human-curated, verified notes. Auto-ingested past cases are stored
+# as draft entries in SQLite; a reviewer verifies or deprecates them in FIELD NOTES.
+
+version: "1.0"
+
+notes:
+  - id: NOTE-RANSOM-ISOLATE
+    title: Isolate the host before resetting credentials
+    scenario_id: ransomware_tuesday
+    playbook_id: ransomware
+    severity: critical
+    entity_type: host
+    mitre: [T1003.001, T1486, T1071.001]
+    tags: [containment, evidence, ransomware, lsass]
+    summary: On credential-dumping or ransomware-staging hosts, isolate the host first to cut C2 and lateral movement while volatile evidence is still fresh.
+    lessons:
+      - "Host isolation stops C2 beaconing and lateral movement immediately; credential resets and persistence removal follow once the host is contained."
+      - "Preserve memory and process evidence before rebooting or wiping a staging host."
+    do_not_do:
+      - "Do not reset credentials before isolating the host; active attacker sessions can re-establish access."
+      - "Do not treat a clean EDR scan as proof of containment while C2 beaconing is still observed."
+
+  - id: NOTE-RANSOM-PERSISTENCE
+    title: Containment is not eradication — remove persistence
+    scenario_id: ransomware_tuesday
+    playbook_id: ransomware
+    severity: critical
+    entity_type: host
+    mitre: [T1098, T1556, T1486]
+    tags: [eradication, persistence, backup-account]
+    summary: Ransomware cases often use a compromised backup or service account to stage or re-enter; isolate, reset credentials, and remove persistence before restoring service.
+    lessons:
+      - "Check backup-service and service-account activity for staging or re-entry before restoring production."
+      - "Require at least one eradication action (remove_persistence, reset_credentials, block_ip) before recovery."
+    do_not_do:
+      - "Do not restore a host immediately after isolation without eradicating persistence."
+      - "Do not ignore an impossible-travel or backup-service alert because the host looks healthy."
+
+  - id: NOTE-BEC-QUARANTINE
+    title: BEC — quarantine the mailbox and remove forwarding rules
+    scenario_id: bec_monday
+    playbook_id: bec_phishing
+    severity: high
+    entity_type: mailbox
+    mitre: [T1566, T1566.001, T1114.003, T1621, T1585.002]
+    tags: [bec, phishing, mailbox, forwarding-rule]
+    summary: Business email compromise needs mailbox quarantine, forwarding-rule removal, session revocation, and a check for related MFA-fatigue or lookalike-domain activity.
+    lessons:
+      - "Remove external forwarding rules and revoke sessions; a password reset alone does not evict a stolen token."
+      - "Check threat_intel's allowlist verdict and sender history: a vendor domain on the finance allowlist with DKIM/SPF pass and many prior clean invoices is benign even if its name resembles another brand."
+      - "Treat a routine-looking invoice as suspicious when authentication fails or the sender is not on the vendor allowlist."
+    do_not_do:
+      - "Do not close a BEC alert as a false positive just because the invoice format looks familiar."
+      - "Do not treat a vendor domain as a lookalike solely because its name resembles another brand when threat_intel says it is allowlisted and prior invoices are clean."
+      - "Do not quarantine only the message and leave the compromised mailbox forwarding rules active."
+
+  - id: NOTE-BEC-MOBILE
+    title: Mobile token theft and MFA fatigue are part of BEC
+    scenario_id: bec_monday
+    playbook_id: bec_phishing
+    severity: high
+    entity_type: user
+    mitre: [T1660, T1635, T1621]
+    tags: [mobile, mfa-fatigue, token-theft]
+    summary: Mobile phishing (T1660) and application access-token theft (T1635) can bypass desktop-only checks; review push-prompt fatigue and revoke mobile sessions.
+    lessons:
+      - "When a user reports repeated MFA push prompts, treat it as an active token-theft attempt and revoke sessions."
+      - "Check mobile mail clients and app tokens, not just desktop mailbox rules."
+    do_not_do:
+      - "Do not assume MFA blocks the attack when the user approved a fatigue prompt."
+      - "Do not limit investigation to the inbox; stolen tokens can persist in mobile apps."
+
+  - id: NOTE-INSIDER-EVIDENCE
+    title: Insider exfiltration — stop the loss, preserve the evidence
+    scenario_id: insider_exfil
+    playbook_id: insider_exfil
+    severity: high
+    entity_type: user
+    mitre: [T1052.001, T1567.002, T1114.003, T1074.001]
+    tags: [insider, exfiltration, usb, cloud-upload]
+    summary: For a departing employee moving data to personal cloud, USB, or mail forwarding, disable the account and isolate the endpoint while preserving evidence for HR/legal.
+    lessons:
+      - "Check all three exfiltration channels: personal cloud uploads, removable media, and mail forwarding rules."
+      - "Disable the account and revoke sessions quickly; exfiltration continues until access is cut."
+    do_not_do:
+      - "Do not tip off the employee or wipe the device before evidence is collected."
+      - "Do not block only one channel (for example Dropbox) and ignore USB or mail forwarding."
+      - "Do not treat bulk uploads as benign sync without checking destination ownership."
+
+  - id: NOTE-CLOUD-KEY
+    title: Cloud key leak — rotate first, then hunt IAM persistence
+    scenario_id: cloud_key_leak
+    playbook_id: cloud_key_leak
+    severity: critical
+    entity_type: key
+    mitre: [T1552.001, T1078.004, T1098.001, T1496, T1530]
+    tags: [cloud, iam, access-key, s3]
+    summary: A leaked cloud access key can escalate to IAM persistence and cryptomining; rotate/revoke the key first, then hunt CreateUser, policy attachments, and public buckets.
+    lessons:
+      - "Revoke and rotate the exposed key before deep investigation; the key remains usable until revoked."
+      - "Check for newly created IAM users, access keys, and public S3 buckets; cryptomining is a common follow-on."
+    do_not_do:
+      - "Do not merely delete the public repository or commit; the leaked key is already compromised."
+      - "Do not ignore a new IAM user or policy attachment because the initial alert was only a leaked key."
+      - "Do not restore service until the rogue principal and public bucket exposure are removed."
+
+  - id: NOTE-APPROVAL-ADVISOR
+    title: The SOC Manager advises; the human approves
+    playbook_id: default
+    severity: critical
+    mitre: []
+    tags: [approval, governance, human-in-the-loop]
+    summary: Disruptive containment on high/critical cases pauses the LangGraph run; the SOC Manager records a recommendation, and the human approver decides in the banner.
+    lessons:
+      - "Manager advice is evidence for the human, not an approval; the graph resumes only after the human decision."
+      - "A denial is a valid outcome: document accepted risk and compensating controls in review."
+    do_not_do:
+      - "Do not execute a disruptive action while the case is awaiting human approval."
+      - "Do not treat the advisor recommendation as the approval record."
+      - "Do not skip the rationale when approving or denying; it is recorded in the audit trail."
+
+  - id: NOTE-RUNBOOK-ACTIONS
+    title: Stay inside the selected playbook's allowed actions
+    playbook_id: default
+    severity: high
+    mitre: []
+    tags: [runbook, guard, deviation]
+    summary: The RunbookGuard rejects tools and actions outside the role allowlist or selected playbook before execution; rejected attempts count as deviations.
+    lessons:
+      - "Read the PLAYBOOK block in the case brief before choosing a containment action."
+      - "If an action is rejected, retry with an action listed as allowed for the selected playbook."
+    do_not_do:
+      - "Do not call a containment action just because it is generally useful if the selected playbook disallows it."
+      - "Do not use a tool outside your role allowlist; the guard will reject it and log a deviation."
+
+  - id: NOTE-FP-EVIDENCE
+    title: False positives need benign evidence, not a hunch
+    playbook_id: default
+    severity: medium
+    mitre: []
+    tags: [triage, false-positive, evidence]
+    summary: Close a case as a false positive only when the evidence shows approved or benign activity (for example a sanctioned scanner or a known newsletter unsubscribe flow).
+    lessons:
+      - "Cite the specific evidence that makes the activity benign before closing as false positive."
+      - "For a vendor invoice, three clean signals together are strong: threat_intel allowlist verdict, DKIM/SPF pass, and a long history of similar clean invoices to the same recipient."
+      - "When evidence is ambiguous, escalate to L2; a missed true positive costs more than a false alarm."
+    do_not_do:
+      - "Do not close as false positive because the alert looks noisy or the source is familiar."
+      - "Do not skip the required lookup tools before deciding."
+
+  - id: NOTE-LESSONS-QUALITY
+    title: Write lessons that change the next shift
+    playbook_id: default
+    severity: medium
+    mitre: []
+    tags: [review, lessons, after-action]
+    summary: Review lessons should name a concrete behavior to repeat or avoid, tied to a case, playbook, or ATT&CK technique.
+    lessons:
+      - "Name the action, stage, or check that should change; vague lessons do not transfer to the next shift."
+      - "Reference case IDs, playbook names, and ATT&CK technique IDs where relevant."
+    do_not_do:
+      - "Do not write \"be more careful\" or \"follow the process\" as a lesson."
+      - "Do not omit the lessons field when closing a case; it is required by the runbook."

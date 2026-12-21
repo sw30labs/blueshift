@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BLUESHIFT incident lifecycle · State machine</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #060a0c;
+      --color-ink:     #e8f0ec;
+      --color-muted:   #9db2ae;
+      --color-accent:  #5ff2c8;
+      --color-link:    #6db8ff;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1280px; width: 100%; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.75rem, 2.4vw + 0.75rem, 2.25rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 0.75rem;
+    }
+    .lead {
+      max-width: 64ch;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: var(--color-muted);
+      margin-bottom: 1.5rem;
+    }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    .foot {
+      display: flex;
+      gap: 1.25rem;
+      margin-top: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+    }
+    .foot a { color: var(--color-link); text-decoration: none; }
+    .foot a:hover { text-decoration: underline; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+      .foot { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">State · Lifecycle phase map · BLUESHIFT</p>
+    <h1>One case, from alert to closed</h1>
+    <p class="lead">A case moves through five phases. Disruptive containment waits for a human decision; denial skips eradication and goes straight to review, where the case closes as containment denied. Review lessons are ingested into FIELD NOTES as draft cases for future shifts.</p>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="incident-lifecycle-title incident-lifecycle-desc">
+        <title id="incident-lifecycle-title">BLUESHIFT incident lifecycle</title>
+        <desc id="incident-lifecycle-desc">Lifecycle phase map showing a case moving from Triage through Investigation, Containment, a human approval wait, Eradication and recovery, and Review to Closed, with a False positive terminal outcome and a denied path that skips eradication.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#9db2ae"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5ff2c8"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#060a0c"/>
+
+        <!-- Bands -->
+        <rect x="40" y="48" width="1200" height="144" rx="8" fill="rgba(232,240,236,0.035)" stroke="rgba(232,240,236,0.14)" stroke-width="0.8"/>
+        <rect x="40" y="228" width="1200" height="164" rx="8" fill="rgba(232,240,236,0.035)" stroke="rgba(232,240,236,0.14)" stroke-width="0.8"/>
+        <rect x="40" y="440" width="1200" height="136" rx="8" fill="rgba(232,240,236,0.035)" stroke="rgba(232,240,236,0.14)" stroke-width="0.8"/>
+        <g fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">
+          <text x="56" y="68">WAIT / APPROVAL</text>
+          <text x="56" y="248">PRIMARY PHASES</text>
+          <text x="56" y="460">TERMINAL OUTCOMES</text>
+        </g>
+
+        <!-- Transitions first -->
+        <line x1="78" y1="308" x2="96" y2="308" stroke="#9db2ae" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="272" y1="308" x2="324" y2="308" stroke="#9db2ae" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 184,352 V 408 Q 184,416 192,416 H 416 Q 424,416 424,424 V 480" fill="none" stroke="#9db2ae" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="500" y1="308" x2="552" y2="308" stroke="#9db2ae" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="640" y1="264" x2="640" y2="172" stroke="#9db2ae" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="728" y1="308" x2="780" y2="308" stroke="#9db2ae" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 728,132 H 860 Q 868,132 868,140 V 264" fill="none" stroke="#9db2ae" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 640,92 V 80 Q 640,72 648,72 H 1208 Q 1216,72 1216,80 V 300 Q 1216,308 1208,308 H 1184" fill="none" stroke="#9db2ae" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="956" y1="308" x2="1008" y2="308" stroke="#9db2ae" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="1124" y1="352" x2="1124" y2="480" stroke="#9db2ae" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- Transition labels -->
+        <rect x="284" y="288" width="28" height="12" rx="2" fill="#060a0c"/>
+        <text x="298" y="297" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">TO L2</text>
+
+        <rect x="280" y="396" width="40" height="12" rx="2" fill="#060a0c"/>
+        <text x="300" y="405" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">DISMISS</text>
+
+        <rect x="506" y="288" width="40" height="12" rx="2" fill="#060a0c"/>
+        <text x="526" y="297" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">HANDOFF</text>
+
+        <rect x="650" y="208" width="56" height="12" rx="2" fill="#060a0c"/>
+        <text x="678" y="217" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">DISRUPTIVE</text>
+
+        <rect x="742" y="288" width="24" height="12" rx="2" fill="#060a0c"/>
+        <text x="754" y="297" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">AUTO</text>
+
+        <rect x="768" y="112" width="44" height="12" rx="2" fill="#060a0c"/>
+        <text x="790" y="121" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">APPROVED</text>
+
+        <rect x="1172" y="180" width="36" height="12" rx="2" fill="#060a0c"/>
+        <text x="1190" y="189" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">DENIED</text>
+
+        <rect x="964" y="288" width="36" height="12" rx="2" fill="#060a0c"/>
+        <text x="982" y="297" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">VERIFY</text>
+
+        <rect x="1134" y="404" width="28" height="12" rx="2" fill="#060a0c"/>
+        <text x="1148" y="413" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">CLOSE</text>
+
+        <!-- Start dot -->
+        <circle cx="72" cy="308" r="6" fill="#e8f0ec"/>
+
+        <!-- Primary phases -->
+        <rect x="96" y="264" width="176" height="88" rx="8" fill="#060a0c"/>
+        <rect x="96" y="264" width="176" height="88" rx="8" fill="#0c1417" stroke="#e8f0ec" stroke-width="1"/>
+        <rect x="104" y="272" width="32" height="12" rx="2" fill="transparent" stroke="rgba(232,240,236,0.40)" stroke-width="0.8"/>
+        <text x="120" y="281" fill="#9db2ae" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">L1</text>
+        <text x="184" y="308" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Triage</text>
+        <text x="184" y="326" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">classify · lookup</text>
+
+        <rect x="324" y="264" width="176" height="88" rx="8" fill="#060a0c"/>
+        <rect x="324" y="264" width="176" height="88" rx="8" fill="#0c1417" stroke="#e8f0ec" stroke-width="1"/>
+        <rect x="332" y="272" width="32" height="12" rx="2" fill="transparent" stroke="rgba(232,240,236,0.40)" stroke-width="0.8"/>
+        <text x="348" y="281" fill="#9db2ae" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">L2</text>
+        <text x="412" y="308" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Investigation</text>
+        <text x="412" y="326" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">evidence · ATT&amp;CK</text>
+
+        <rect x="552" y="264" width="176" height="88" rx="8" fill="#060a0c"/>
+        <rect x="552" y="264" width="176" height="88" rx="8" fill="#0c1417" stroke="#e8f0ec" stroke-width="1"/>
+        <rect x="560" y="272" width="32" height="12" rx="2" fill="transparent" stroke="rgba(232,240,236,0.40)" stroke-width="0.8"/>
+        <text x="576" y="281" fill="#9db2ae" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">IR</text>
+        <text x="640" y="308" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Containment</text>
+        <text x="640" y="326" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">recommend · request</text>
+
+        <rect x="780" y="264" width="176" height="88" rx="8" fill="#060a0c"/>
+        <rect x="780" y="264" width="176" height="88" rx="8" fill="#0c1417" stroke="#e8f0ec" stroke-width="1"/>
+        <rect x="788" y="272" width="32" height="12" rx="2" fill="transparent" stroke="rgba(232,240,236,0.40)" stroke-width="0.8"/>
+        <text x="804" y="281" fill="#9db2ae" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">IR</text>
+        <text x="868" y="308" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Eradicate &amp; recover</text>
+        <text x="868" y="326" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">remove · restore</text>
+
+        <rect x="1008" y="264" width="176" height="88" rx="8" fill="#060a0c"/>
+        <rect x="1008" y="264" width="176" height="88" rx="8" fill="#0c1417" stroke="#e8f0ec" stroke-width="1"/>
+        <rect x="1016" y="272" width="32" height="12" rx="2" fill="transparent" stroke="rgba(232,240,236,0.40)" stroke-width="0.8"/>
+        <text x="1032" y="281" fill="#9db2ae" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">MGR</text>
+        <text x="1096" y="308" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Review</text>
+        <text x="1096" y="326" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">lessons · close</text>
+
+        <!-- Human approval wait state (focal) -->
+        <rect x="552" y="92" width="176" height="80" rx="8" fill="#060a0c"/>
+        <rect x="552" y="92" width="176" height="80" rx="8" fill="rgba(95,242,200,0.08)" stroke="#5ff2c8" stroke-width="1.2"/>
+        <rect x="560" y="100" width="32" height="12" rx="2" fill="transparent" stroke="rgba(95,242,200,0.50)" stroke-width="0.8"/>
+        <text x="576" y="109" fill="#5ff2c8" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">WAIT</text>
+        <text x="640" y="132" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Human approval</text>
+        <text x="640" y="150" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">disruptive action</text>
+
+        <!-- Terminal: False positive -->
+        <rect x="324" y="480" width="200" height="80" rx="8" fill="#060a0c"/>
+        <rect x="324" y="480" width="200" height="80" rx="8" fill="rgba(232,240,236,0.04)" stroke="#9db2ae" stroke-width="1" stroke-dasharray="3,3"/>
+        <rect x="332" y="488" width="32" height="12" rx="2" fill="transparent" stroke="rgba(157,178,174,0.50)" stroke-width="0.8"/>
+        <text x="348" y="497" fill="#9db2ae" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">END</text>
+        <text x="424" y="520" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">False positive</text>
+        <text x="424" y="538" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">closed · no action</text>
+
+        <!-- Terminal: Closed (focal completion) -->
+        <rect x="1024" y="480" width="200" height="80" rx="8" fill="#060a0c"/>
+        <rect x="1024" y="480" width="200" height="80" rx="8" fill="rgba(95,242,200,0.08)" stroke="#5ff2c8" stroke-width="1.2"/>
+        <circle cx="1056" cy="508" r="7" fill="none" stroke="#5ff2c8" stroke-width="1"/>
+        <circle cx="1056" cy="508" r="4" fill="#5ff2c8"/>
+        <rect x="1032" y="488" width="32" height="12" rx="2" fill="transparent" stroke="rgba(95,242,200,0.50)" stroke-width="0.8"/>
+        <text x="1048" y="497" fill="#5ff2c8" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">END</text>
+        <text x="1124" y="520" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Closed</text>
+        <text x="1124" y="538" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">contained or denied</text>
+
+        <!-- FIELD NOTES annotation -->
+        <text x="40" y="602" fill="#9db2ae" font-size="14" font-style="italic" font-family="'Instrument Serif', serif">Review lessons are ingested into FIELD NOTES as draft cases — searchable by playbook, ATT&amp;CK technique and outcome.</text>
+
+        <!-- Legend -->
+        <line x1="40" y1="620" x2="1240" y2="620" stroke="rgba(232,240,236,0.10)" stroke-width="0.8"/>
+        <text x="40" y="640" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+
+        <rect x="40" y="652" width="14" height="10" rx="2" fill="#0c1417" stroke="#e8f0ec" stroke-width="1"/>
+        <text x="60" y="661" fill="#9db2ae" font-size="8.5" font-family="'Geist', sans-serif">Primary phase</text>
+
+        <rect x="184" y="652" width="14" height="10" rx="2" fill="rgba(95,242,200,0.08)" stroke="#5ff2c8" stroke-width="1"/>
+        <text x="204" y="661" fill="#9db2ae" font-size="8.5" font-family="'Geist', sans-serif">Human approval</text>
+
+        <rect x="340" y="652" width="14" height="10" rx="2" fill="rgba(232,240,236,0.04)" stroke="#9db2ae" stroke-width="1" stroke-dasharray="3,3"/>
+        <text x="360" y="661" fill="#9db2ae" font-size="8.5" font-family="'Geist', sans-serif">Terminal outcome</text>
+
+        <circle cx="512" cy="657" r="5" fill="none" stroke="#5ff2c8" stroke-width="1"/><circle cx="512" cy="657" r="3" fill="#5ff2c8"/>
+        <text x="526" y="661" fill="#9db2ae" font-size="8.5" font-family="'Geist', sans-serif">Focal completion</text>
+
+        <line x1="680" y1="657" x2="708" y2="657" stroke="#9db2ae" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="716" y="661" fill="#9db2ae" font-size="8.5" font-family="'Geist', sans-serif">Transition</text>
+      </svg>
+    </div>
+
+    <div class="foot">
+      <span>BLUESHIFT docs</span>
+      <a href="architecture.html">Architecture</a>
+      <a href="approval-sequence.html">Approval handshake</a>
+    </div>
+  </div>
+</body>
+</html>

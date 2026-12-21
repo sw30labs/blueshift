@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BLUESHIFT data sources — Data flow</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #060a0c;
+      --color-ink:     #e8f0ec;
+      --color-muted:   #9db2ae;
+      --color-accent:  #5ff2c8;
+      --color-link:    #6db8ff;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1280px; width: 100%; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.75rem, 2.4vw + 0.75rem, 2.25rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 0.75rem;
+    }
+    .lead {
+      max-width: 72ch;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: var(--color-muted);
+      margin-bottom: 1.5rem;
+    }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    .foot {
+      display: flex;
+      gap: 1.25rem;
+      margin-top: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+    }
+    .foot a { color: var(--color-link); text-decoration: none; }
+    .foot a:hover { text-decoration: underline; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+      .foot { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Data flow · Sources &amp; stores · BLUESHIFT</p>
+    <h1>What feeds the simulator today — and what the roadmap adds</h1>
+    <p class="lead">Solid nodes are current sources and stores. Dashed nodes are planned sources from the roadmap: a second local model, a judge, a Neo4j coverage graph, hybrid vectors and real telemetry.</p>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="data-flow-title data-flow-desc">
+        <title id="data-flow-title">BLUESHIFT data sources, current and roadmap</title>
+        <desc id="data-flow-desc">Data flow diagram showing current sources — MITRE ATT&amp;CK, scenarios, prompts and playbooks, LLM endpoint, FIELD NOTES and run history — feeding the process engine, alongside planned sources: a second model, a judge model, a Neo4j coverage graph, a hybrid vector index and real telemetry.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#9db2ae"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5ff2c8"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6db8ff"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#060a0c"/>
+
+        <!-- Zones -->
+        <rect x="40" y="96" width="280" height="384" rx="8" fill="rgba(232,240,236,0.03)" stroke="rgba(232,240,236,0.10)" stroke-width="0.8"/>
+        <rect x="56" y="100" width="108" height="12" rx="2" fill="#060a0c"/>
+        <text x="110" y="109" fill="#7f9894" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">CURRENT SOURCES</text>
+
+        <rect x="380" y="96" width="500" height="516" rx="8" fill="rgba(232,240,236,0.03)" stroke="rgba(232,240,236,0.10)" stroke-width="0.8"/>
+        <rect x="396" y="100" width="40" height="12" rx="2" fill="#060a0c"/>
+        <text x="416" y="109" fill="#7f9894" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">CORE</text>
+
+        <rect x="900" y="96" width="340" height="404" rx="8" fill="rgba(232,240,236,0.03)" stroke="rgba(232,240,236,0.10)" stroke-width="0.8"/>
+        <rect x="916" y="100" width="160" height="12" rx="2" fill="#060a0c"/>
+        <text x="996" y="109" fill="#7f9894" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">FUTURE SOURCES · ROADMAP</text>
+
+        <!-- Current source arrows (solid) -->
+        <line x1="300" y1="178" x2="400" y2="178" stroke="#9db2ae" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="300" y1="262" x2="400" y2="262" stroke="#9db2ae" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="300" y1="346" x2="400" y2="346" stroke="#9db2ae" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="300" y1="430" x2="400" y2="430" stroke="#6db8ff" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+        <!-- Future source arrows (dashed) -->
+        <line x1="920" y1="158" x2="640" y2="158" stroke="#9db2ae" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <line x1="920" y1="230" x2="640" y2="230" stroke="#9db2ae" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <line x1="920" y1="302" x2="640" y2="302" stroke="#9db2ae" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <line x1="920" y1="374" x2="640" y2="374" stroke="#9db2ae" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <line x1="920" y1="446" x2="640" y2="446" stroke="#9db2ae" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+
+        <!-- Engine to stores -->
+        <line x1="505" y1="480" x2="505" y2="532" stroke="#9db2ae" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M 560,480 V 504 Q 560,512 568,512 H 727 Q 735,512 735,520 V 532" fill="none" stroke="#9db2ae" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- Arrow labels: current -->
+        <rect x="316" y="158" width="68" height="12" rx="2" fill="#060a0c"/>
+        <text x="350" y="167" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">LOOKUP_MITRE</text>
+
+        <rect x="322" y="242" width="56" height="12" rx="2" fill="#060a0c"/>
+        <text x="350" y="251" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">CASE BRIEF</text>
+
+        <rect x="314" y="326" width="72" height="12" rx="2" fill="#060a0c"/>
+        <text x="350" y="335" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">ROLES · GUARD</text>
+
+        <rect x="334" y="410" width="32" height="12" rx="2" fill="#060a0c"/>
+        <text x="350" y="419" fill="#6db8ff" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">INFER</text>
+
+        <!-- Arrow labels: future -->
+        <rect x="746" y="138" width="68" height="12" rx="2" fill="#060a0c"/>
+        <text x="780" y="147" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SECOND MODEL</text>
+
+        <rect x="740" y="210" width="80" height="12" rx="2" fill="#060a0c"/>
+        <text x="780" y="219" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SCORE · VERDICT</text>
+
+        <rect x="744" y="282" width="72" height="12" rx="2" fill="#060a0c"/>
+        <text x="780" y="291" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">COVERAGE GAPS</text>
+
+        <rect x="738" y="354" width="84" height="12" rx="2" fill="#060a0c"/>
+        <text x="780" y="363" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SEMANTIC RECALL</text>
+
+        <rect x="752" y="426" width="56" height="12" rx="2" fill="#060a0c"/>
+        <text x="780" y="435" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">NEW ALERTS</text>
+
+        <!-- Store labels -->
+        <rect x="513" y="496" width="84" height="12" rx="2" fill="#060a0c"/>
+        <text x="555" y="505" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SEARCH / INGEST</text>
+
+        <rect x="638" y="492" width="60" height="12" rx="2" fill="#060a0c"/>
+        <text x="668" y="501" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">PERSIST RUN</text>
+
+        <!-- Current source nodes -->
+        <!-- MITRE -->
+        <rect x="60" y="148" width="240" height="60" rx="6" fill="#060a0c"/>
+        <rect x="60" y="148" width="240" height="60" rx="6" fill="rgba(232,240,236,0.05)" stroke="#9db2ae" stroke-width="1"/>
+        <rect x="68" y="156" width="40" height="12" rx="2" fill="transparent" stroke="rgba(157,178,174,0.50)" stroke-width="0.8"/>
+        <text x="88" y="165" fill="#9db2ae" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">MITRE</text>
+        <text x="180" y="184" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">MITRE ATT&amp;CK v20.1</text>
+        <text x="180" y="198" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">718 enterprise · 137 mobile</text>
+
+        <!-- Scenarios -->
+        <rect x="60" y="232" width="240" height="60" rx="6" fill="#060a0c"/>
+        <rect x="60" y="232" width="240" height="60" rx="6" fill="rgba(232,240,236,0.05)" stroke="#9db2ae" stroke-width="1"/>
+        <rect x="68" y="240" width="32" height="12" rx="2" fill="transparent" stroke="rgba(157,178,174,0.50)" stroke-width="0.8"/>
+        <text x="84" y="249" fill="#9db2ae" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">SCN</text>
+        <text x="180" y="268" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Scenarios</text>
+        <text x="180" y="282" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">alerts · IOCs · ground truth</text>
+
+        <!-- Prompts & playbooks -->
+        <rect x="60" y="316" width="240" height="60" rx="6" fill="#060a0c"/>
+        <rect x="60" y="316" width="240" height="60" rx="6" fill="rgba(232,240,236,0.05)" stroke="#9db2ae" stroke-width="1"/>
+        <rect x="68" y="324" width="32" height="12" rx="2" fill="transparent" stroke="rgba(157,178,174,0.50)" stroke-width="0.8"/>
+        <text x="84" y="333" fill="#9db2ae" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">YAML</text>
+        <text x="180" y="352" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Prompts &amp; playbooks</text>
+        <text x="180" y="366" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">roles · match rules · guard</text>
+
+        <!-- LLM endpoint -->
+        <rect x="60" y="400" width="240" height="60" rx="6" fill="#060a0c"/>
+        <rect x="60" y="400" width="240" height="60" rx="6" fill="rgba(232,240,236,0.03)" stroke="rgba(232,240,236,0.30)" stroke-width="1"/>
+        <rect x="68" y="408" width="32" height="12" rx="2" fill="transparent" stroke="rgba(232,240,236,0.30)" stroke-width="0.8"/>
+        <text x="84" y="417" fill="#9db2ae" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">LLM</text>
+        <text x="180" y="436" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">LLM endpoint</text>
+        <text x="180" y="450" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">OpenAI-compatible · local</text>
+
+        <!-- Core engine (focal) -->
+        <rect x="400" y="128" width="240" height="352" rx="6" fill="#060a0c"/>
+        <rect x="400" y="128" width="240" height="352" rx="6" fill="rgba(95,242,200,0.08)" stroke="#5ff2c8" stroke-width="1.2"/>
+        <rect x="408" y="136" width="32" height="12" rx="2" fill="transparent" stroke="rgba(95,242,200,0.50)" stroke-width="0.8"/>
+        <text x="424" y="145" fill="#5ff2c8" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">ENG</text>
+        <text x="520" y="286" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Process engine</text>
+        <text x="520" y="304" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">LangGraph · deepagents · guard</text>
+        <text x="520" y="340" fill="#7f9894" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">triage → investigation → containment</text>
+        <text x="520" y="356" fill="#7f9894" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">approval gate · execute · eradication</text>
+        <text x="520" y="372" fill="#7f9894" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">recovery → review → close</text>
+
+        <!-- FIELD NOTES store -->
+        <rect x="400" y="532" width="210" height="64" rx="6" fill="#060a0c"/>
+        <rect x="400" y="532" width="210" height="64" rx="6" fill="rgba(232,240,236,0.05)" stroke="#9db2ae" stroke-width="1"/>
+        <rect x="408" y="540" width="28" height="12" rx="2" fill="transparent" stroke="rgba(157,178,174,0.50)" stroke-width="0.8"/>
+        <text x="422" y="549" fill="#9db2ae" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">KB</text>
+        <text x="505" y="568" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">FIELD NOTES</text>
+        <text x="505" y="582" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">notes · cases · FTS5</text>
+
+        <!-- Run history store -->
+        <rect x="630" y="532" width="210" height="64" rx="6" fill="#060a0c"/>
+        <rect x="630" y="532" width="210" height="64" rx="6" fill="rgba(232,240,236,0.05)" stroke="#9db2ae" stroke-width="1"/>
+        <rect x="638" y="540" width="28" height="12" rx="2" fill="transparent" stroke="rgba(157,178,174,0.50)" stroke-width="0.8"/>
+        <text x="652" y="549" fill="#9db2ae" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">SQL</text>
+        <text x="735" y="568" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Run history</text>
+        <text x="735" y="582" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">runs · eval · compare</text>
+
+        <!-- Future source nodes (dashed) -->
+        <!-- Second model -->
+        <rect x="920" y="128" width="300" height="60" rx="6" fill="#060a0c"/>
+        <rect x="920" y="128" width="300" height="60" rx="6" fill="rgba(232,240,236,0.02)" stroke="rgba(232,240,236,0.28)" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="928" y="136" width="32" height="12" rx="2" fill="transparent" stroke="rgba(232,240,236,0.28)" stroke-width="0.8"/>
+        <text x="944" y="145" fill="#9db2ae" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">LLM</text>
+        <text x="1070" y="164" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Second model</text>
+        <text x="1070" y="178" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">brute-force contestant</text>
+
+        <!-- Judge -->
+        <rect x="920" y="200" width="300" height="60" rx="6" fill="#060a0c"/>
+        <rect x="920" y="200" width="300" height="60" rx="6" fill="rgba(232,240,236,0.02)" stroke="rgba(232,240,236,0.28)" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="928" y="208" width="44" height="12" rx="2" fill="transparent" stroke="rgba(232,240,236,0.28)" stroke-width="0.8"/>
+        <text x="950" y="217" fill="#9db2ae" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">JUDGE</text>
+        <text x="1070" y="236" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Judge model</text>
+        <text x="1070" y="250" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">scores · flags disagreements</text>
+
+        <!-- Neo4j -->
+        <rect x="920" y="272" width="300" height="60" rx="6" fill="#060a0c"/>
+        <rect x="920" y="272" width="300" height="60" rx="6" fill="rgba(232,240,236,0.02)" stroke="rgba(232,240,236,0.28)" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="928" y="280" width="44" height="12" rx="2" fill="transparent" stroke="rgba(232,240,236,0.28)" stroke-width="0.8"/>
+        <text x="950" y="289" fill="#9db2ae" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">GRAPH</text>
+        <text x="1070" y="308" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Neo4j coverage graph</text>
+        <text x="1070" y="322" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">hot spots · blind spots</text>
+
+        <!-- Vector -->
+        <rect x="920" y="344" width="300" height="60" rx="6" fill="#060a0c"/>
+        <rect x="920" y="344" width="300" height="60" rx="6" fill="rgba(232,240,236,0.02)" stroke="rgba(232,240,236,0.28)" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="928" y="352" width="28" height="12" rx="2" fill="transparent" stroke="rgba(232,240,236,0.28)" stroke-width="0.8"/>
+        <text x="942" y="361" fill="#9db2ae" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">VEC</text>
+        <text x="1070" y="380" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Hybrid vector index</text>
+        <text x="1070" y="394" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">embeddings · rerank</text>
+
+        <!-- Telemetry -->
+        <rect x="920" y="416" width="300" height="60" rx="6" fill="#060a0c"/>
+        <rect x="920" y="416" width="300" height="60" rx="6" fill="rgba(232,240,236,0.02)" stroke="rgba(232,240,236,0.28)" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="928" y="424" width="28" height="12" rx="2" fill="transparent" stroke="rgba(232,240,236,0.28)" stroke-width="0.8"/>
+        <text x="942" y="433" fill="#9db2ae" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+        <text x="1070" y="452" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Real telemetry</text>
+        <text x="1070" y="466" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">SIEM · EDR · cloud · STIX</text>
+
+        <!-- Legend -->
+        <line x1="40" y1="632" x2="1240" y2="632" stroke="rgba(232,240,236,0.10)" stroke-width="0.8"/>
+        <text x="40" y="650" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+
+        <rect x="40" y="664" width="14" height="10" rx="2" fill="rgba(232,240,236,0.05)" stroke="#9db2ae" stroke-width="1"/>
+        <text x="60" y="673" fill="#9db2ae" font-size="8.5" font-family="'Geist', sans-serif">Current source / store</text>
+
+        <rect x="240" y="664" width="14" height="10" rx="2" fill="rgba(232,240,236,0.02)" stroke="rgba(232,240,236,0.28)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="260" y="673" fill="#9db2ae" font-size="8.5" font-family="'Geist', sans-serif">Roadmap source (planned)</text>
+
+        <rect x="452" y="664" width="14" height="10" rx="2" fill="rgba(95,242,200,0.08)" stroke="#5ff2c8" stroke-width="1"/>
+        <text x="472" y="673" fill="#9db2ae" font-size="8.5" font-family="'Geist', sans-serif">Process core</text>
+
+        <line x1="600" y1="669" x2="628" y2="669" stroke="#9db2ae" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="636" y="673" fill="#9db2ae" font-size="8.5" font-family="'Geist', sans-serif">Data flow</text>
+
+        <line x1="760" y1="669" x2="788" y2="669" stroke="#9db2ae" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <text x="796" y="673" fill="#9db2ae" font-size="8.5" font-family="'Geist', sans-serif">Future flow</text>
+
+        <line x1="900" y1="669" x2="928" y2="669" stroke="#6db8ff" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <text x="936" y="673" fill="#9db2ae" font-size="8.5" font-family="'Geist', sans-serif">LLM call</text>
+      </svg>
+    </div>
+
+    <div class="foot">
+      <span>BLUESHIFT docs</span>
+      <a href="architecture.html">Architecture</a>
+      <a href="roadmap.html">Roadmap</a>
+      <a href="incident-lifecycle.html">Incident lifecycle</a>
+      <a href="approval-sequence.html">Approval handshake</a>
+    </div>
+  </div>
+</body>
+</html>

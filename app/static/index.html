@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BLUESHIFT — SOC Process Simulator</title>
+<style>
+:root{
+  --bg:#060a0c; --bg2:#0a1114; --panel:#0c1417; --panel2:#0f191d;
+  --line:#1a292d; --line2:#263a40;
+  --text:#e8f0ec; --dim:#9db2ae; --faint:#6b8480;
+  --mint:#5ff2c8; --amber:#ffb454; --red:#ff5f5f; --blue:#6db8ff; --coral:#ff8b6b;
+  --mono:"SF Mono",ui-monospace,Menlo,monospace;
+  --sans:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;
+  --serif:"New York",Georgia,serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+*{scrollbar-width:thin;scrollbar-color:#22383d transparent}
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#22383d;border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:#34535a}
+body{
+  margin:0;background:var(--bg);color:var(--text);font:13px/1.45 var(--sans);
+  overflow:hidden;display:grid;grid-template-rows:62px 88px 1fr 26px;
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.35;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px);
+}
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+header{position:relative;z-index:3;display:flex;align-items:center;gap:22px;padding:0 20px;
+  border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(12,20,23,.95),rgba(8,13,15,.92));}
+.brand{display:flex;align-items:center;gap:12px;min-width:220px}
+.radar{width:34px;height:34px;border-radius:50%;position:relative;border:1px solid var(--line2);
+  background:radial-gradient(circle,rgba(95,242,200,.16),transparent 65%);overflow:hidden;flex:none}
+.radar::before,.radar::after{content:"";position:absolute;border:1px solid rgba(95,242,200,.22);border-radius:50%;inset:7px}
+.radar::after{inset:14px}
+.radar i{position:absolute;left:50%;top:50%;width:50%;height:1px;background:linear-gradient(90deg,var(--mint),transparent);
+  transform-origin:0 0;animation:sweep 3.2s linear infinite}
+@keyframes sweep{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.brand h1{margin:0;font:800 19px/1 var(--sans);letter-spacing:.2em}
+.brand h1 span{color:var(--mint);font-weight:400}
+.brand small{display:block;margin-top:4px;font:9.5px var(--mono);letter-spacing:.22em;color:var(--faint)}
+.scenario-pick{display:flex;flex-direction:column;gap:3px;min-width:300px}
+.scenario-pick label{font:9px var(--mono);letter-spacing:.18em;color:var(--faint)}
+select{appearance:none;-webkit-appearance:none;background:var(--panel2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2355706c'/%3E%3C/svg%3E") no-repeat right 10px center;
+  border:1px solid var(--line2);color:var(--text);border-radius:3px;padding:7px 28px 7px 10px;font:12.5px var(--sans);outline:none;cursor:pointer;max-width:420px}
+select:focus{border-color:var(--mint)}
+select:disabled{opacity:.55;cursor:default}
+.clockbox{display:flex;flex-direction:column;align-items:flex-end;margin-left:auto;padding-right:4px}
+#clock{font:600 30px/1 var(--mono);letter-spacing:.06em;color:var(--text);text-shadow:0 0 18px rgba(95,242,200,.25)}
+.clocksub{font:9.5px var(--mono);letter-spacing:.14em;color:var(--faint);margin-top:4px}
+.statuspill{font:600 10px var(--mono);letter-spacing:.16em;padding:7px 11px;border:1px solid var(--line2);border-radius:99px;color:var(--dim);white-space:nowrap}
+.statuspill.running{color:var(--amber);border-color:rgba(255,180,84,.55);background:rgba(255,180,84,.07);animation:blink 1.4s infinite}
+.statuspill.done{color:var(--mint);border-color:rgba(95,242,200,.5);background:rgba(95,242,200,.06)}
+.statuspill.error{color:var(--red);border-color:rgba(255,95,95,.6)}
+@keyframes blink{50%{opacity:.55}}
+.actions{display:flex;gap:8px}
+button{font:600 11px var(--sans);letter-spacing:.06em;border-radius:3px;padding:9px 13px;cursor:pointer;
+  background:transparent;border:1px solid var(--line2);color:var(--text);transition:border-color .15s,background .15s,color .15s}
+button:hover:not(:disabled){border-color:var(--mint);color:var(--mint)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--mint);border-color:var(--mint);color:#032018;letter-spacing:.1em}
+button.primary:hover:not(:disabled){background:#8bffe0;color:#02150f}
+button.primary.running{background:transparent;color:var(--amber);border-color:rgba(255,180,84,.6)}
+/* KPI strip */
+.kpis{position:relative;z-index:3;display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid var(--line);background:rgba(9,15,18,.85)}
+.kpi{padding:14px 18px 11px;border-right:1px solid var(--line);min-width:0;position:relative}
+.kpi:last-child{border-right:0}
+.kpi .k{font:9.5px var(--mono);letter-spacing:.18em;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v{font:600 29px/1.15 var(--mono);margin-top:5px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.kpi .v small{font:11px var(--mono);color:var(--dim);margin-left:3px;letter-spacing:.04em}
+.kpi .s{font:10px var(--mono);color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v.warn{color:var(--amber)} .kpi .v.bad{color:var(--red)} .kpi .v.good{color:var(--mint)}
+/* main */
+main{position:relative;z-index:2;display:grid;grid-template-columns:276px minmax(0,1fr) 392px;min-height:0}
+.left,.right,.center{min-height:0;min-width:0}
+.center{overflow:hidden}
+.left{border-right:1px solid var(--line);overflow-y:auto;padding:0 0 14px;background:rgba(10,17,20,.72)}
+.sect-head{display:flex;justify-content:space-between;align-items:baseline;font:600 9.5px var(--mono);letter-spacing:.2em;color:var(--faint);
+  padding:13px 16px 8px;border-bottom:1px solid var(--line);margin-bottom:10px;position:sticky;top:0;background:rgba(10,17,20,.96);z-index:2}
+.sect-head span{color:var(--faint);font-weight:400;letter-spacing:.08em}
+#scenarioCard{padding:0 16px 12px;border-bottom:1px solid var(--line);margin-bottom:4px}
+#scenarioCard .co{font:600 13px var(--sans);letter-spacing:.02em}
+#scenarioCard .profile{font:10.5px/1.5 var(--mono);color:var(--dim);margin-top:3px}
+#scenarioCard .brief{font:12.5px/1.5 var(--serif);color:#c9d8d4;margin-top:8px;font-style:italic}
+#scenarioCard .tl{display:inline-block;margin-top:9px;font:600 9px var(--mono);letter-spacing:.14em;padding:3px 7px;border-radius:2px;border:1px solid var(--line2);color:var(--dim)}
+#scenarioCard .tl.HIGH,#scenarioCard .tl.ELEVATED{color:var(--amber);border-color:rgba(255,180,84,.45);background:rgba(255,180,84,.06)}
+.crew-card{display:flex;gap:9px;padding:7px 16px;border-bottom:1px solid rgba(26,41,45,.55);align-items:flex-start}
+.avatar{width:32px;height:32px;border-radius:3px;flex:none;display:grid;place-items:center;font:700 10.5px var(--mono);letter-spacing:.04em;
+  background:#0f1a1e;border:1px solid var(--line2);color:var(--dim)}
+.avatar.mint{color:var(--mint);border-color:rgba(95,242,200,.35)} .avatar.blue{color:var(--blue);border-color:rgba(109,184,255,.35)}
+.avatar.amber{color:var(--amber);border-color:rgba(255,180,84,.35)} .avatar.coral{color:var(--coral);border-color:rgba(255,139,107,.35)}
+.crew-body{flex:1;min-width:0}
+.crew-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.crew-name{font:600 12.5px var(--sans)}
+.crew-status{font:9px var(--mono);letter-spacing:.08em;color:var(--faint);white-space:nowrap}
+.crew-status.working{color:var(--amber)}
+.crew-title{font:10px var(--mono);color:var(--dim);margin-top:1px}
+.crew-now{font:9.5px var(--mono);color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.util{height:2px;background:var(--line);margin-top:5px;position:relative}
+.util i{position:absolute;left:0;top:0;bottom:0;background:var(--mint);opacity:.75}
+.crew-card.working .util i{background:var(--amber)}
+.crew-util{font:9px var(--mono);color:var(--faint);margin-top:3px;display:flex;justify-content:space-between}
+.queue-item{display:flex;gap:8px;align-items:center;padding:7px 16px;border-bottom:1px solid rgba(26,41,45,.45);font:10.5px var(--mono);cursor:pointer}
+.queue-item:hover{background:rgba(255,255,255,.03)}
+.queue-item .qid{color:var(--dim)} .queue-item .qtitle{flex:1;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.queue-item .qwait{color:var(--amber)}
+.queue-empty{padding:4px 16px 8px;font:10.5px var(--mono);color:var(--faint)}
+/* center */
+.center{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:radial-gradient(900px 420px at 50% 0%,rgba(95,242,200,.045),transparent 70%)}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 16px 0}
+.ph-title{font:600 10px var(--mono);letter-spacing:.2em;color:var(--dim)}
+.ph-meta{font:10px var(--mono);color:var(--faint);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-block;font:9px var(--mono);letter-spacing:.12em;padding:2px 6px;border:1px solid var(--line2);border-radius:2px;color:var(--faint);margin-left:8px;vertical-align:1px}
+.process-panel{min-width:0;border-bottom:1px solid var(--line);background:rgba(8,14,16,.55);padding-bottom:9px}
+.process{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));padding:12px 12px 2px;gap:0}
+.stage{position:relative;padding:0 5px;min-width:0}
+.stage .rail{position:absolute;top:23px;left:-50%;width:100%;height:1px;background:linear-gradient(90deg,var(--line),var(--line2));z-index:0}
+.stage:first-child .rail{display:none}
+.stage-top{display:flex;justify-content:space-between;align-items:baseline;position:relative;z-index:1}
+.stage .idx{font:9px var(--mono);color:var(--faint);letter-spacing:.08em}
+.stage .cnt{font:600 10px var(--mono);color:var(--dim);min-width:16px;text-align:right}
+.stage.active .cnt{color:var(--amber)}
+.stage-line{display:flex;align-items:center;gap:6px;margin:5px 0 4px;position:relative;z-index:1}
+.stage .orb{width:11px;height:11px;border-radius:50%;background:#0b1417;border:1px solid var(--line2);flex:none;position:relative;z-index:1}
+.stage.visited .orb{background:var(--mint);border-color:var(--mint);box-shadow:0 0 8px rgba(95,242,200,.45)}
+.stage.active .orb{background:var(--amber);border-color:var(--amber);box-shadow:0 0 0 4px rgba(255,180,84,.14),0 0 16px rgba(255,180,84,.75);animation:pulse 1.15s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(255,180,84,.05),0 0 22px rgba(255,180,84,.9)}}
+.stage .nm{font:600 9px var(--mono);letter-spacing:.03em;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage.active .nm{color:var(--text)} .stage.visited .nm{color:#bfe9dd}
+.stage-meta{font:9px var(--mono);color:var(--faint);margin-bottom:6px;white-space:nowrap}
+.stage-cases{display:flex;flex-direction:column;gap:3px;min-height:18px}
+.pchip{font:9px var(--mono);padding:3px 5px;border:1px solid var(--line);border-left:2px solid var(--line2);background:#0c1519;color:var(--dim);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-radius:1px}
+.pchip:hover{border-color:var(--mint);color:var(--text)}
+.pchip.sev-critical{border-left-color:var(--red)} .pchip.sev-high{border-left-color:var(--amber)}
+.pchip.sev-medium{border-left-color:var(--blue)} .pchip.sev-low{border-left-color:var(--faint)}
+.pchip.active{color:var(--text);background:#132126;border-color:var(--line2)}
+.pchip.sel{background:rgba(95,242,200,.1);border-color:var(--mint);color:var(--mint)}
+.process-foot{display:flex;flex-wrap:wrap;gap:3px 14px;padding:6px 16px 0;font:8.5px var(--mono);color:var(--faint);letter-spacing:.04em;white-space:nowrap;overflow:hidden}
+.process-foot span{display:flex;align-items:center;gap:5px}
+.process-foot span:last-child{margin-left:auto}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.dot.fp{background:var(--blue)} .dot.gate{background:var(--coral)}
+/* board */
+.board-panel{min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.board{flex:1;overflow-y:auto;overflow-x:hidden;margin-top:9px;min-width:0;width:100%}
+.case-row{display:grid;grid-template-columns:3px 78px minmax(0,1fr) 94px 108px 128px;gap:10px;align-items:center;width:100%;max-width:100%;
+  padding:9px 16px;border-top:1px solid rgba(26,41,45,.7);cursor:pointer;position:relative}
+.case-row>*{min-width:0}
+.case-row:hover{background:rgba(255,255,255,.025)}
+.case-row.sel{background:rgba(95,242,200,.055)}
+.case-row.sel::after{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--mint)}
+.sevbar{height:26px;border-radius:1px;background:var(--line2)}
+.sevbar.critical{background:var(--red)} .sevbar.high{background:var(--amber)} .sevbar.medium{background:var(--blue)} .sevbar.low{background:var(--faint)}
+.cid{font:600 10.5px var(--mono);color:var(--dim);letter-spacing:.03em}
+.cmain{min-width:0}
+.ctitle{font:600 12.5px var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csub{font:10px var(--mono);color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.stage-badge{font:600 9px var(--mono);letter-spacing:.08em;padding:3px 6px;border:1px solid var(--line2);border-radius:2px;color:var(--dim);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-badge.triage{color:var(--mint);border-color:rgba(95,242,200,.35)}
+.stage-badge.investigation{color:var(--blue);border-color:rgba(109,184,255,.4)}
+.stage-badge.containment,.stage-badge.eradication{color:var(--amber);border-color:rgba(255,180,84,.45)}
+.stage-badge.recovery{color:var(--mint);border-color:rgba(95,242,200,.35)}
+.stage-badge.review{color:var(--coral);border-color:rgba(255,139,107,.45)}
+.stage-badge.closed{color:var(--dim)}
+.cowner{font:10px var(--mono);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sla{min-width:0}
+.sla-top{display:flex;justify-content:space-between;font:9px var(--mono);color:var(--faint);margin-bottom:3px}
+.sla-top b{font-weight:600;color:var(--dim)}
+.sla-bar{height:3px;background:var(--line);position:relative;overflow:hidden}
+.sla-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--mint);opacity:.8}
+.sla.at_risk .sla-bar i{background:var(--amber)} .sla.at_risk .sla-top b{color:var(--amber)}
+.sla.breached .sla-bar i,.sla.missed .sla-bar i{background:var(--red)} .sla.breached .sla-top b,.sla.missed .sla-top b{color:var(--red)}
+.sla.met .sla-top b{color:var(--mint)}
+.board-empty{padding:28px 18px;color:var(--faint);font:11px var(--mono);text-align:center;letter-spacing:.06em}
+/* right */
+.right{border-left:1px solid var(--line);display:flex;flex-direction:column;background:rgba(9,15,18,.78);min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
+.tabs button{flex:1;border:0;border-radius:0;border-bottom:2px solid transparent;padding:12px 8px;font:600 9.5px var(--mono);letter-spacing:.18em;color:var(--faint);background:transparent}
+.tabs button:hover{color:var(--text);border-color:transparent}
+.tabs button.active{color:var(--mint);border-bottom-color:var(--mint);background:rgba(95,242,200,.04)}
+.feed{flex:1;overflow-y:auto;padding:8px 0;font:11px/1.5 var(--mono);min-height:0}
+.feed-item{display:grid;grid-template-columns:34px 28px minmax(0,1fr);gap:7px;padding:4px 12px;align-items:baseline;border-left:2px solid transparent}
+.feed-item:hover{background:rgba(255,255,255,.025)}
+.ft{color:var(--faint);font-size:9.5px;text-align:right}
+.rb{font:700 8.5px var(--mono);letter-spacing:.04em;text-align:center;padding:2px 0;border-radius:2px;border:1px solid var(--line2);color:var(--dim);align-self:start;margin-top:1px}
+.rb.r-L1{color:var(--mint);border-color:rgba(95,242,200,.35)} .rb.r-L2{color:var(--blue);border-color:rgba(109,184,255,.35)}
+.rb.r-IR{color:var(--amber);border-color:rgba(255,180,84,.4)} .rb.r-MGR{color:var(--coral);border-color:rgba(255,139,107,.4)}
+.fx{color:#c9d6d3;word-break:break-word}
+.feed-item.k-tool .fx{color:var(--faint);font-size:10px}
+.feed-item.k-alert{background:rgba(255,180,84,.035)} .feed-item.k-alert .fx{color:#f2d9b4}
+.feed-item.k-decision .fx{color:var(--text)}
+.feed-item.k-action .fx{color:var(--mint)}
+.feed-item.k-approval .fx{color:var(--coral)}
+.feed-item.k-close .fx{color:var(--text);font-weight:600}
+.feed-item.k-handoff .fx{color:var(--blue)}
+.feed-item.k-system .fx{color:var(--faint);font-style:italic}
+.feed-item.k-deviation{background:rgba(255,95,95,.06)}
+.feed-item.k-deviation .fx{color:var(--amber)}
+.dossier{flex:1;overflow-y:auto;padding:14px 16px 24px;min-height:0}
+.dossier-empty{padding:34px 10px;text-align:center;color:var(--faint);font:11px/1.7 var(--mono)}
+.dossier-empty b{display:block;color:var(--dim);font:500 20px/1.2 var(--serif);margin-bottom:8px;letter-spacing:.01em}
+.d-head{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.tag{font:600 9px var(--mono);letter-spacing:.12em;padding:3px 6px;border-radius:2px;border:1px solid var(--line2);color:var(--dim)}
+.tag.critical{color:var(--red);border-color:rgba(255,95,95,.5);background:rgba(255,95,95,.07)}
+.tag.high{color:var(--amber);border-color:rgba(255,180,84,.5);background:rgba(255,180,84,.06)}
+.tag.medium{color:var(--blue);border-color:rgba(109,184,255,.45)}
+.tag.low{color:var(--dim)}
+.tag.met{color:var(--mint);border-color:rgba(95,242,200,.4)} .tag.missed,.tag.breached{color:var(--red);border-color:rgba(255,95,95,.45)}
+.tag.at_risk{color:var(--amber);border-color:rgba(255,180,84,.45)} .tag.ok{color:var(--mint);border-color:rgba(95,242,200,.35)}
+.d-title{font:500 21px/1.2 var(--serif);margin:4px 0 6px}
+.d-signal{font:12px/1.55 var(--sans);color:#d5e1dd;margin:0 0 10px}
+.d-meta{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:4px}
+.d-meta div{font:10px var(--mono);color:var(--faint)} .d-meta b{display:block;color:var(--dim);font-weight:500;margin-top:2px;word-break:break-word}
+.d-sect{font:600 9px var(--mono);letter-spacing:.2em;color:var(--faint);margin:16px 0 8px}
+.tl-item{position:relative;padding:0 0 13px 16px;border-left:1px solid var(--line2)}
+.tl-item:last-child{padding-bottom:2px}
+.tl-item::before{content:"";position:absolute;left:-4px;top:3px;width:7px;height:7px;border-radius:50%;background:var(--panel);border:1px solid var(--mint)}
+.tl-item.pending::before{background:var(--amber);border-color:var(--amber);animation:blink 1.1s infinite}
+.tl-head{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;font:10px var(--mono)}
+.tl-stage{font-weight:600;letter-spacing:.08em;color:var(--text)}
+.tl-actor{color:var(--dim)} .tl-time{color:var(--faint);margin-left:auto}
+.tl-sum{font:12px/1.55 var(--sans);color:#c3d2ce;margin-top:4px;white-space:pre-wrap}
+.tl-tools{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.toolchip{font:9px var(--mono);color:var(--faint);border:1px solid var(--line);padding:2px 5px;border-radius:2px;background:#0a1215}
+.d-actions{display:flex;flex-direction:column;gap:5px}
+.d-action{font:10.5px/1.45 var(--mono);color:var(--mint);padding:6px 8px;border:1px solid rgba(95,242,200,.18);background:rgba(95,242,200,.035);border-radius:2px}
+.d-action b{color:var(--faint);font-weight:400;margin-right:6px}
+.d-box{border:1px solid var(--line2);padding:9px 10px;border-radius:2px;background:rgba(255,255,255,.02);font:11px/1.55 var(--sans);color:#c9d6d3}
+.d-box .lab{font:600 9px var(--mono);letter-spacing:.12em;color:var(--faint);display:block;margin-bottom:4px}
+.d-box.approved{border-color:rgba(95,242,200,.3)} .d-box.denied{border-color:rgba(255,95,95,.45)}
+.evidence{font:10px/1.65 var(--mono);color:var(--dim);background:#081013;border:1px solid var(--line);padding:9px 10px;white-space:pre-wrap;word-break:break-word}
+.outcome{border:1px solid var(--line2);padding:10px;margin-top:14px;border-radius:2px}
+.outcome.good{border-color:rgba(95,242,200,.35);background:rgba(95,242,200,.04)} .outcome.bad{border-color:rgba(255,95,95,.4);background:rgba(255,95,95,.04)}
+.outcome .big{font:600 12px var(--mono);letter-spacing:.08em}
+.outcome .sub{font:10.5px var(--mono);color:var(--dim);margin-top:4px}
+.outcome .lessons{font:12px/1.55 var(--serif);color:#d4e1dd;margin-top:8px;font-style:italic}
+.dev-list{margin:6px 0 0;padding-left:15px;font:10.5px/1.55 var(--mono);color:#f0c9a0}
+.dev-list li{margin-bottom:3px}
+/* footer */
+footer{position:relative;z-index:3;display:flex;align-items:center;gap:20px;padding:0 16px;border-top:1px solid var(--line);
+  font:9px var(--mono);letter-spacing:.1em;color:var(--faint);background:#070c0e;white-space:nowrap;overflow:hidden}
+footer span:last-child{margin-left:auto}
+/* modal */
+.modal{position:fixed;inset:0;z-index:100;display:none;align-items:flex-start;justify-content:center;padding:5vh 20px;
+  background:rgba(2,6,7,.82);backdrop-filter:blur(7px);overflow-y:auto}
+.modal.open{display:flex}
+.modal-card{width:min(980px,94vw);background:#0b1316;border:1px solid var(--line2);border-top:2px solid var(--mint);
+  box-shadow:0 30px 90px rgba(0,0,0,.7);padding:24px 32px 26px;border-radius:2px}
+.m-top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.m-kicker{font:600 9.5px var(--mono);letter-spacing:.22em;color:var(--mint)}
+.m-title{font:500 32px/1.1 var(--serif);margin:6px 0 4px}
+.m-sub{font:10.5px var(--mono);color:var(--faint)}
+.m-close{border:1px solid var(--line2);background:transparent;color:var(--dim);font:600 10px var(--mono);letter-spacing:.12em;padding:8px 11px;border-radius:2px}
+.m-close:hover{color:var(--mint);border-color:var(--mint)}
+.m-summary{font:14.5px/1.6 var(--serif);color:#dbe7e3;margin:14px 0 4px;max-width:880px}
+.m-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:14px 0 4px}
+.m-stat{padding:12px 12px 10px;border-right:1px solid var(--line)} .m-stat:last-child{border-right:0}
+.m-stat .k{font:9px var(--mono);letter-spacing:.14em;color:var(--faint)}
+.m-stat .v{font:600 23px/1.2 var(--mono);margin-top:4px}
+.m-cols{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:10px}
+.m-h{font:600 9.5px var(--mono);letter-spacing:.18em;color:var(--faint);margin:12px 0 7px}
+.m-list{margin:0;padding:0;list-style:none}
+.m-list li{position:relative;padding:0 0 8px 15px;font:12px/1.55 var(--sans);color:#cbd8d4}
+.m-list li::before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;background:var(--mint);border-radius:50%}
+.m-list.rec li::before{background:var(--amber)}
+.dwell-row{display:grid;grid-template-columns:88px 1fr 44px;gap:8px;align-items:center;font:10px var(--mono);color:var(--dim);margin-bottom:5px}
+.dwell-bar{height:4px;background:var(--line);position:relative} .dwell-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--blue);opacity:.8}
+.dwell-row.top .dwell-bar i{background:var(--amber)}
+.m-table{width:100%;border-collapse:collapse;margin-top:8px;font:10.5px var(--mono)}
+.m-table th{text-align:left;font-weight:500;color:var(--faint);letter-spacing:.08em;padding:6px 8px;border-bottom:1px solid var(--line2);font-size:9px}
+.m-table td{padding:6px 8px;border-bottom:1px solid rgba(26,41,45,.6);color:var(--dim)}
+.m-table td.good{color:var(--mint)} .m-table td.bad{color:var(--red)}
+.m-actions{display:flex;gap:10px;margin-top:22px;justify-content:flex-end}
+.m-actions button{padding:10px 16px}
+
+.statuspill.awaiting_approval{color:#ffd08a;border-color:rgba(255,180,84,.7);background:rgba(255,180,84,.12);animation:blink 1s infinite}
+.tag.pb{color:var(--blue);border-color:rgba(109,184,255,.45);background:rgba(109,184,255,.06)}
+.mitre-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.mchip{font:9.5px var(--mono);padding:3px 6px;border:1px solid rgba(109,184,255,.35);border-radius:2px;color:#b9d8f7;background:rgba(109,184,255,.05);white-space:nowrap}
+.mchip b{color:var(--blue);font-weight:600;margin-right:4px}
+.mchip.mobile{border-color:rgba(255,180,84,.4);color:#f2d6ae;background:rgba(255,180,84,.05)}
+.mchip.mobile b{color:var(--amber)}
+.ioc-list{display:flex;flex-direction:column;gap:6px}
+.ioc-row{border:1px solid var(--line);border-radius:2px;padding:7px 8px;background:#0a1215}
+.ioc-row .ioc-top{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;font:10px var(--mono)}
+.ioc-row .ioc-name{color:var(--text);font-weight:600}
+.ioc-row .ioc-verdict{color:var(--amber)} .ioc-row .ioc-verdict.benign{color:var(--mint)}
+.ioc-row .ioc-note{font:10px/1.45 var(--mono);color:var(--faint);margin-top:3px}
+.approval-banner{position:fixed;left:50%;top:164px;transform:translateX(-50%);z-index:80;width:min(720px,92vw);display:none;max-height:calc(100vh - 190px);overflow-y:auto;
+  background:#0d1518;border:1px solid rgba(255,180,84,.65);border-top:3px solid var(--amber);box-shadow:0 24px 80px rgba(0,0,0,.75);padding:18px 20px 16px;border-radius:2px}
+.approval-banner.open{display:block}
+.ab-k{font:600 9.5px var(--mono);letter-spacing:.2em;color:var(--amber)}
+.ab-title{font:500 22px/1.2 var(--serif);margin:5px 0 4px}
+.ab-meta{font:10.5px var(--mono);color:var(--dim);line-height:1.6}
+.ab-meta b{color:var(--text);font-weight:600}
+.ab-advice{margin-top:10px;padding:9px 10px;border:1px solid var(--line2);background:rgba(255,180,84,.05);font:11.5px/1.55 var(--sans);color:#e4d7c3;border-radius:2px}
+.ab-advice .lab{font:600 9px var(--mono);letter-spacing:.12em;color:var(--faint);display:block;margin-bottom:3px}
+.ab-row{display:flex;gap:8px;margin-top:11px}
+.ab-row input{flex:1;background:rgba(255,255,255,.04);border:1px solid var(--line2);border-radius:3px;color:var(--text);padding:9px 10px;font:12px var(--sans);outline:none}
+.ab-row input:focus{border-color:var(--amber)}
+.ab-actions{display:flex;gap:8px;margin-top:10px;justify-content:flex-end}
+.ab-actions button.deny{border-color:rgba(255,95,95,.55);color:var(--red)}
+.ab-actions button.approve{background:var(--mint);border-color:var(--mint);color:#032018}
+.ab-actions button.approve:hover:not(:disabled){background:#8bffe0;color:#02150f}
+.h-row{display:grid;grid-template-columns:22px minmax(0,1.4fr) 128px 130px minmax(0,1fr) 72px;gap:10px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--line);cursor:pointer}
+.h-row:hover{background:rgba(255,255,255,.025)}
+.h-row input{accent-color:var(--mint);cursor:pointer}
+.h-name{font:600 12.5px var(--sans)} .h-sub{font:10px var(--mono);color:var(--faint);margin-top:2px}
+.h-date{font:10px var(--mono);color:var(--dim)}
+.h-mets{display:flex;flex-wrap:wrap;gap:4px 9px;font:9.5px var(--mono);color:var(--dim)}
+.h-mets b{color:var(--text);font-weight:600}
+.h-kind{font:600 8.5px var(--mono);letter-spacing:.1em;padding:2px 5px;border:1px solid var(--line2);border-radius:2px;color:var(--faint);display:inline-block;margin-top:3px}
+.h-kind.eval{color:var(--blue);border-color:rgba(109,184,255,.4)} .h-kind.shift{color:var(--mint);border-color:rgba(95,242,200,.35)}
+.h-view{border:1px solid var(--line2);background:transparent;color:var(--dim);font:600 9px var(--mono);letter-spacing:.08em;padding:6px 7px;border-radius:2px}
+.h-view:hover{color:var(--mint);border-color:var(--mint)}
+.h-cmp-table{width:100%;border-collapse:collapse;font:10.5px var(--mono);margin-top:10px}
+.h-cmp-table th{text-align:left;font-weight:500;color:var(--faint);letter-spacing:.08em;padding:7px 8px;border-bottom:1px solid var(--line2);font-size:9px}
+.h-cmp-table td{padding:7px 8px;border-bottom:1px solid rgba(26,41,45,.6);color:var(--dim)}
+.h-cmp-table td.delta.good{color:var(--mint)} .h-cmp-table td.delta.bad{color:var(--red)}
+.h-cmp-cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:12px}
+.h-cmp-box{border:1px solid var(--line);padding:10px 12px;border-radius:2px;background:rgba(255,255,255,.02)}
+.h-cmp-box .t{font:600 10px var(--mono);letter-spacing:.1em;color:var(--blue);margin-bottom:4px}
+.h-cmp-box .s{font:11.5px/1.55 var(--sans);color:#cbd8d4}
+.h-empty{padding:26px;text-align:center;color:var(--faint);font:11px var(--mono)}
+.h-back{border:1px solid var(--line2);background:transparent;color:var(--dim);font:600 10px var(--mono);letter-spacing:.1em;padding:7px 10px;border-radius:2px;margin-bottom:12px}
+.h-back:hover{color:var(--mint);border-color:var(--mint)}
+@media(max-width:1240px){.approval-banner{top:150px}}
+
+
+/* field notes / knowledge base */
+.kb-toolbar{display:flex;gap:8px;margin-top:14px}
+.kb-input{flex:1;background:rgba(255,255,255,.04);border:1px solid var(--line2);border-radius:3px;color:var(--text);padding:10px 12px;font:12.5px var(--sans);outline:none}
+.kb-input:focus{border-color:var(--mint)}
+.kb-filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.kb-chip{font:600 9px var(--mono);letter-spacing:.1em;padding:6px 9px;border:1px solid var(--line2);border-radius:2px;background:transparent;color:var(--dim)}
+.kb-chip.on{color:var(--mint);border-color:var(--mint);background:rgba(95,242,200,.06)}
+.kb-list{margin-top:14px;max-height:56vh;overflow-y:auto;padding-right:4px}
+.kb-row{border:1px solid var(--line);border-radius:2px;background:rgba(255,255,255,.02);padding:11px 12px;margin-bottom:8px}
+.kb-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:9px var(--mono);letter-spacing:.06em}
+.kb-status{font-weight:600;padding:2px 6px;border:1px solid var(--line2);border-radius:2px;color:var(--faint)}
+.kb-status.verified{color:var(--mint);border-color:rgba(95,242,200,.45);background:rgba(95,242,200,.06)}
+.kb-status.draft{color:var(--amber);border-color:rgba(255,180,84,.45);background:rgba(255,180,84,.06)}
+.kb-status.deprecated{color:var(--red);border-color:rgba(255,95,95,.4);text-decoration:line-through}
+.kb-id{color:var(--blue)} .kb-meta{color:var(--faint);flex:1}
+.kb-actions{display:flex;gap:5px}
+.kb-btn{font:600 8.5px var(--mono);letter-spacing:.08em;padding:5px 7px;border:1px solid var(--line2);border-radius:2px;background:transparent;color:var(--dim)}
+.kb-btn:hover{border-color:var(--mint);color:var(--mint)}
+.kb-btn.danger:hover{border-color:var(--red);color:var(--red)}
+.kb-title{font:600 14px/1.3 var(--sans);color:var(--text);margin-top:6px}
+.kb-sum{font:11.5px/1.55 var(--sans);color:var(--dim);margin-top:4px}
+.kb-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.kb-lab{font:600 8.5px var(--mono);letter-spacing:.12em;color:var(--mint);margin-top:8px}
+.kb-cols ul{margin:4px 0 0;padding-left:15px;font:11px/1.5 var(--sans);color:#cbd8d4}
+.kb-cols ul.dnd{color:#f0c9c0}
+.kb-fix{font:10.5px/1.5 var(--mono);color:var(--dim);margin-top:4px;border-left:2px solid var(--line2);padding-left:8px}
+
+@media(max-width:1240px){
+  main{grid-template-columns:238px minmax(0,1fr) 340px}
+  .scenario-pick{min-width:210px}
+  .case-row{grid-template-columns:3px 70px minmax(0,1fr) 84px 104px}
+  .case-row .cowner{display:none}
+  .kpi{padding:12px 12px 10px} .kpi .v{font-size:24px}
+  .actions button{padding:8px 9px;font-size:10px}
+}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<header>
+  <div class="brand">
+    <div class="radar"><i></i></div>
+    <div><h1>BLUE<span>SHIFT</span></h1><small>SOC PROCESS SIMULATOR</small></div>
+  </div>
+  <div class="scenario-pick">
+    <label for="scenario">SCENARIO</label>
+    <select id="scenario"></select>
+  </div>
+  <div class="clockbox">
+    <div id="clock">08:00</div>
+    <div class="clocksub">SHIFT A · <span id="elapsed">+0m</span> · <span id="clockEnd">16:00</span></div>
+  </div>
+  <div class="statuspill" id="status">READY</div>
+  <div class="actions">
+    <button id="runBtn" class="primary">▶ RUN SHIFT</button>
+    <button id="resetBtn">RESET</button>
+    <button id="historyBtn">HISTORY</button>
+    <button id="kbBtn">FIELD NOTES</button>
+    <button id="reportBtn" disabled>AFTER-ACTION</button>
+  </div>
+</header>
+
+<section class="kpis" id="kpis"></section>
+
+<main>
+  <aside class="left">
+    <div class="sect-head">SCENARIO</div>
+    <div id="scenarioCard"></div>
+    <div class="sect-head">CREW <span id="crewSub"></span></div>
+    <div id="crew"></div>
+    <div class="sect-head">QUEUE <span id="queueSub"></span></div>
+    <div id="queue"></div>
+  </aside>
+
+  <section class="center">
+    <div class="process-panel">
+      <div class="panel-head">
+        <div><span class="ph-title">INCIDENT PROCESS</span><span class="chip">LANGGRAPH · DEEPAGENTS</span></div>
+        <div id="bottleneck" class="ph-meta"></div>
+      </div>
+      <div id="process" class="process"></div>
+      <div class="process-foot">
+        <span><i class="dot fp"></i>FALSE-POSITIVE EXIT: TRIAGE → CLOSED</span>
+        <span><i class="dot gate"></i>APPROVAL GATE: DISRUPTIVE ACTION ON HIGH/CRITICAL</span>
+        <span id="processFootMeta" style="margin-left:auto"></span>
+      </div>
+    </div>
+    <div class="board-panel">
+      <div class="panel-head">
+        <div><span class="ph-title">CASE BOARD</span><span id="caseCount" class="ph-meta" style="margin-left:10px"></span></div>
+        <div class="ph-meta">click a case to open its file</div>
+      </div>
+      <div id="board" class="board"></div>
+    </div>
+  </section>
+
+  <aside class="right">
+    <div class="tabs">
+      <button data-tab="feed" class="active">LIVE FEED</button>
+      <button data-tab="dossier">CASE FILE</button>
+    </div>
+    <div id="feed" class="feed"></div>
+    <div id="dossier" class="dossier" style="display:none"></div>
+  </aside>
+</main>
+
+<footer>
+  <span id="footModel"></span>
+  <span id="footStats"></span>
+  <span>SIMULATED PROCESS TIME · NOT WALL CLOCK</span>
+  <a href="/docs/" style="margin-left:auto;color:var(--blue);text-decoration:none;font:600 9px var(--mono);letter-spacing:.14em">DOCS →</a>
+</footer>
+
+<div id="approvalBanner" class="approval-banner"></div>
+
+<div id="modal" class="modal">
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let state = null;
+let chosenScenario = null;
+let selectedCase = null;
+let activeTab = 'feed';
+let reportDismissed = false;
+let lastStatus = null;
+const clockFmt = m => { m = Math.max(0, Math.round(m)); return String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0'); };
+const stageLabel = id => { const s = (state?.stages || []).find(x => x.id === id); return s ? s.label : id; };
+const stageShort = id => { const s = (state?.stages || []).find(x => x.id === id); return s ? s.short : String(id).toUpperCase(); };
+const roleTitle = r => ({L1:'Aisha Rahman · L1 Triage', L2:'Marcus Chen · L2 Investigator', IR:'Priya Nair · IR Lead', MGR:'Dale Okafor · SOC Manager'}[r] || 'System');
+
+// ---------------------------------------------------------------- data feed
+async function boot() {
+  try {
+    const r = await fetch('/api/state');
+    state = await r.json();
+    chosenScenario = state.scenario.id;
+    render();
+  } catch (e) { console.error(e); }
+  const es = new EventSource('/api/stream');
+  es.onmessage = ev => {
+    try {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === 'snapshot') {
+        state = msg.state;
+        if (!chosenScenario) chosenScenario = state.scenario.id;
+        render();
+      }
+    } catch (e) { console.error(e); }
+  };
+  es.onerror = () => { /* EventSource auto-reconnects */ };
+}
+
+// ---------------------------------------------------------------- controls
+async function post(path, body) {
+  const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body || {})});
+  if (!r.ok) { const t = await r.text(); console.error(t); }
+  return r;
+}
+$('#runBtn').onclick = async () => {
+  if (!state || state.status === 'running') return;
+  reportDismissed = false;
+  closeModal();
+  selectedCase = null;
+  activeTab = 'feed';
+  await post('/api/run', {scenario_id: chosenScenario, approval_mode: 'human'});
+};
+$('#resetBtn').onclick = async () => {
+  reportDismissed = false;
+  closeModal();
+  selectedCase = null;
+  activeTab = 'feed';
+  await post('/api/reset', {scenario_id: chosenScenario});
+};
+$('#reportBtn').onclick = () => { if (state?.report) openReport(); };
+$('#historyBtn').onclick = () => openHistory();
+$('#kbBtn').onclick = () => openKB();
+$('#scenario').onchange = async e => {
+  chosenScenario = e.target.value;
+  if (state && state.status !== 'running') {
+    reportDismissed = false; closeModal(); selectedCase = null; activeTab = 'feed';
+    await post('/api/reset', {scenario_id: chosenScenario});
+  }
+};
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { activeTab = b.dataset.tab; renderTabs(); renderRight(); });
+
+function selectCase(id) {
+  selectedCase = id;
+  activeTab = 'dossier';
+  renderTabs();
+  renderProcess();
+  renderBoard();
+  renderRight();
+}
+function renderTabs() {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === activeTab));
+  $('#feed').style.display = activeTab === 'feed' ? '' : 'none';
+  $('#dossier').style.display = activeTab === 'dossier' ? '' : 'none';
+}
+
+// ---------------------------------------------------------------- render
+function render() {
+  if (!state) return;
+  const s = state;
+  // header
+  $('#clock').textContent = s.clock_label;
+  $('#elapsed').textContent = '+' + Math.max(0, s.clock - s.shift_start) + 'm';
+  $('#clockEnd').textContent = clockFmt(s.shift_end);
+  const pill = $('#status');
+  pill.className = 'statuspill ' + s.status;
+  pill.textContent = {idle:'READY', running:'● SHIFT RUNNING', awaiting_approval:'● AWAITING APPROVAL', done:'SHIFT COMPLETE', error:'ERROR'}[s.status] || s.status.toUpperCase();
+  const runBtn = $('#runBtn');
+  const busy = s.status === 'running' || s.status === 'awaiting_approval';
+  runBtn.disabled = busy;
+  runBtn.classList.toggle('running', busy);
+  runBtn.textContent = s.status === 'awaiting_approval' ? '● AWAITING APPROVAL' : (s.status === 'running' ? '● RUNNING' : '▶ RUN SHIFT');
+  $('#resetBtn').disabled = false;
+  $('#reportBtn').disabled = !s.report;
+  const sel = $('#scenario');
+  if (document.activeElement !== sel) {
+    sel.innerHTML = s.scenarios.map(sc => `<option value="${esc(sc.id)}" ${sc.id === (chosenScenario || s.scenario.id) ? 'selected' : ''}>${esc(sc.name)} — ${esc(sc.company)}</option>`).join('');
+  }
+  sel.disabled = s.status === 'running';
+  renderKPIs(); renderScenario(); renderCrew(); renderQueue(); renderProcess(); renderBoard(); renderRight(); renderApprovalBanner();
+  $('#footModel').textContent = 'LLM · ' + s.model + ' · ATT&CK v' + (s.mitre?.version || '—') + ' · runbook ' + (s.runbook?.version || '—');
+  $('#footStats').textContent = `${s.cases.length} cases · ${s.metrics.handoffs} handoffs · ${s.metrics.approvals} approval gates · ${s.approval_mode === 'auto' ? 'auto-approval' : 'human approval'} · FIELD NOTES ${s.kb?.total ?? 0}${s.run_id ? ' · run ' + s.run_id : ''}`;
+  renderTabs();
+  // auto-open after-action once
+  if (s.status === 'done' && s.report && lastStatus !== 'done' && !reportDismissed) {
+    setTimeout(openReport, 550);
+  }
+  lastStatus = s.status;
+}
+
+function renderKPIs() {
+  const m = state.metrics;
+  const tiles = [
+    {k:'OPEN CASES', v:m.open_cases, s:`${m.closed_cases} closed · ${m.total_alerts} total`, cls: m.open_cases>0 ? '' : 'good'},
+    {k:'BACKLOG', v:m.backlog, s:`queue peak ${m.queue_peak} · ${state.pending_alerts} inbound`, cls: m.backlog>=2 ? 'warn' : ''},
+    {k:'SLA AT RISK', v:m.sla_at_risk, s:`${m.sla_breached_open} breached · ${m.sla_at_risk ? 'needs attention' : 'within window'}`, cls: m.sla_breached_open ? 'bad' : (m.sla_at_risk ? 'warn' : '')},
+    {k:'MTTR', v:m.mttr, unit:'m', s:`MTTA ${m.mtta}m · avg closed`, cls: ''},
+    {k:'TRIAGE ACCURACY', v:m.triage_accuracy === null ? '—' : m.triage_accuracy, unit:m.triage_accuracy === null ? '' : '%', s:m.triage_accuracy === null ? 'awaiting closures' : `${m.false_positive_rate}% closed as FP`, cls: m.triage_accuracy === null ? '' : (m.triage_accuracy >= 80 ? 'good' : (m.triage_accuracy >= 60 ? 'warn' : 'bad'))},
+    {k:'SLA ATTAINMENT', v:m.sla_attainment === null ? '—' : m.sla_attainment, unit:m.sla_attainment === null ? '' : '%', s:`${m.handoffs} handoffs · ${m.denied} denied`, cls: m.sla_attainment === null ? '' : (m.sla_attainment >= 80 ? 'good' : (m.sla_attainment >= 50 ? 'warn' : 'bad'))},
+    {k:'RUNBOOK ADHERENCE', v:m.runbook_adherence === null ? '—' : m.runbook_adherence, unit:m.runbook_adherence === null ? '' : '%', s:m.runbook_adherence === null ? 'awaiting stages' : (m.runbook_deviations ? `${m.runbook_deviations} deviation${m.runbook_deviations===1?'':'s'} · ${m.runbook_clean_cases}/${m.closed_cases} clean` : 'all required checks met'), cls:m.runbook_adherence === null ? '' : (m.runbook_adherence >= 95 ? 'good' : (m.runbook_adherence >= 80 ? 'warn' : 'bad'))},
+  ];
+  $('#kpis').innerHTML = tiles.map(t => `<div class="kpi"><div class="k">${esc(t.k)}</div><div class="v ${t.cls}">${esc(t.v)}${t.unit ? `<small>${esc(t.unit)}</small>` : ''}</div><div class="s">${esc(t.s)}</div></div>`).join('');
+}
+
+function renderScenario() {
+  const sc = state.scenario;
+  $('#scenarioCard').innerHTML = `<div class="co">${esc(sc.company)}</div><div class="profile">${esc(sc.profile)}</div>
+    <div class="brief">${esc(sc.brief)}</div><span class="tl ${esc(sc.threat_level)}">THREAT LEVEL · ${esc(sc.threat_level)}</span>`;
+}
+
+function renderCrew() {
+  const agents = state.metrics.agents;
+  const busy = agents.filter(a => a.status === 'working').length;
+  $('#crewSub').textContent = `${busy} working · ${agents.length} on shift`;
+  $('#crew').innerHTML = agents.map(a => `<div class="crew-card ${a.status === 'working' ? 'working' : ''}">
+    <div class="avatar ${esc(a.color)}">${esc(a.initials)}</div>
+    <div class="crew-body">
+      <div class="crew-top"><span class="crew-name">${esc(a.name)}</span><span class="crew-status ${esc(a.status)}">${a.status === 'working' ? '● WORKING' : 'IDLE'}</span></div>
+      <div class="crew-title">${esc(a.title)}</div>
+      <div class="crew-now">${a.current_case ? '↳ ' + esc(a.current_case) : 'awaiting assignment'}</div>
+      <div class="util"><i style="width:${a.utilization}%"></i></div>
+      <div class="crew-util"><span>${a.handled} steps</span><span>${a.utilization}% util</span></div>
+    </div></div>`).join('');
+}
+
+function renderQueue() {
+  const queued = state.cases.filter(c => c.status === 'queued');
+  $('#queueSub').textContent = `${queued.length} waiting${state.pending_alerts ? ' · ' + state.pending_alerts + ' inbound' : ''}`;
+  if (!queued.length) { $('#queue').innerHTML = `<div class="queue-empty">${state.status === 'idle' ? 'Queue empty — press RUN SHIFT.' : 'Queue clear.'}</div>`; return; }
+  $('#queue').innerHTML = queued.map(c => `<div class="queue-item" onclick="selectCase('${esc(c.id)}')">
+    <span class="sevbar ${esc(c.severity)}" style="height:12px;width:2px"></span>
+    <span class="qid">${esc(c.id)}</span><span class="qtitle">${esc(c.title)}</span>
+    <span class="qwait">+${c.wait}m</span></div>`).join('');
+}
+
+function renderProcess() {
+  const m = state.metrics;
+  const selCase = state.cases.find(c => c.id === selectedCase);
+  const visited = new Set();
+  if (selCase) { (selCase.timeline || []).forEach(t => visited.add(t.stage)); if (selCase.stage !== 'closed') visited.add(selCase.stage); }
+  $('#process').innerHTML = state.stages.map((st, i) => {
+    const cases = state.cases.filter(c => c.stage === st.id);
+    const active = cases.some(c => c.status === 'active');
+    const d = m.dwell?.[st.id];
+    const isVisited = selCase && (visited.has(st.id) || (st.id === 'closed' && selCase.status === 'closed'));
+    const cls = ['stage', active ? 'active' : '', isVisited ? 'visited' : ''].join(' ');
+    const chips = cases.map(c => `<div class="pchip sev-${esc(c.severity)} ${c.status === 'active' ? 'active' : ''} ${c.id === selectedCase ? 'sel' : ''}" title="${esc(c.id + ' · ' + c.title)}" onclick="selectCase('${esc(c.id)}')">${esc(c.id.replace('CASE-',''))} ${c.status === 'active' ? '▸' : ''}</div>`).join('');
+    return `<div class="${cls}"><div class="rail"></div>
+      <div class="stage-top"><span class="idx">${String(i+1).padStart(2,'0')}</span><span class="cnt">${cases.length || '·'}</span></div>
+      <div class="stage-line"><span class="orb"></span><span class="nm">${esc(st.short)}</span></div>
+      <div class="stage-meta">${d ? d.avg + 'm avg' : '—'}</div>
+      <div class="stage-cases">${chips}</div></div>`;
+  }).join('');
+  const bn = m.bottleneck;
+  $('#bottleneck').textContent = bn ? `BOTTLENECK · ${stageShort(bn)} ${m.dwell[bn].avg}m avg` : 'AWAITING DISPATCH';
+  $('#processFootMeta').textContent = `${m.approvals} approval gates · ${m.handoffs} handoffs · ${m.queue_peak} peak backlog` + (m.runbook_adherence !== null ? ` · ${m.runbook_adherence}% runbook` : '');
+}
+
+function renderBoard() {
+  const cases = state.cases.slice().sort((a,b) => {
+    const rank = c => c.status === 'active' ? 0 : (c.status === 'queued' ? 1 : 2);
+    return rank(a) - rank(b) || a.arrival - b.arrival;
+  });
+  $('#caseCount').textContent = `${state.cases.length} / ${state.metrics.total_alerts} arrived`;
+  if (!cases.length) {
+    $('#board').innerHTML = `<div class="board-empty">NO CASES YET · SELECT A SCENARIO AND PRESS RUN SHIFT</div>`;
+    return;
+  }
+  $('#board').innerHTML = cases.map(c => {
+    const end = c.closed ?? state.clock;
+    const pct = Math.min(100, Math.max(2, 100 * (end - c.arrival) / c.sla_min));
+    const slaTxt = c.status === 'closed' ? (c.sla_state === 'met' ? 'SLA MET' : 'SLA MISSED') : `${Math.max(0, Math.round(c.deadline - state.clock))}m left`;
+    return `<div class="case-row ${c.id === selectedCase ? 'sel' : ''}" onclick="selectCase('${esc(c.id)}')">
+      <div class="sevbar ${esc(c.severity)}"></div>
+      <div class="cid">${esc(c.id)}</div>
+      <div class="cmain"><div class="ctitle">${esc(c.title)}</div><div class="csub">${esc(c.source)} · ${esc(c.entity)}</div></div>
+      <div class="stage-badge ${esc(c.stage)}">${esc(c.stage === 'closed' ? (c.outcome === 'false_positive' ? 'CLOSED · FP' : 'CLOSED') : stageShort(c.stage))}</div>
+      <div class="cowner">${esc(c.owner || 'Unassigned')}</div>
+      <div class="sla ${esc(c.sla_state)}"><div class="sla-top"><span>${esc(c.severity.toUpperCase())} · ${c.sla_min}m</span><b>${esc(slaTxt)}</b></div><div class="sla-bar"><i style="width:${pct}%"></i></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderRight() {
+  if (activeTab === 'feed') renderFeed(); else renderDossier();
+}
+
+function renderFeed() {
+  const el = $('#feed');
+  const near = el.scrollHeight - el.scrollTop - el.clientHeight < 90;
+  const items = (state.feed || []).slice(-140);
+  el.innerHTML = items.map(f => `<div class="feed-item k-${esc(f.kind)}">
+    <span class="ft">${esc(f.clock)}</span><span class="rb r-${esc(f.role)}">${esc(f.role)}</span>
+    <span class="fx">${esc(f.text)}</span></div>`).join('') || `<div class="board-empty">FEED IDLE</div>`;
+  if (near) el.scrollTop = el.scrollHeight;
+}
+
+function renderDossier() {
+  const el = $('#dossier');
+  const c = state.cases.find(x => x.id === selectedCase);
+  if (!c) {
+    el.innerHTML = `<div class="dossier-empty"><b>No case selected</b>Pick a case from the board, the queue or the process map to read its file: timeline, agent findings, actions and approval trail.</div>`;
+    return;
+  }
+  const slaTag = `<span class="tag ${esc(c.sla_state)}">${esc(c.status === 'closed' ? (c.sla_state === 'met' ? 'SLA MET' : 'SLA MISSED') : (c.sla_state === 'breached' ? 'SLA BREACHED' : c.sla_state === 'at_risk' ? 'SLA AT RISK' : 'SLA OK'))}</span>`;
+  const timeline = (c.timeline || []).map(t => `<div class="tl-item">
+      <div class="tl-head"><span class="tl-stage">${esc(stageShort(t.stage))}${t.phase === 'approval' ? ' · APPROVAL' : (t.phase === 'execute' ? ' · EXECUTE' : '')}</span>
+      ${t.runbook && !t.runbook.passed ? `<span class="tag missed" title="${esc((t.runbook.deviations || []).join('; '))}">RUNBOOK ⚠</span>` : ''}
+      <span class="tl-actor">${esc(t.actor)}</span><span class="tl-time">${clockFmt(t.start)}–${clockFmt(t.end)} · ${Math.max(0, t.end - t.start)}m</span></div>
+      <div class="tl-sum">${esc(t.summary || '—')}</div>
+      ${(t.tools && t.tools.length) ? `<div class="tl-tools">${t.tools.slice(0,10).map(x => `<span class="toolchip">${esc(x.name)}</span>`).join('')}</div>` : ''}
+    </div>`).join('');
+  const actions = (c.actions || []).map(a => `<div class="d-action"><b>${esc(clockFmt(a.at))}</b>${esc(a.result)}</div>`).join('');
+  const approval = c.approval ? `<div class="d-box ${esc(c.approval.status)}"><span class="lab">APPROVAL · ${esc(String(c.approval.status).toUpperCase())} · ${esc(c.approval.by || '')}</span>${esc(c.approval.rationale || '')}</div>` : '';
+  let rbChecks = 0, rbPass = 0;
+  (c.timeline || []).forEach(t => { if (t.runbook) { rbChecks += (t.runbook.checks || []).length; rbPass += (t.runbook.checks || []).filter(x => x.ok).length; } });
+  const devs = c.deviations || [];
+  const rbBlock = rbChecks ? `<div class="d-sect">RUNBOOK ADHERENCE</div><div class="d-box ${devs.length ? 'denied' : 'approved'}"><span class="lab">PLAYBOOK ${esc(c.playbook_name || c.playbook_id || '—')} · ${rbPass}/${rbChecks} CHECKS PASSED · ${devs.length} DEVIATION${devs.length === 1 ? '' : 'S'}</span>${devs.length ? `<ul class="dev-list">${devs.map(d => `<li>${esc(String(d.stage).toUpperCase())}${d.phase ? ' / ' + esc(d.phase) : ''} — ${esc(d.issue)}</li>`).join('')}</ul>` : '<span style="color:var(--mint)">All required runbook checks satisfied.</span>'}</div>` : '';
+  const mitreBlock = (c.mitre && c.mitre.length) ? `<div class="d-sect">MITRE ATT&CK v${esc(state.mitre?.version || '20')} · SUSPECTED TTPs</div><div class="mitre-chips">${c.mitre.map(t => `<span class="mchip ${t.source === 'mobile' ? 'mobile' : ''}" title="${esc((t.tactics || []).join(', ') + ' · ' + t.source + (t.is_subtechnique ? ' sub-technique' : '') + ' · ' + (t.url || ''))}"><b>${esc(t.id)}</b>${esc(t.name)}</span>`).join('')}</div>` : '';
+  const iocBlock = (c.related_iocs && c.related_iocs.length) ? `<div class="d-sect">RELATED IOCs &amp; ATT&CK</div><div class="ioc-list">${c.related_iocs.map(x => `<div class="ioc-row"><div class="ioc-top"><span class="ioc-name">${esc(x.ioc)}</span><span class="ioc-verdict ${esc(x.verdict)}">${esc(String(x.verdict || '').toUpperCase())}</span></div><div class="ioc-note">${esc(x.note || '')}</div><div class="mitre-chips">${(x.mitre || []).map(t => `<span class="mchip ${t.source === 'mobile' ? 'mobile' : ''}" title="${esc((t.tactics || []).join(', '))}"><b>${esc(t.id)}</b>${esc(t.name)}</span>`).join('')}</div></div>`).join('')}</div>` : '';
+  const kbBlock = (c.kb_refs && c.kb_refs.length) ? `<div class="d-sect">FIELD NOTES · SIMILAR PAST CASES</div><div class="ioc-list">${c.kb_refs.map(e => `<div class="ioc-row"><div class="ioc-top"><span class="ioc-name">${esc(e.title)}</span><span class="ioc-verdict benign">${esc(String(e.status || '').toUpperCase())}</span></div><div class="ioc-note">${esc(e.summary || '')}${(e.lessons && e.lessons[0]) ? `<br><b style="color:var(--mint)">Lesson:</b> ${esc(e.lessons[0])}` : ''}${(e.do_not_do && e.do_not_do[0]) ? `<br><b style="color:var(--red)">Do not:</b> ${esc(e.do_not_do[0])}` : ''}</div></div>`).join('')}</div>` : '';
+  const pend = (state.pending_approval && state.pending_approval.case_id === c.id) ? `<div class="d-sect">APPROVAL GATE</div><div class="d-box"><span class="lab">AWAITING HUMAN APPROVAL · ${esc(state.pending_approval.action)} → ${esc(state.pending_approval.target)}</span>Advisor: ${esc(String((state.pending_approval.advice || {}).recommendation || '').toUpperCase())} — ${esc((state.pending_approval.advice || {}).rationale || '')}<br><span style="color:var(--amber)">Use the approval banner to approve or deny.</span></div>` : '';
+  let outcome = '';
+  if (c.status === 'closed') {
+    const truth = c.ground_truth === 'false_positive' ? 'FALSE POSITIVE' : 'TRUE POSITIVE';
+    const outcomeTxt = c.outcome === 'false_positive' ? 'CLOSED AS FALSE POSITIVE' : (c.outcome === 'containment_denied' ? 'TRUE POSITIVE · CONTAINMENT DENIED' : 'TRUE POSITIVE · CONTAINED & CLOSED');
+    const good = c.triage_correct;
+    outcome = `<div class="outcome ${good ? 'good' : 'bad'}">
+      <div class="big" style="color:${good ? 'var(--mint)' : 'var(--red)'}">${good ? '✓' : '✕'} ${esc(outcomeTxt)}</div>
+      <div class="sub">GROUND TRUTH: ${esc(truth)} · ${esc(c.attack_type || '')} · TRIAGE ${good ? 'CORRECT' : 'WRONG'} · MTTR ${c.closed - c.arrival}m</div>
+      ${c.lessons ? `<div class="lessons">${esc(c.lessons)}</div>` : ''}</div>`;
+  }
+  el.innerHTML = `<div class="d-head"><span class="tag ${esc(c.severity)}">${esc(c.severity.toUpperCase())}</span><span class="tag">${esc(c.id)}</span>${slaTag}<span class="tag pb" title="Selected playbook">${esc(c.playbook_name || c.playbook_id || 'default')}</span>
+      ${c.status === 'closed' ? '' : `<span class="tag">${esc(stageShort(c.stage))}</span>`}</div>
+    <div class="d-title">${esc(c.title)}</div>
+    <p class="d-signal">${esc(c.signal)}</p>
+    <div class="d-meta">
+      <div>ENTITY<b>${esc(c.entity)} (${esc(c.entity_type)})</b></div>
+      <div>SOURCE<b>${esc(c.source)}</b></div>
+      <div>OWNER<b>${esc(c.owner || 'Unassigned')}</b></div>
+      <div>SLA / DEADLINE<b>${c.sla_min}m · ${esc(clockFmt(c.deadline))} (arrived ${esc(clockFmt(c.arrival))})</b></div>
+      <div>WAIT BEFORE WORK<b>${c.wait}m${c.priority ? ' · priority ' + esc(String(c.priority).toUpperCase()) : ''}</b></div>
+      <div>CLOSED<b>${c.closed ? esc(clockFmt(c.closed)) + ' · ' + (c.closed - c.arrival) + 'm' : '—'}</b></div>
+    </div>
+    ${mitreBlock}${iocBlock}
+    ${kbBlock}
+    ${outcome}
+    <div class="d-sect">PROCESS TIMELINE</div>${timeline || '<div class="d-box">No steps recorded yet. The case is waiting in the queue.</div>'}
+    ${rbBlock}
+    ${pend}
+    ${approval ? `<div class="d-sect">APPROVAL GATE</div>${approval}` : ''}
+    ${actions ? `<div class="d-sect">ACTIONS EXECUTED</div><div class="d-actions">${actions}</div>` : ''}
+    <div class="d-sect">RAW EVIDENCE</div><div class="evidence">${esc((c.evidence || []).join('\n'))}</div>`;
+}
+
+// ---------------------------------------------------------------- human approval gate
+let approvalBusy = false;
+function renderApprovalBanner() {
+  const el = $('#approvalBanner');
+  const p = state?.pending_approval;
+  if (!p || state.status !== 'awaiting_approval') { el.classList.remove('open'); el.innerHTML = ''; return; }
+  const adv = p.advice || {};
+  const rec = String(adv.recommendation || 'approve').toUpperCase();
+  const pd = p.prior_decisions;
+  const priorLine = (pd && pd.total) ? `<br><b>Prior decisions:</b> ${pd.approved} approved · ${pd.denied} denied on ${esc(pd.action)}${pd.playbook_id ? ' (' + esc(pd.playbook_id) + ')' : ''}` : '';
+  el.innerHTML = `<div class="ab-k">HUMAN APPROVAL REQUIRED · ${esc(String(p.severity || '').toUpperCase())} · ${esc(p.playbook_name || p.playbook_id || '')}</div>
+    <div class="ab-title">${esc(p.action)} → ${esc(p.target)}</div>
+    <div class="ab-meta"><b>${esc(p.case_id)}</b> · ${esc(p.title)}<br>Requested by ${esc(p.requested_by || 'IR Lead')} · SLA ${esc(p.sla_state || 'ok')} · deadline ${p.deadline != null ? esc(clockFmt(p.deadline)) : '—'} (now ${esc(p.clock || '')}) · playbook ${esc(p.playbook_id || '')}<br>IR rationale: ${esc(p.rationale || '—')}${priorLine}</div>
+    <div class="ab-advice"><span class="lab">SOC MANAGER ADVISES · ${esc(rec)}</span>${esc(adv.rationale || '')}</div>
+    <div class="ab-row"><input id="approvalNote" type="text" placeholder="Approver rationale (optional) — recorded in the audit trail" maxlength="500"></div>
+    <div class="ab-actions">
+      <button class="deny" id="denyBtn" ${approvalBusy ? 'disabled' : ''} onclick="submitApproval('denied')">✕ DENY</button>
+      <button class="approve" id="approveBtn" ${approvalBusy ? 'disabled' : ''} onclick="submitApproval('approved')">✓ APPROVE CONTAINMENT</button>
+    </div>`;
+  el.classList.add('open');
+}
+async function submitApproval(decision) {
+  if (!state?.pending_approval || approvalBusy) return;
+  approvalBusy = true;
+  const note = $('#approvalNote')?.value || (decision === 'approved' ? 'Approved by human reviewer.' : 'Denied by human reviewer.');
+  document.querySelectorAll('#approvalBanner button').forEach(b => b.disabled = true);
+  try {
+    const r = await fetch('/api/approval', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({case_id: state.pending_approval.case_id, decision, rationale: note, approver: 'Human Reviewer'})});
+    if (!r.ok) { console.error(await r.text()); }
+  } catch (e) { console.error(e); }
+  approvalBusy = false;
+}
+window.submitApproval = submitApproval;
+
+// ---------------------------------------------------------------- after-action modal
+function openReport() {
+  if (!state?.report) return;
+  const r = state.report, m = r.metrics || state.metrics;
+  const dwell = r.dwell || state.metrics.dwell || {};
+  const entries = Object.entries(dwell).sort((a,b) => b[1].avg - a[1].avg);
+  const maxAvg = Math.max(1, ...entries.map(e => e[1].avg));
+  const outcomes = r.outcomes || [];
+  const rbA = m.runbook_adherence;
+  const rbColor = rbA == null ? '' : (rbA >= 95 ? 'var(--mint)' : rbA >= 80 ? 'var(--amber)' : 'var(--red)');
+  const card = $('#modalCard');
+  card.innerHTML = `<div class="m-top"><div>
+      <div class="m-kicker">AFTER-ACTION REVIEW · ${esc(state.scenario.company.toUpperCase())}</div>
+      <div class="m-title">${esc(state.scenario.name)}</div>
+      <div class="m-sub">SHIFT A · ${esc(state.clock_label)} · ${esc(r.generated_by || state.model)} · ${outcomes.length} cases · simulated minutes</div>
+    </div><button class="m-close" onclick="closeModal()">CLOSE ✕</button></div>
+    <div class="m-summary">${esc(r.executive_summary || '')}</div>
+    <div class="m-grid">
+      <div class="m-stat"><div class="k">SLA ATTAINMENT</div><div class="v" style="color:${m.sla_attainment >= 80 ? 'var(--mint)' : m.sla_attainment >= 50 ? 'var(--amber)' : 'var(--red)'}">${m.sla_attainment ?? '—'}%</div></div>
+      <div class="m-stat"><div class="k">MTTR</div><div class="v">${m.mttr}<small style="font-size:11px;color:var(--dim)">m</small></div></div>
+      <div class="m-stat"><div class="k">MTTA</div><div class="v">${m.mtta}<small style="font-size:11px;color:var(--dim)">m</small></div></div>
+      <div class="m-stat"><div class="k">TRIAGE ACCURACY</div><div class="v" style="color:${m.triage_accuracy >= 80 ? 'var(--mint)' : m.triage_accuracy >= 60 ? 'var(--amber)' : 'var(--red)'}">${m.triage_accuracy ?? '—'}%</div></div>
+      <div class="m-stat"><div class="k">HANDOFFS / PEAK QUEUE</div><div class="v">${m.handoffs}<small style="font-size:11px;color:var(--dim)"> / ${m.queue_peak}</small></div></div>
+      <div class="m-stat"><div class="k">RUNBOOK ADHERENCE</div><div class="v" style="color:${rbColor}">${rbA ?? '—'}<small style="font-size:11px;color:var(--dim)">%</small></div></div>
+    </div>
+    <div class="m-cols">
+      <div>
+        <div class="m-h">FINDINGS</div>
+        <ul class="m-list">${(r.findings || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      </div>
+      <div>
+        <div class="m-h">RECOMMENDATIONS FOR NEXT SHIFT</div>
+        <ul class="m-list rec">${(r.recommendations || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      </div>
+    </div>
+    <div class="m-cols" style="margin-top:6px">
+      <div>
+        <div class="m-h">STAGE DWELL · WHERE THE PROCESS SLOWS</div>
+        ${entries.map(([st, d], i) => `<div class="dwell-row ${i === 0 ? 'top' : ''}"><span>${esc(stageShort(st))}</span><div class="dwell-bar"><i style="width:${Math.round(100*d.avg/maxAvg)}%"></i></div><span style="text-align:right">${d.avg}m</span></div>`).join('') || '<div class="m-sub">No dwell data.</div>'}
+      </div>
+      <div>
+        <div class="m-h">CASE OUTCOMES vs GROUND TRUTH</div>
+        <table class="m-table"><thead><tr><th>CASE</th><th>SEV</th><th>OUTCOME</th><th>TRUTH</th><th>SLA</th><th>RUNBOOK</th></tr></thead><tbody>
+        ${outcomes.map(o => `<tr><td>${esc(o.id)}</td><td>${esc(String(o.severity).toUpperCase())}</td><td class="${o.triage_correct ? 'good' : 'bad'}">${esc(o.outcome === 'false_positive' ? 'FP' : o.outcome === 'containment_denied' ? 'TP · DENIED' : 'TP')}</td><td>${esc(o.truth === 'false_positive' ? 'FP' : 'TP')}</td><td class="${o.sla === 'met' ? 'good' : 'bad'}">${esc(String(o.sla).toUpperCase())}</td><td class="${o.runbook_deviations ? 'bad' : 'good'}">${o.runbook_deviations ? o.runbook_deviations + ' dev' : 'clean'}</td></tr>`).join('')}
+        </tbody></table>
+      </div>
+    </div>
+    <div class="m-actions">
+      <button onclick="closeModal()">CLOSE</button>
+      <button class="primary" onclick="runAgain()">▶ RUN ANOTHER SHIFT</button>
+    </div>`;
+  $('#modal').classList.add('open');
+}
+function closeModal() { $('#modal').classList.remove('open'); reportDismissed = true; }
+async function runAgain() { closeModal(); reportDismissed = false; selectedCase = null; activeTab = 'feed'; await post('/api/run', {scenario_id: chosenScenario, approval_mode: 'human'}); }
+window.closeModal = closeModal; window.runAgain = runAgain; window.selectCase = selectCase;
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+// ---------------------------------------------------------------- FIELD NOTES (knowledge base)
+let kbEntries = [], kbStats = {}, kbQuery = '', kbFilter = 'all';
+
+async function openKB() {
+  kbQuery = ''; kbFilter = 'all';
+  $('#modal').classList.add('open');
+  $('#modalCard').innerHTML = '<div class="h-empty">Loading FIELD NOTES…</div>';
+  await loadKB();
+}
+async function loadKB() {
+  const params = new URLSearchParams({limit: '30'});
+  if (kbQuery) params.set('q', kbQuery);
+  if (kbFilter === 'notes') params.set('kind', 'note');
+  else if (kbFilter === 'cases') params.set('kind', 'case');
+  else if (kbFilter === 'verified') params.set('status', 'verified');
+  else if (kbFilter === 'draft') params.set('status', 'draft');
+  else if (kbFilter === 'deprecated') params.set('status', 'deprecated');
+  try {
+    const r = await fetch('/api/kb/search?' + params.toString());
+    const d = await r.json();
+    kbEntries = d.entries || []; kbStats = d.stats || {};
+  } catch (e) { console.error(e); kbEntries = []; }
+  renderKBModal();
+}
+function renderKBModal() {
+  const card = $('#modalCard');
+  const chips = [['all', 'ALL'], ['verified', 'VERIFIED'], ['draft', 'DRAFT'], ['notes', 'NOTES'], ['cases', 'CASES'], ['deprecated', 'DEPRECATED']];
+  const rows = kbEntries.map(e => {
+    const st = e.status || 'draft';
+    const lessons = (e.lessons || []).map(x => `<li>${esc(x)}</li>`).join('');
+    const dnd = (e.do_not_do || []).map(x => `<li>${esc(x)}</li>`).join('');
+    const meta = [e.kind === 'note' ? 'FIELD NOTE' : 'PAST CASE', e.playbook_id || 'general', e.outcome || '', e.scenario_name || '', (e.mitre || []).join(' ')].filter(Boolean).join(' · ');
+    const fix = (e.actions || []).map(a => a.result || `${a.action || ''} ${a.target || ''}`.trim()).filter(Boolean).join(' → ');
+    return `<div class="kb-row">
+      <div class="kb-head"><span class="kb-status ${esc(st)}">${esc(st.toUpperCase())}</span><span class="kb-id">${esc(e.id)}</span><span class="kb-meta">${esc(meta)}</span>
+        <span class="kb-actions">
+          ${st !== 'verified' ? `<button class="kb-btn" onclick="kbSetStatus('${esc(e.id)}','verified')">✓ VERIFY</button>` : ''}
+          ${st !== 'deprecated' ? `<button class="kb-btn danger" onclick="kbSetStatus('${esc(e.id)}','deprecated')">DEPRECATE</button>` : ''}
+        </span></div>
+      <div class="kb-title">${esc(e.title)}</div>
+      <div class="kb-sum">${esc(e.summary || '')}</div>
+      ${lessons || dnd ? `<div class="kb-cols">${lessons ? `<div><div class="kb-lab">LESSONS</div><ul>${lessons}</ul></div>` : ''}${dnd ? `<div><div class="kb-lab" style="color:var(--red)">WHAT NOT TO DO</div><ul class="dnd">${dnd}</ul></div>` : ''}</div>` : ''}
+      ${fix ? `<div class="kb-lab">HOW IT WAS FIXED</div><div class="kb-fix">${esc(fix.slice(0, 360))}</div>` : ''}
+    </div>`;
+  }).join('');
+  card.innerHTML = hdr('FIELD NOTES · KNOWLEDGE BASE', 'Lessons, fixes and what NOT to do',
+      `${kbStats.total || 0} entries · ${kbStats.verified || 0} verified · ${kbStats.draft || 0} draft · ${kbStats.notes || 0} curated notes · ${kbStats.cases || 0} cases`, null) +
+    `<div class="kb-toolbar"><input id="kbQuery" class="kb-input" placeholder="Search scenarios, techniques, lessons, actions…" value="${esc(kbQuery)}" onkeydown="if(event.key==='Enter'){kbSearch()}">
+      <button class="primary" onclick="kbSearch()">SEARCH</button></div>
+     <div class="kb-filters">${chips.map(([v, l]) => `<button class="kb-chip ${kbFilter === v ? 'on' : ''}" onclick="kbFilter='${v}'; loadKB()">${l}</button>`).join('')}</div>
+     <div class="kb-list">${rows || '<div class="h-empty">No FIELD NOTES entries match. Try another search or clear filters.</div>'}</div>
+     <div class="m-actions"><button class="primary" onclick="closeModal()">CLOSE</button></div>`;
+  const inp = $('#kbQuery');
+  if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+}
+function kbSearch() { kbQuery = ($('#kbQuery')?.value || '').trim(); loadKB(); }
+async function kbSetStatus(id, status) {
+  try {
+    const r = await fetch('/api/kb/' + encodeURIComponent(id) + '/status', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({status, note: 'Updated in FIELD NOTES'})});
+    if (!r.ok) throw new Error(await r.text());
+    const d = await r.json(); kbStats = d.stats || kbStats;
+  } catch (e) { console.error(e); }
+  await loadKB();
+}
+window.openKB = openKB; window.kbSearch = kbSearch; window.kbSetStatus = kbSetStatus; window.loadKB = loadKB;
+
+// ---------------------------------------------------------------- history & compare
+let historyRuns = [], historySelected = [], historyView = 'list', historyDetail = null, historyCompare = null;
+
+async function openHistory() {
+  historyView = 'list'; historySelected = []; historyDetail = null; historyCompare = null;
+  $('#modal').classList.add('open');
+  $('#modalCard').innerHTML = '<div class="h-empty">Loading shift history…</div>';
+  try {
+    const r = await fetch('/api/runs?limit=60');
+    const d = await r.json();
+    historyRuns = d.runs || [];
+  } catch (e) { historyRuns = []; console.error(e); }
+  renderHistoryModal();
+}
+function hdr(kicker, title, sub, back) {
+  return `<div class="m-top"><div>
+      ${back ? `<button class="h-back" onclick="${back}">← BACK TO HISTORY</button>` : ''}
+      <div class="m-kicker">${esc(kicker)}</div><div class="m-title">${esc(title)}</div><div class="m-sub">${esc(sub)}</div>
+    </div><button class="m-close" onclick="closeModal()">CLOSE ✕</button></div>`;
+}
+function renderHistoryModal() {
+  const card = $('#modalCard');
+  if (historyView === 'detail' && historyDetail) { renderHistoryDetail(); return; }
+  if (historyView === 'compare' && historyCompare) { renderHistoryCompare(); return; }
+  const rows = historyRuns.map(r => {
+    const m = r.metrics || {};
+    const sel = historySelected.includes(r.run_id);
+    return `<div class="h-row" onclick="toggleHistory('${esc(r.run_id)}')">
+      <input type="checkbox" ${sel ? 'checked' : ''} onclick="event.stopPropagation(); toggleHistory('${esc(r.run_id)}')">
+      <div><div class="h-name">${esc(r.scenario_name)}</div><div class="h-sub">${esc(r.company)} · ${esc(r.run_id)} · runbook ${esc(r.runbook_version || '—')} · ATT&CK v${esc(r.mitre_version || '—')}</div></div>
+      <div class="h-date">${new Date((r.created_at || 0) * 1000).toLocaleString()}<br>${Math.round(r.wall_seconds || 0)}s wall · ${Math.round(r.clock_end || 0)}m sim</div>
+      <div class="h-mets"><span>SLA <b>${m.sla_attainment ?? '—'}%</b></span><span>TRIAGE <b>${m.triage_accuracy ?? '—'}%</b></span><span>RUNBOOK <b>${m.runbook_adherence ?? '—'}%</b></span><span>DEV <b>${m.runbook_deviations ?? 0}</b></span><span>MTTR <b>${m.mttr ?? 0}m</b></span></div>
+      <div><span class="h-kind ${esc(r.kind)}">${esc(String(r.kind || 'shift').toUpperCase())}</span> <span class="h-kind">${esc(String(r.approval_mode || 'human').toUpperCase())}</span></div>
+      <button class="h-view" onclick="event.stopPropagation(); viewHistoryRun('${esc(r.run_id)}')">VIEW</button>
+    </div>`;
+  }).join('');
+  card.innerHTML = hdr('PERSISTED RUNS · SQLITE', 'Shift history', `${historyRuns.length} runs · select two to compare · ${state?.model || ''}`, null) +
+    (rows ? `<div style="margin-top:14px">${rows}</div>` : '<div class="h-empty">No runs saved yet. Run a shift first.</div>') +
+    `<div class="m-actions"><button id="compareBtn" ${historySelected.length === 2 ? '' : 'disabled'} onclick="openCompare()">COMPARE SELECTED (${historySelected.length}/2)</button>
+      <button class="primary" onclick="closeModal()">CLOSE</button></div>`;
+}
+function toggleHistory(id) {
+  const i = historySelected.indexOf(id);
+  if (i >= 0) historySelected.splice(i, 1);
+  else { historySelected.push(id); if (historySelected.length > 2) historySelected.shift(); }
+  renderHistoryModal();
+}
+async function viewHistoryRun(id) {
+  try {
+    const r = await fetch('/api/runs/' + encodeURIComponent(id));
+    if (!r.ok) throw new Error('not found');
+    historyDetail = await r.json();
+    historyView = 'detail'; renderHistoryModal();
+  } catch (e) { console.error(e); }
+}
+function metricGrid(m) {
+  const cells = [
+    ['SLA ATTAINMENT', (m.sla_attainment ?? '—') + '%'],
+    ['TRIAGE ACCURACY', (m.triage_accuracy ?? '—') + '%'],
+    ['RUNBOOK ADHERENCE', (m.runbook_adherence ?? '—') + '%'],
+    ['RUNBOOK DEVIATIONS', m.runbook_deviations ?? 0],
+    ['MTTR / MTTA', `${m.mttr ?? 0}m / ${m.mtta ?? 0}m`],
+    ['HANDOFFS / APPROVALS', `${m.handoffs ?? 0} / ${m.approvals ?? 0}`],
+  ];
+  return `<div class="m-grid">${cells.map(([k, v]) => `<div class="m-stat"><div class="k">${esc(k)}</div><div class="v" style="font-size:20px">${esc(v)}</div></div>`).join('')}</div>`;
+}
+function renderHistoryDetail() {
+  const r = historyDetail, m = r.metrics || {}, rep = r.report || {};
+  const cases = r.cases || [];
+  const rows = cases.map(c => `<tr><td>${esc(c.id)}</td><td>${esc(String(c.severity || '').toUpperCase())}</td><td>${esc(c.playbook_id || '—')}</td><td class="${c.triage_correct ? 'good' : 'bad'}">${esc(c.outcome === 'false_positive' ? 'FP' : c.outcome === 'containment_denied' ? 'TP · DENIED' : 'TP')}</td><td class="${c.sla_state === 'met' ? 'good' : 'bad'}">${esc(String(c.sla_state || '').toUpperCase())}</td><td class="${(c.deviations || []).length ? 'bad' : 'good'}">${(c.deviations || []).length ? (c.deviations || []).length + ' dev' : 'clean'}</td><td>${esc((c.mitre || []).map(t => t.id).join(', ') || '—')}</td></tr>`).join('');
+  $('#modalCard').innerHTML = hdr(`RUN ${r.run_id} · ${String(r.kind || 'shift').toUpperCase()} · ${String(r.approval_mode || '').toUpperCase()} APPROVAL`, r.scenario_name, `${r.company} · ${new Date((r.created_at || 0) * 1000).toLocaleString()} · runbook ${r.runbook_version || '—'} · ATT&CK v${r.mitre_version || '—'} · ${Math.round(r.wall_seconds || 0)}s wall`, 'historyView=\'list\'; renderHistoryModal();') +
+    metricGrid(m) +
+    `<div class="m-summary" style="font-size:13.5px">${esc(rep.executive_summary || 'No after-action report stored for this run.')}</div>
+     <div class="m-cols"><div><div class="m-h">FINDINGS</div><ul class="m-list">${(rep.findings || []).map(x => `<li>${esc(x)}</li>`).join('') || '<li>—</li>'}</ul></div>
+     <div><div class="m-h">RECOMMENDATIONS</div><ul class="m-list rec">${(rep.recommendations || []).map(x => `<li>${esc(x)}</li>`).join('') || '<li>—</li>'}</ul></div></div>
+     <div class="m-h">CASES</div><table class="m-table"><thead><tr><th>CASE</th><th>SEV</th><th>PLAYBOOK</th><th>OUTCOME</th><th>SLA</th><th>RUNBOOK</th><th>ATT&CK</th></tr></thead><tbody>${rows}</tbody></table>
+     <div class="m-actions"><button onclick="historyView='list'; renderHistoryModal();">← BACK</button><button class="primary" onclick="closeModal()">CLOSE</button></div>`;
+}
+async function openCompare() {
+  if (historySelected.length !== 2) return;
+  try {
+    const r = await fetch(`/api/compare?a=${encodeURIComponent(historySelected[0])}&b=${encodeURIComponent(historySelected[1])}`);
+    if (!r.ok) throw new Error('compare failed');
+    historyCompare = await r.json();
+    historyView = 'compare'; renderHistoryModal();
+  } catch (e) { console.error(e); }
+}
+function renderHistoryCompare() {
+  const {a, b} = historyCompare;
+  const ma = a.metrics || {}, mb = b.metrics || {};
+  const defs = [
+    ['SLA attainment', 'sla_attainment', '%', true, true],
+    ['Triage accuracy', 'triage_accuracy', '%', true, true],
+    ['Runbook adherence', 'runbook_adherence', '%', true, true],
+    ['Runbook deviations', 'runbook_deviations', '', false, true],
+    ['MTTR', 'mttr', 'm', false, true],
+    ['MTTA', 'mtta', 'm', false, true],
+    ['Handoffs', 'handoffs', '', false, true],
+    ['Closed cases', 'closed_cases', '', true, true],
+    ['Human approvals', 'human_approvals', '', true, false],
+  ];
+  const rows = defs.map(([label, key, unit, higherBetter, showDelta]) => {
+    const va = ma[key] ?? 0, vb = mb[key] ?? 0;
+    const d = (Number(vb) - Number(va));
+    let dcls = '', dtxt = '—';
+    if (showDelta && !isNaN(d)) {
+      const good = higherBetter ? d > 0 : d < 0;
+      dcls = d === 0 ? '' : (good ? 'good' : 'bad');
+      dtxt = (d > 0 ? '+' : '') + (Math.round(d * 10) / 10) + unit;
+    }
+    return `<tr><td>${esc(label)}</td><td><b>${esc(va)}${esc(unit)}</b></td><td><b>${esc(vb)}${esc(unit)}</b></td><td class="delta ${dcls}">${esc(dtxt)}</td></tr>`;
+  }).join('');
+  $('#modalCard').innerHTML = hdr('RUN COMPARISON', 'A/B shift comparison', `A: ${a.run_id} (${new Date((a.created_at || 0) * 1000).toLocaleString()}) · B: ${b.run_id} (${new Date((b.created_at || 0) * 1000).toLocaleString()})`, 'historyView=\'list\'; renderHistoryModal();') +
+    `<div class="h-cmp-cols">
+       <div class="h-cmp-box"><div class="t">A · ${esc(a.scenario_name)}</div><div class="s">${esc(a.company)} · ${esc(a.kind)} · ${esc(a.approval_mode)} approval · runbook ${esc(a.runbook_version || '—')} · ${esc(a.model || '')}</div></div>
+       <div class="h-cmp-box"><div class="t">B · ${esc(b.scenario_name)}</div><div class="s">${esc(b.company)} · ${esc(b.kind)} · ${esc(b.approval_mode)} approval · runbook ${esc(b.runbook_version || '—')} · ${esc(b.model || '')}</div></div>
+     </div>
+     <table class="h-cmp-table"><thead><tr><th>METRIC</th><th>A</th><th>B</th><th>B − A</th></tr></thead><tbody>${rows}</tbody></table>
+     <div class="h-cmp-cols">
+       <div><div class="m-h">A · EXECUTIVE SUMMARY</div><div class="h-cmp-box"><div class="s">${esc((a.report || {}).executive_summary || '—')}</div></div></div>
+       <div><div class="m-h">B · EXECUTIVE SUMMARY</div><div class="h-cmp-box"><div class="s">${esc((b.report || {}).executive_summary || '—')}</div></div></div>
+     </div>
+     <div class="m-actions"><button onclick="historyView='list'; renderHistoryModal();">← BACK</button><button class="primary" onclick="closeModal()">CLOSE</button></div>`;
+}
+window.openHistory = openHistory; window.toggleHistory = toggleHistory; window.viewHistoryRun = viewHistoryRun;
+window.openCompare = openCompare; window.renderHistoryModal = renderHistoryModal;
+
+// ---------------------------------------------------------------- ambient background
+const bg = $('#bg'), bx = bg.getContext('2d');
+let dots = [], W = 0, H = 0, mx = 0, my = 0;
+function resizeBg() {
+  W = bg.width = innerWidth; H = bg.height = innerHeight;
+  dots = Array.from({length: 46}, () => ({x: Math.random()*W, y: Math.random()*H, r: Math.random()*1.2+.3, p: Math.random()*6.28, s: Math.random()*.02+.005}));
+}
+addEventListener('resize', resizeBg);
+addEventListener('mousemove', e => { mx = (e.clientX/innerWidth-.5)*8; my = (e.clientY/innerHeight-.5)*6; });
+resizeBg();
+(function bgLoop(t) {
+  bx.clearRect(0,0,W,H);
+  // faint grid
+  bx.strokeStyle = 'rgba(95,242,200,.028)'; bx.lineWidth = 1;
+  for (let x = 0; x < W; x += 48) { bx.beginPath(); bx.moveTo(x,0); bx.lineTo(x,H); bx.stroke(); }
+  for (let y = 0; y < H; y += 48) { bx.beginPath(); bx.moveTo(0,y); bx.lineTo(W,y); bx.stroke(); }
+  // slow radar sweep from top right
+  const cx = W - 60, cy = 40, ang = (t/16000) % (Math.PI*2);
+  const grad = bx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W,H)*0.9);
+  grad.addColorStop(0, 'rgba(95,242,200,.055)'); grad.addColorStop(1, 'rgba(95,242,200,0)');
+  bx.save(); bx.translate(cx, cy); bx.rotate(ang);
+  bx.fillStyle = grad; bx.beginPath(); bx.moveTo(0,0); bx.arc(0,0,Math.max(W,H), -0.24, 0); bx.closePath(); bx.fill();
+  bx.restore();
+  // drifting motes
+  dots.forEach(d => {
+    d.y -= d.s; if (d.y < -4) { d.y = H + 4; d.x = Math.random()*W; }
+    const tw = .35 + .65*Math.abs(Math.sin(t/1800 + d.p));
+    bx.fillStyle = `rgba(160,230,215,${.22*tw})`;
+    bx.beginPath(); bx.arc(d.x + mx*d.r, d.y + my*d.r, d.r, 0, 6.28); bx.fill();
+  });
+  requestAnimationFrame(bgLoop);
+})(0);
+
+boot();
+</script>
+</body>
+</html>

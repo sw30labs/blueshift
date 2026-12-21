@@ -1,0 +1,363 @@
+# BLUESHIFT incident-response runbook / playbook library (v2).
+# Loaded by app/runbooks/__init__.py and validated with Pydantic (app/core/schemas.py).
+# A playbook is selected automatically per alert from `match` criteria; its
+# stages/allowed actions/approval matrix override the shared defaults.
+# Every agent stage is validated; failures are recorded as deviations.
+
+name: SOC Incident Response Runbook
+version: "2.0"
+description: >
+  Playbook-driven SOC procedure. L1 triages and decides; L2 investigates and
+  recommends containment; the IR Lead executes containment, eradication and
+  recovery; the SOC Manager advises on approvals and closes cases after review.
+  A human approver makes the final decision on disruptive actions via the
+  approval gate.
+
+# Tool allowlists per role (global). Calls outside a role's list are rejected
+# by the execution guard and recorded as deviations.
+roles:
+  L1:
+    title: L1 Triage Analyst
+    allowed_tools:
+      - lookup_asset
+      - lookup_user
+      - threat_intel
+      - search_siem
+      - lookup_mitre
+      - search_knowledge
+      - escalate_to_l2
+      - close_as_false_positive
+  L2:
+    title: L2 Investigator
+    allowed_tools:
+      - lookup_asset
+      - lookup_user
+      - threat_intel
+      - search_siem
+      - lookup_mitre
+      - search_knowledge
+      - recommend_containment
+      - task
+  IR:
+    title: IR Lead
+    allowed_tools:
+      - lookup_asset
+      - lookup_user
+      - threat_intel
+      - search_siem
+      - lookup_mitre
+      - search_knowledge
+      - remove_persistence
+      - reset_credentials
+      - block_ip
+      - rotate_access_key
+      - restore_service
+      - verify_health
+  MGR:
+    title: SOC Manager
+    allowed_tools:
+      - lookup_asset
+      - lookup_mitre
+      - search_knowledge
+      - advise_on_containment
+      - close_case
+
+defaults:
+  approval:
+    approver: MGR
+    disruptive_actions:
+      - isolate_host
+      - disable_user
+      - quarantine_email
+    require_for_severities:
+      - critical
+      - high
+  allowed_actions:
+    - isolate_host
+    - block_ip
+    - disable_user
+    - reset_credentials
+    - quarantine_email
+    - rotate_access_key
+  stages:
+    triage:
+      owner: L1
+      enforce_role_tools: true
+      max_dwell_min: 15
+      required_tools:
+        always:
+          - search_siem
+        by_entity_type:
+          host:
+            - lookup_asset
+          user:
+            - lookup_user
+          mailbox:
+            - threat_intel
+          key:
+            - threat_intel
+          bucket:
+            - lookup_asset
+          default: []
+      required_decision:
+        - escalate_to_l2
+        - close_as_false_positive
+    investigation:
+      owner: L2
+      enforce_role_tools: true
+      max_dwell_min: 35
+      required_tools:
+        always:
+          - search_siem
+          - threat_intel
+      required_decision:
+        - recommend_containment
+    containment_plan:
+      owner: IR
+      enforce_role_tools: false
+      max_dwell_min: 10
+      required_decision:
+        - request_containment
+    approval:
+      owner: MGR
+      enforce_role_tools: true
+      max_dwell_min: 20
+      required_decision:
+        - advise_on_containment
+    containment_execute:
+      owner: IR
+      enforce_role_tools: false
+      max_dwell_min: 10
+      allowed_actions_required: true
+      require_approval_for_disruptive: true
+    eradication:
+      owner: IR
+      enforce_role_tools: true
+      max_dwell_min: 25
+      required_tools_any:
+        - remove_persistence
+        - reset_credentials
+        - block_ip
+        - rotate_access_key
+    recovery:
+      owner: IR
+      enforce_role_tools: true
+      max_dwell_min: 20
+      required_tools:
+        - restore_service
+        - verify_health
+    review:
+      owner: MGR
+      enforce_role_tools: true
+      max_dwell_min: 15
+      required_decision:
+        - close_case
+      required_fields:
+        close_case:
+          - summary
+          - lessons
+
+default_playbook: default
+
+playbooks:
+  ransomware:
+    name: Ransomware / Credential Dumping Response
+    description: >
+      Host or identity alert showing credential dumping, C2 beaconing, ransomware staging,
+      or backup-account compromise. Isolate the host, block C2, reset credentials, evict persistence.
+    priority: 100
+    match:
+      keywords:
+        - lsass
+        - credential dumping
+        - beacon
+        - c2
+        - locked
+        - ransomware
+        - backup service
+        - backup operators
+        - svc-backup
+        - impossible travel
+    allowed_actions:
+      - isolate_host
+      - block_ip
+      - disable_user
+      - reset_credentials
+    stages:
+      triage:
+        required_tools:
+          always:
+            - search_siem
+            - threat_intel
+          by_entity_type:
+            host:
+              - lookup_asset
+            user:
+              - lookup_user
+      investigation:
+        required_tools:
+          always:
+            - search_siem
+            - threat_intel
+            - lookup_asset
+      eradication:
+        required_tools_any:
+          - remove_persistence
+          - reset_credentials
+          - block_ip
+
+  insider_exfil:
+    name: Insider Exfiltration Response
+    description: >
+      Data leaving via personal cloud, USB, or mail forwarding; departing employee context.
+      Disable the account, isolate the endpoint, reset credentials, block egress.
+    priority: 90
+    match:
+      keywords:
+        - exfil
+        - dropbox
+        - usb
+        - resignation
+        - trial-4412
+        - personal gmail
+        - mail rule
+        - bulk upload
+        - patient identifiers
+        - removable media
+        - clinical research
+        - patient records
+        - unsigned binary
+    allowed_actions:
+      - disable_user
+      - isolate_host
+      - reset_credentials
+      - block_ip
+    stages:
+      triage:
+        required_tools:
+          always:
+            - search_siem
+            - threat_intel
+          by_entity_type:
+            user:
+              - lookup_user
+            host:
+              - lookup_asset
+      investigation:
+        required_tools:
+          always:
+            - search_siem
+            - threat_intel
+            - lookup_user
+      eradication:
+        required_tools_any:
+          - remove_persistence
+          - reset_credentials
+          - block_ip
+
+  cloud_key_leak:
+    name: Cloud Credential / IAM Compromise Response
+    description: >
+      Leaked cloud access key, IAM privilege escalation, cryptomining, or public storage exposure.
+      Rotate keys, disable rogue principals, isolate resources, block attacker infrastructure.
+    priority: 110
+    match:
+      keywords:
+        - access key
+        - iam
+        - cloudtrail
+        - guardduty
+        - s3
+        - bucket
+        - administratoraccess
+        - cryptomining
+        - mining
+        - akia
+        - createuser
+        - public repo
+        - failed mfa
+    allowed_actions:
+      - rotate_access_key
+      - disable_user
+      - isolate_host
+      - block_ip
+      - reset_credentials
+    stages:
+      triage:
+        required_tools:
+          always:
+            - search_siem
+            - threat_intel
+          by_entity_type:
+            user:
+              - lookup_user
+            key:
+              - threat_intel
+            host:
+              - lookup_asset
+            bucket:
+              - lookup_asset
+      investigation:
+        required_tools:
+          always:
+            - search_siem
+            - threat_intel
+      eradication:
+        required_tools_any:
+          - reset_credentials
+          - rotate_access_key
+          - block_ip
+
+  bec_phishing:
+    name: BEC / Phishing Response
+    description: >
+      Impersonation, MFA fatigue, forwarding rules, or suspicious invoices/attachments.
+      Quarantine mail, disable compromised accounts, reset credentials, block sender infrastructure.
+    priority: 80
+    match:
+      keywords:
+        - impersonation
+        - mfa fatigue
+        - push prompt
+        - forwarding rule
+        - lookalike
+        - invoice
+        - macro
+        - newsletter
+        - unsubscribe
+        - html invoice
+        - sandbox
+        - ceo
+        - phishing
+        - bec
+    allowed_actions:
+      - quarantine_email
+      - disable_user
+      - reset_credentials
+      - block_ip
+    stages:
+      triage:
+        required_tools:
+          always:
+            - search_siem
+          by_entity_type:
+            mailbox:
+              - threat_intel
+            user:
+              - lookup_user
+            host:
+              - lookup_asset
+      investigation:
+        required_tools:
+          always:
+            - search_siem
+            - threat_intel
+      eradication:
+        required_tools_any:
+          - remove_persistence
+          - reset_credentials
+          - block_ip
+
+  default:
+    name: Default SOC Incident Response
+    description: Generic playbook used when no specific playbook matches the alert.

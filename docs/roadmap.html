@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BLUESHIFT roadmap · Gantt</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #060a0c;
+      --color-ink:     #e8f0ec;
+      --color-muted:   #9db2ae;
+      --color-accent:  #5ff2c8;
+      --color-link:    #6db8ff;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1280px; width: 100%; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.75rem, 2.4vw + 0.75rem, 2.25rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 0.75rem;
+    }
+    .lead {
+      max-width: 72ch;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: var(--color-muted);
+      margin-bottom: 1.5rem;
+    }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    .foot {
+      display: flex;
+      gap: 1.25rem;
+      margin-top: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+    }
+    .foot a { color: var(--color-link); text-decoration: none; }
+    .foot a:hover { text-decoration: underline; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+      .foot { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Roadmap · Gantt · BLUESHIFT</p>
+    <h1>From FIELD NOTES to dual-model and graph coverage</h1>
+    <p class="lead">Shipped in v2.0–v2.1, finishing v2.1 now, then v2.2 — the dual-model brute-force mode with a judge, and the Neo4j coverage graph for hot spots and blind spots. Source of truth: <code>docs/ROADMAP.md</code>.</p>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="roadmap-title roadmap-desc">
+        <title id="roadmap-title">BLUESHIFT roadmap</title>
+        <desc id="roadmap-desc">Gantt-style roadmap with shipped, now, next and later phases: FIELD NOTES phase 2, dual-model brute force with a judge, Neo4j coverage graph, hybrid retrieval, playbook tuning, scenario lint, multi-shift campaigns and platform work.</desc>
+
+        <rect width="100%" height="100%" fill="#060a0c"/>
+
+        <!-- Phase column zones -->
+        <rect x="400" y="120" width="210" height="420" rx="4" fill="rgba(232,240,236,0.02)" stroke="rgba(232,240,236,0.08)" stroke-width="0.8"/>
+        <rect x="610" y="120" width="210" height="420" rx="4" fill="rgba(232,240,236,0.03)" stroke="rgba(232,240,236,0.08)" stroke-width="0.8"/>
+        <rect x="820" y="120" width="210" height="420" rx="4" fill="rgba(232,240,236,0.02)" stroke="rgba(232,240,236,0.08)" stroke-width="0.8"/>
+        <rect x="1030" y="120" width="210" height="420" rx="4" fill="rgba(232,240,236,0.03)" stroke="rgba(232,240,236,0.08)" stroke-width="0.8"/>
+
+        <!-- Row separators -->
+        <g stroke="rgba(232,240,236,0.06)" stroke-width="0.8">
+          <line x1="40" y1="132" x2="1240" y2="132"/>
+          <line x1="40" y1="172" x2="1240" y2="172"/>
+          <line x1="40" y1="212" x2="1240" y2="212"/>
+          <line x1="40" y1="252" x2="1240" y2="252"/>
+          <line x1="40" y1="292" x2="1240" y2="292"/>
+          <line x1="40" y1="332" x2="1240" y2="332"/>
+          <line x1="40" y1="372" x2="1240" y2="372"/>
+          <line x1="40" y1="412" x2="1240" y2="412"/>
+          <line x1="40" y1="452" x2="1240" y2="452"/>
+          <line x1="40" y1="492" x2="1240" y2="492"/>
+          <line x1="40" y1="532" x2="1240" y2="532"/>
+        </g>
+
+        <!-- Phase headers -->
+        <g font-family="'Geist Mono', monospace" font-size="9" font-weight="600" letter-spacing="0.08em" text-anchor="middle">
+          <rect x="408" y="64" width="194" height="32" rx="4" fill="rgba(157,178,174,0.10)" stroke="rgba(157,178,174,0.35)" stroke-width="1"/>
+          <text x="505" y="84" fill="#9db2ae">SHIPPED · v2.0–v2.1</text>
+          <rect x="618" y="64" width="194" height="32" rx="4" fill="rgba(232,240,236,0.04)" stroke="rgba(232,240,236,0.22)" stroke-width="1"/>
+          <text x="715" y="84" fill="#e8f0ec">NOW · v2.1</text>
+          <rect x="828" y="64" width="194" height="32" rx="4" fill="rgba(232,240,236,0.04)" stroke="rgba(232,240,236,0.22)" stroke-width="1"/>
+          <text x="925" y="84" fill="#e8f0ec">NEXT · v2.2</text>
+          <rect x="1038" y="64" width="194" height="32" rx="4" fill="rgba(232,240,236,0.04)" stroke="rgba(232,240,236,0.22)" stroke-width="1"/>
+          <text x="1135" y="84" fill="#e8f0ec">LATER · v3</text>
+        </g>
+
+        <!-- Axis and headers -->
+        <line x1="40" y1="112" x2="1240" y2="112" stroke="rgba(232,240,236,0.12)" stroke-width="0.8"/>
+        <text x="40" y="84" fill="#7f9894" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">WORKSTREAM / DELIVERABLE</text>
+
+        <!-- Today marker at NOW → NEXT boundary -->
+        <line x1="820" y1="116" x2="820" y2="540" stroke="#9db2ae" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="828" y="108" fill="#9db2ae" font-size="7" font-family="'Geist Mono', monospace" letter-spacing="0.12em">TODAY</text>
+
+        <!-- Task names -->
+        <g font-family="'Geist', sans-serif" font-size="11" font-weight="600" fill="#e8f0ec">
+          <text x="40" y="157">Core simulator + FIELD NOTES Phase 1</text>
+          <text x="40" y="197">Docs, ADRs, roadmap, DFD</text>
+          <text x="40" y="237">FIELD NOTES Phase 2: review queue</text>
+          <text x="40" y="277">KB dedupe, eval assertions, badges</text>
+          <text x="40" y="317">Dual-model brute force + judge</text>
+          <text x="40" y="357">Neo4j coverage graph: hot / blind spots</text>
+          <text x="40" y="397">Hybrid retrieval + playbook tuning</text>
+          <text x="40" y="437">Scenario lint + report exports</text>
+          <text x="40" y="477">Multi-shift campaigns + GraphRAG</text>
+          <text x="40" y="517">Multi-user, Postgres, telemetry</text>
+        </g>
+
+        <!-- Bars: shipped -->
+        <g>
+          <rect x="408" y="140" width="194" height="24" rx="4" fill="rgba(157,178,174,0.18)" stroke="#7f9894" stroke-width="1"/>
+          <text x="416" y="156" fill="#c9d6d3" font-size="8.5" font-family="'Geist Mono', monospace">v2.0–2.1 · shipped</text>
+          <rect x="408" y="180" width="194" height="24" rx="4" fill="rgba(157,178,174,0.18)" stroke="#7f9894" stroke-width="1"/>
+          <text x="416" y="196" fill="#c9d6d3" font-size="8.5" font-family="'Geist Mono', monospace">docs · ADRs</text>
+        </g>
+
+        <!-- Bars: now -->
+        <g>
+          <rect x="618" y="220" width="194" height="24" rx="4" fill="rgba(232,240,236,0.05)" stroke="#9db2ae" stroke-width="1"/>
+          <text x="626" y="236" fill="#9db2ae" font-size="8.5" font-family="'Geist Mono', monospace">v2.1 · in progress</text>
+          <rect x="618" y="260" width="194" height="24" rx="4" fill="rgba(232,240,236,0.05)" stroke="#9db2ae" stroke-width="1"/>
+          <text x="626" y="276" fill="#9db2ae" font-size="8.5" font-family="'Geist Mono', monospace">v2.1 · in progress</text>
+        </g>
+
+        <!-- Bars: next (focal first) -->
+        <g>
+          <rect x="828" y="300" width="194" height="24" rx="4" fill="rgba(95,242,200,0.12)" stroke="#5ff2c8" stroke-width="1.2"/>
+          <text x="836" y="316" fill="#5ff2c8" font-size="8.5" font-family="'Geist Mono', monospace">v2.2 · focal · ADR-0008</text>
+          <rect x="828" y="340" width="194" height="24" rx="4" fill="rgba(232,240,236,0.05)" stroke="#9db2ae" stroke-width="1"/>
+          <text x="836" y="356" fill="#9db2ae" font-size="8.5" font-family="'Geist Mono', monospace">v2.2 · ADR-0009</text>
+          <rect x="828" y="380" width="194" height="24" rx="4" fill="rgba(232,240,236,0.05)" stroke="#9db2ae" stroke-width="1"/>
+          <text x="836" y="396" fill="#9db2ae" font-size="8.5" font-family="'Geist Mono', monospace">v2.2</text>
+          <rect x="828" y="420" width="194" height="24" rx="4" fill="rgba(232,240,236,0.05)" stroke="#9db2ae" stroke-width="1"/>
+          <text x="836" y="436" fill="#9db2ae" font-size="8.5" font-family="'Geist Mono', monospace">v2.2</text>
+        </g>
+
+        <!-- Bars: later -->
+        <g>
+          <rect x="1038" y="460" width="194" height="24" rx="4" fill="rgba(232,240,236,0.04)" stroke="#7f9894" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="1046" y="476" fill="#9db2ae" font-size="8.5" font-family="'Geist Mono', monospace">v3</text>
+          <rect x="1038" y="500" width="194" height="24" rx="4" fill="rgba(232,240,236,0.04)" stroke="#7f9894" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="1046" y="516" fill="#9db2ae" font-size="8.5" font-family="'Geist Mono', monospace">v3</text>
+        </g>
+
+        <!-- Legend -->
+        <line x1="40" y1="620" x2="1240" y2="620" stroke="rgba(232,240,236,0.10)" stroke-width="0.8"/>
+        <text x="40" y="638" fill="#9db2ae" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+
+        <rect x="40" y="650" width="24" height="12" rx="3" fill="rgba(157,178,174,0.18)" stroke="#7f9894" stroke-width="1"/>
+        <text x="72" y="660" fill="#9db2ae" font-size="8.5" font-family="'Geist', sans-serif">Shipped (v2.0–v2.1)</text>
+
+        <rect x="236" y="650" width="24" height="12" rx="3" fill="rgba(232,240,236,0.05)" stroke="#9db2ae" stroke-width="1"/>
+        <text x="268" y="660" fill="#9db2ae" font-size="8.5" font-family="'Geist', sans-serif">Planned / in progress</text>
+
+        <rect x="456" y="650" width="24" height="12" rx="3" fill="rgba(95,242,200,0.12)" stroke="#5ff2c8" stroke-width="1.2"/>
+        <text x="488" y="660" fill="#9db2ae" font-size="8.5" font-family="'Geist', sans-serif">Focal deliverable: dual-model + judge</text>
+
+        <rect x="690" y="650" width="24" height="12" rx="3" fill="rgba(232,240,236,0.04)" stroke="#7f9894" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="722" y="660" fill="#9db2ae" font-size="8.5" font-family="'Geist', sans-serif">Later (v3)</text>
+
+        <line x1="900" y1="648" x2="900" y2="666" stroke="#9db2ae" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="912" y="660" fill="#9db2ae" font-size="8.5" font-family="'Geist', sans-serif">Today</text>
+      </svg>
+    </div>
+
+    <div class="foot">
+      <span>BLUESHIFT docs</span>
+      <a href="ROADMAP.md">ROADMAP.md</a>
+      <a href="adr/README.md">ADRs</a>
+      <a href="data-flow.html">Data flow</a>
+      <a href="architecture.html">Architecture</a>
+    </div>
+  </div>
+</body>
+</html>
