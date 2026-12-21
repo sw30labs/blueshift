@@ -17,16 +17,16 @@ Open `docs/index.html` in a browser (or http://127.0.0.1:8137/docs/ while the se
 (built with the diagram-design toolchain and the BLUESHIFT dark profile pinned by `.diagram-design`):
 
 - `docs/architecture.html` — system architecture: dashboard, FastAPI, process engine, config & ATT&CK, FIELD NOTES, run history, LLM endpoint.
-- `docs/data-flow.html` — data sources and stores today vs roadmap: MITRE, scenarios, prompts/playbooks, LLM endpoint, FIELD NOTES, run history; planned second model, judge, Neo4j, vectors, telemetry.
+- `docs/data-flow.html` — data sources and stores today vs roadmap: MITRE, scenarios, prompts/playbooks, LLM endpoint, FIELD NOTES, run history; the Neo4j coverage graph is live (ADR-0009); planned: second model, judge, vectors, telemetry.
 - `docs/incident-lifecycle.html` — case lifecycle state machine: five primary phases, human approval wait, denied shortcut, terminal outcomes, FIELD NOTES ingestion.
 - `docs/approval-sequence.html` — interrupt/resume sequence for the human approval handshake with prior decisions.
-- `docs/roadmap.html` — Gantt-style roadmap: shipped, now, next (dual-model brute force + judge, Neo4j coverage graph), later.
+- `docs/roadmap.html` — Gantt-style roadmap: shipped, now, next (dual-model brute force + judge), later; the Neo4j coverage graph shipped in v2.2.
 
 Each diagram is a self-contained HTML file with inline SVG (web fonts load from Google Fonts with system fallbacks).
 
 Project docs: [`docs/ROADMAP.md`](docs/ROADMAP.md) tracks shipped/next/later work, and
-[`docs/adr/`](docs/adr/README.md) records architecture decisions (ADR-0001 through ADR-0009; 0008–0009 proposed
-for the dual-model brute-force mode and the Neo4j coverage graph).
+[`docs/adr/`](docs/adr/README.md) records architecture decisions (ADR-0001 through ADR-0009; 0008 proposed for
+the dual-model brute-force mode, 0009 accepted and shipped for the Neo4j coverage graph).
 
 ## Quick start
 
@@ -129,6 +129,9 @@ feed (`Runbook Guard`), dossier and adherence metric.
 
 ### Scenarios (`app/scenarios/scenarios.yaml`)
 
+Current slate: **39 scenarios / 244 alerts** — 4 authored plus 35 materialized from the ADR-0009 coverage
+analysis ([report](docs/plans/0009-coverage-analysis-v1.md); drafts in `data/graph_proposals.json`).
+
 Scenario content lives in `app/scenarios/scenarios.yaml`, validated by Pydantic (`ScenariosFile`). Edit the YAML to add or
 change scenarios — company context, assets, users, IOCs, alerts, evidence, SLAs, threat level, ATT&CK mappings and
 arrival offsets. The top-level `shift` block sets the simulated shift window and `sla_default` targets.
@@ -226,6 +229,27 @@ A searchable memory of past cases, fixes, lessons and what NOT to do (ADR-0006):
   `POST /api/kb/ingest`. Server start runs `kb.bootstrap()` (seed notes + ingest existing runs).
 - CLI: `.venv/bin/python -m app.knowledge.kb bootstrap|search "query"|stats|ingest`.
 
+### Coverage graph — Neo4j (`app/graph/`, ADR-0009)
+
+Optional Neo4j projection of every source of record (scenarios, playbooks, ATT&CK catalog, FIELD NOTES,
+persisted runs) for coverage analytics:
+
+- **Projection** — `app/graph/projection.py` builds MERGE statements in pure Python (no driver import):
+  batch-stamped, idempotent rebuilds with DETACH cleanup and a sha1 `graph_version`. Composite keys use a
+  single `uid` property (Neo4j Community has no NODE KEY constraints).
+- **Analytics** — `app/graph/analytics.py`: hot spots (technique/tactic/playbook concentration, Jaccard
+  scenario clusters), blind spots (zero/weak coverage split enterprise vs mobile, orphan KB notes, outcome
+  skew), coverage vectors per scenario. `app/graph/fallback.py` serves identical JSON shapes from SQLite
+  when Neo4j is down (`BLUESHIFT_GRAPH_ENABLED=0` forces it).
+- **Surfaces** — `scripts/graph.py` CLI (rebuild/status/hotspots/blindspots/coverage/propose/export),
+  `/api/graph/*` endpoints and the COVERAGE modal in the dashboard.
+- **Provisioning** — `brew install neo4j && brew services start neo4j`; credentials via `BLUESHIFT_NEO4J_*`
+  env (defaults `neo4j` / `blueshift` on `bolt://localhost:7687`). Simulator and FIELD NOTES run unaffected
+  without it.
+- **Slate loop** — `data/graph_proposals.json` holds the 35 scenario proposals (ADR-0009 §9 format);
+  `scripts/coverage_analysis.py` regenerates the analysis; `scripts/materialize_proposals.py` turns accepted
+  proposals into `scenarios.yaml` blocks.
+
 ### Evaluation harness (`scripts/eval.py`)
 
 Runs scenarios with `approval_mode="auto"`, validates results with Pydantic, persists eval runs (`kind="eval"`)
@@ -246,7 +270,7 @@ Unit regression tests: `.venv/bin/python -m unittest discover -s tests -v` (27 t
 
 Single-file dashboard (`app/static/index.html`), no external dependencies:
 
-- **Header** — scenario picker, simulated clock, status, RUN SHIFT / RESET / HISTORY / FIELD NOTES / AFTER-ACTION.
+- **Header** — scenario picker, simulated clock, status, RUN SHIFT / RESET / HISTORY / FIELD NOTES / COVERAGE / AFTER-ACTION.
 - **KPI strip** — open cases, backlog, SLA at risk, MTTR/MTTA, triage accuracy, SLA attainment, runbook adherence.
 - **Left** — scenario brief, crew roster with live status/utilization, waiting queue.
 - **Center** — 8-stage process map with live case chips and dwell averages; case board with SLA bars.
@@ -256,6 +280,9 @@ Single-file dashboard (`app/static/index.html`), no external dependencies:
   advice, rationale input and APPROVE CONTAINMENT / DENY buttons; scrolls for long advice.
 - **History modal** — persisted runs with metrics, run detail view and A/B comparison table.
 - **FIELD NOTES modal** — search/filter the knowledge base, read lessons and what-not-to-do, verify or deprecate entries.
+- **COVERAGE modal** — live coverage graph (ADR-0009): hot spots, tactic concentration, playbook routing, scenario
+  clusters, scope-split blind spots, orphan KB notes, outcome skew and the proposal slate, with a REBUILD button;
+  degrades to SQLite-only mode when Neo4j is down.
 - **After-action modal** — LLM summary, findings, recommendations, stage-dwell bars, outcomes table (with RUNBOOK column).
 
 State streams over SSE (`/api/stream`); the browser renders full snapshots, so reconnecting or reloading mid-shift
@@ -279,6 +306,12 @@ resumes cleanly (including a pending approval).
 | GET | `/api/kb/{entry_id}` | One KB entry |
 | POST | `/api/kb/{entry_id}/status` | `{"status":"verified"\|"draft"\|"deprecated"}` verify/deprecate an entry |
 | POST | `/api/kb/ingest` | Re-scan persisted runs for un-ingested closed cases |
+| GET | `/api/graph/status` | Coverage graph mode (neo4j/sqlite/off), version, node/edge counts |
+| POST | `/api/graph/rebuild` | Re-project sources into Neo4j (503 when unavailable) |
+| GET | `/api/graph/hotspots` | Over-represented techniques/tactics/playbooks + Jaccard clusters (`limit`) |
+| GET | `/api/graph/blindspots` | Zero/weak coverage, orphan KB notes, outcome skew (`scope=all\|enterprise\|mobile`) |
+| GET | `/api/graph/coverage` | Coverage vector for one scenario (`scenario_id`) |
+| GET | `/api/graph/proposals` | Scenario proposals with review status |
 
 ## Files
 
@@ -307,14 +340,25 @@ blueshift/
       knowledge.yaml     # curated FIELD NOTES (lessons + what NOT to do)
       __init__.py        # Pydantic/MITRE-validated note loader
       kb.py              # SQLite FTS5 case memory, seed/ingest/search/status/approval history
+    graph/
+      projection.py      # pure: sources -> Neo4j MERGE statements (idempotent, batch-stamped)
+      analytics.py       # Cypher coverage analytics + shared JSON shaping
+      fallback.py        # SQLite-only analytics with identical shapes
+      client.py          # Neo4j driver wrapper + availability probe
     static/
       index.html
   scripts/
     fetch_mitre.py       # rebuild ATT&CK catalog from MITRE STIX
     eval.py              # evaluation harness / regression gate
+    graph.py             # coverage graph CLI: rebuild/status/hotspots/blindspots/coverage/propose/export
+    coverage_analysis.py # coverage ledger -> 100% analysis + proposals (ADR-0009)
+    coverage_archetypes.py         # ORX-grounded + mobile scenario archetypes
+    coverage_archetypes_internal.py # internal-knowledge scenario archetypes
+    materialize_proposals.py       # accepted proposals -> scenarios.yaml blocks
   tests/
     test_core.py         # 21 core regression tests (no LLM calls)
     test_knowledge.py    # 6 knowledge base regression tests
+    test_graph.py        # 15 coverage graph tests (live Neo4j opt-in via BLUESHIFT_GRAPH_TEST)
   docs/
     index.html           # documentation diagram hub
     architecture.html    # system architecture (diagram-design)
@@ -323,6 +367,7 @@ blueshift/
     approval-sequence.html   # human approval handshake sequence (diagram-design)
     roadmap.html         # Gantt-style roadmap visualization (diagram-design)
     ROADMAP.md           # shipped / now / next / later roadmap
+    plans/               # ultra plan + coverage analysis (ADR-0009)
     adr/                 # architecture decision records (0000 template, 0001-0009)
   .diagram-design        # binds the project to the blueshift diagram-design profile
   .env.example           # sample LLM endpoint configuration (copy to .env)
@@ -362,6 +407,12 @@ blueshift/
 - History/compare modal verified in browser: lists persisted eval/shift runs, compares two runs with metric deltas.
 - Dossier verified with playbook tag, Enterprise + Mobile ATT&CK chips, related IOC/ATT&CK cards, similar past cases and approval trail.
 - Documentation: architecture updated with FIELD NOTES; new `docs/data-flow.html` (current vs roadmap sources) and `docs/roadmap.html` (Gantt); all five diagrams were validated with the diagram-design geometry checks during authoring; ADR-0008 (dual-model brute force + judge) and ADR-0009 (Neo4j coverage graph) registered as Proposed.
+- Coverage graph shipped (ADR-0009 Accepted): unattended Hermes coverage analysis reached 100% coverage
+  (855/855 techniques, 18/18 tactics, 238/238 + 90/90 top-level), grounded in the ORX Event Type Taxonomy
+  (Dec 2026) plus verified ORX News loss events; 35 proposals approved and materialized (39 scenarios /
+  244 alerts); Neo4j projection live (2,729 edges, idempotent rebuilds); COVERAGE panel verified in browser;
+  eval smoke on two new scenarios 2/2 PASS (runbook adherence 97% / 94%); unit suite 42/42 with live-Neo4j
+  integration opt-in via `BLUESHIFT_GRAPH_TEST=1`.
 
 ## Attribution
 

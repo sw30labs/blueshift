@@ -78,12 +78,12 @@
   <div class="frame">
     <p class="eyebrow">Data flow · Sources &amp; stores · BLUESHIFT</p>
     <h1>What feeds the simulator today — and what the roadmap adds</h1>
-    <p class="lead">Solid nodes are current sources and stores. Dashed nodes are planned sources from the roadmap: a second local model, a judge, a Neo4j coverage graph, hybrid vectors and real telemetry.</p>
+    <p class="lead">Solid nodes are current sources and stores — the Neo4j coverage graph went live in v2.2. Dashed nodes are planned sources from the roadmap: a second local model, a judge, hybrid vectors and real telemetry.</p>
 
     <div class="diagram-container">
       <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="data-flow-title data-flow-desc">
         <title id="data-flow-title">BLUESHIFT data sources, current and roadmap</title>
-        <desc id="data-flow-desc">Data flow diagram showing current sources — MITRE ATT&amp;CK, scenarios, prompts and playbooks, LLM endpoint, FIELD NOTES and run history — feeding the process engine, alongside planned sources: a second model, a judge model, a Neo4j coverage graph, a hybrid vector index and real telemetry.</desc>
+        <desc id="data-flow-desc">Data flow diagram showing current sources — MITRE ATT&amp;CK, scenarios, prompts and playbooks, LLM endpoint, FIELD NOTES, run history and the live Neo4j coverage graph — feeding the process engine, alongside planned sources: a second model, a judge model, a hybrid vector index and real telemetry.</desc>
         <defs>
           <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#9db2ae"/></marker>
           <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5ff2c8"/></marker>
@@ -114,7 +114,7 @@
         <!-- Future source arrows (dashed) -->
         <line x1="920" y1="158" x2="640" y2="158" stroke="#9db2ae" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
         <line x1="920" y1="230" x2="640" y2="230" stroke="#9db2ae" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
-        <line x1="920" y1="302" x2="640" y2="302" stroke="#9db2ae" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <line x1="920" y1="302" x2="640" y2="302" stroke="#9db2ae" stroke-width="1.1" marker-end="url(#arrow)"/>
         <line x1="920" y1="374" x2="640" y2="374" stroke="#9db2ae" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
         <line x1="920" y1="446" x2="640" y2="446" stroke="#9db2ae" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
 
@@ -237,11 +237,11 @@
 
         <!-- Neo4j -->
         <rect x="920" y="272" width="300" height="60" rx="6" fill="#060a0c"/>
-        <rect x="920" y="272" width="300" height="60" rx="6" fill="rgba(232,240,236,0.02)" stroke="rgba(232,240,236,0.28)" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="920" y="272" width="300" height="60" rx="6" fill="rgba(232,240,236,0.02)" stroke="rgba(232,240,236,0.28)" stroke-width="1"/>
         <rect x="928" y="280" width="44" height="12" rx="2" fill="transparent" stroke="rgba(232,240,236,0.28)" stroke-width="0.8"/>
         <text x="950" y="289" fill="#9db2ae" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">GRAPH</text>
         <text x="1070" y="308" fill="#e8f0ec" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Neo4j coverage graph</text>
-        <text x="1070" y="322" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">hot spots · blind spots</text>
+        <text x="1070" y="322" fill="#9db2ae" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">live · hot / blind spots</text>
 
         <!-- Vector -->
         <rect x="920" y="344" width="300" height="60" rx="6" fill="#060a0c"/>
