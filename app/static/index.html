@@ -251,6 +251,10 @@ footer span:last-child{margin-left:auto}
 .modal.open{display:flex}
 .modal-card{width:min(980px,94vw);background:#0b1316;border:1px solid var(--line2);border-top:2px solid var(--mint);
   box-shadow:0 30px 90px rgba(0,0,0,.7);padding:24px 32px 26px;border-radius:2px}
+.cov-table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 14px}
+.cov-table th{color:var(--mint);text-align:left;border-bottom:1px solid var(--line2);padding:4px 8px;font-weight:600}
+.cov-table td{border-bottom:1px solid var(--line);padding:4px 8px}
+.cov-badge{display:inline-block;padding:1px 8px;border-radius:10px;border:1px solid var(--line2);font-size:11px;margin:0 4px 2px 0}
 .m-top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
 .m-kicker{font:600 9.5px var(--mono);letter-spacing:.22em;color:var(--mint)}
 .m-title{font:500 32px/1.1 var(--serif);margin:6px 0 4px}
@@ -390,6 +394,7 @@ footer span:last-child{margin-left:auto}
     <button id="resetBtn">RESET</button>
     <button id="historyBtn">HISTORY</button>
     <button id="kbBtn">FIELD NOTES</button>
+    <button id="coverageBtn">COVERAGE</button>
     <button id="reportBtn" disabled>AFTER-ACTION</button>
   </div>
 </header>
@@ -511,6 +516,7 @@ $('#resetBtn').onclick = async () => {
 $('#reportBtn').onclick = () => { if (state?.report) openReport(); };
 $('#historyBtn').onclick = () => openHistory();
 $('#kbBtn').onclick = () => openKB();
+$('#coverageBtn').onclick = () => openCoverage();
 $('#scenario').onchange = async e => {
   chosenScenario = e.target.value;
   if (state && state.status !== 'running') {
@@ -895,6 +901,76 @@ window.openKB = openKB; window.kbSearch = kbSearch; window.kbSetStatus = kbSetSt
 // ---------------------------------------------------------------- history & compare
 let historyRuns = [], historySelected = [], historyView = 'list', historyDetail = null, historyCompare = null;
 
+async function openCoverage() {
+  $('#modal').classList.add('open');
+  $('#modalCard').innerHTML = '<div class="h-empty">Loading coverage graph…</div>';
+  await loadCoverage();
+}
+async function rebuildGraph() {
+  $('#modalCard').innerHTML = '<div class="h-empty">Rebuilding coverage graph…</div>';
+  try { await post('/api/graph/rebuild', {}); } catch (e) { console.error(e); }
+  await loadCoverage();
+}
+async function loadCoverage() {
+  let st = { mode: '?' }, h = { techniques: [], tactics: [], playbooks: [], clusters: [] },
+      b = { tactics: [], techniques: { zero: 0, weak: 0, by_tactic: {} }, playbooks: [], orphan_kb: [], outcome_skew: [] },
+      pr = { proposals: [] };
+  try {
+    const [s, ho, bl, p] = await Promise.all([
+      fetch('/api/graph/status').then(r => r.json()),
+      fetch('/api/graph/hotspots?limit=10').then(r => r.json()),
+      fetch('/api/graph/blindspots?scope=all').then(r => r.json()),
+      fetch('/api/graph/proposals').then(r => r.json()),
+    ]);
+    st = s; h = ho; b = bl; pr = p;
+  } catch (e) { console.error(e); }
+  const meta = (st.counts && st.counts.meta) || {};
+  const badge = st.mode === 'neo4j'
+    ? '<span class="cov-badge" style="color:var(--mint)">NEO4J · LIVE</span>'
+    : `<span class="cov-badge" style="color:#f59e0b">${String(st.mode || '?').toUpperCase()} · DEGRADED</span>`;
+  const counts = st.counts || {};
+  const techRows = (h.techniques || []).map(t =>
+    `<tr><td>${t.id}</td><td>${t.name}</td><td>${t.scenarios}</td><td>${t.alerts}</td></tr>`).join('');
+  const tacRows = (h.tactics || []).slice(0, 6).map(t =>
+    `<tr><td>${t.name}</td><td>${t.scenarios}</td><td>${t.alerts}</td></tr>`).join('');
+  const pbRows = (h.playbooks || []).map(p =>
+    `<tr><td>${p.id}</td><td>${p.alerts}</td><td>${p.scenarios}</td></tr>`).join('');
+  const clusters = (h.clusters || []).map(c =>
+    `<span class="cov-badge">${c.s1} ↔ ${c.s2} · ${c.jaccard}</span>`).join('') || '<span class="ph-meta">none ≥ 0.5</span>';
+  const bt = Object.entries(b.techniques.by_tactic || {}).slice(0, 10).map(([k, v]) =>
+    `<tr><td>${k}</td><td>${v.length}</td></tr>`).join('');
+  const skew = (b.outcome_skew || []).slice(0, 8).map(s =>
+    `<tr><td>${s.playbook || '—'}</td><td>${s.outcome || '—'}</td><td>${s.count}</td></tr>`).join('');
+  const propCount = {};
+  (pr.proposals || []).forEach(p => { propCount[p.status] = (propCount[p.status] || 0) + 1; });
+  const propRows = (pr.proposals || []).slice(0, 12).map(p =>
+    `<tr><td>${p.proposal_id}</td><td>${p.status}</td><td>${(p.suggested_scenario || {}).name || ''}</td></tr>`).join('');
+  $('#modalCard').innerHTML = `
+    <div class="m-top"><div><div class="m-kicker">COVERAGE GRAPH · ADR-0009</div>
+      <div class="m-title">Hot spots & blind spots</div></div>
+      <button class="primary" onclick="rebuildGraph()">REBUILD</button></div>
+    <div class="ph-meta" style="margin:8px 0">${badge} version ${meta.v || '—'} · ${st.built ? 'built ' + (meta.b || '') : 'NOT BUILT'}
+      · scenarios ${counts.scenario ?? '—'} · alerts ${counts.alert ?? '—'} · techniques ${counts.technique ?? '—'}
+      · tactics ${counts.tactic ?? '—'} · playbooks ${counts.playbook ?? '—'} · cases ${counts.case ?? '—'} · KB ${counts.kbentry ?? '—'}
+      ${st.reason ? '· ' + st.reason : ''}</div>
+    <div class="sect-head">HOT SPOTS <span class="ph-meta">technique concentration</span></div>
+    <table class="cov-table"><tr><th>ID</th><th>Technique</th><th>Scenarios</th><th>Alerts</th></tr>${techRows}</table>
+    <div class="sect-head">TACTIC CONCENTRATION</div>
+    <table class="cov-table"><tr><th>Tactic</th><th>Scenarios</th><th>Alerts</th></tr>${tacRows}</table>
+    <div class="sect-head">PLAYBOOK ROUTING</div>
+    <table class="cov-table"><tr><th>Playbook</th><th>Alerts</th><th>Scenarios</th></tr>${pbRows}</table>
+    <div class="sect-head">SCENARIO CLUSTERS <span class="ph-meta">tactic Jaccard ≥ 0.5</span></div>
+    <div style="margin:6px 0">${clusters}</div>
+    <div class="sect-head">BLIND SPOTS <span class="ph-meta">${b.techniques.zero} zero-coverage · ${b.techniques.weak} weak techniques</span></div>
+    <div style="margin:6px 0">${(b.tactics || []).map(t => `<span class="cov-badge">${t.scope}: ${t.tactics.join(', ')}</span>`).join('') || '<span class="ph-meta">all 18 tactics covered</span>'}</div>
+    <table class="cov-table"><tr><th>Tactic (weak/zero techniques)</th><th>Count</th></tr>${bt}</table>
+    <div class="sect-head">ORPHAN KB NOTES <span class="ph-meta">${(b.orphan_kb || []).length}</span></div>
+    <div style="margin:6px 0">${(b.orphan_kb || []).map(k => `<span class="cov-badge">${k.id}</span>`).join('') || '<span class="ph-meta">none</span>'}</div>
+    <div class="sect-head">OUTCOME SKEW <span class="ph-meta">per playbook</span></div>
+    <table class="cov-table"><tr><th>Playbook</th><th>Outcome</th><th>Count</th></tr>${skew}</table>
+    <div class="sect-head">PROPOSALS <span class="ph-meta">${Object.entries(propCount).map(([k, v]) => k + ' ' + v).join(' · ')}</span></div>
+    <table class="cov-table"><tr><th>ID</th><th>Status</th><th>Scenario</th></tr>${propRows}</table>`;
+}
 async function openHistory() {
   historyView = 'list'; historySelected = []; historyDetail = null; historyCompare = null;
   $('#modal').classList.add('open');

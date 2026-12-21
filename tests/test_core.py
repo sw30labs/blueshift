@@ -56,7 +56,8 @@ class TestMitre(unittest.TestCase):
 
 class TestScenariosAndPlaybooks(unittest.TestCase):
     def test_scenario_contract(self):
-        self.assertEqual(len(SCENARIOS), 4)
+        # 4 shipped scenarios + the materialized coverage-slate proposals (ADR-0009)
+        self.assertGreaterEqual(len(SCENARIOS), 4)
         for sc in SCENARIOS.values():
             self.assertGreater(len(sc["alerts"]), 0)
             self.assertIn("critical", sc["sla"])

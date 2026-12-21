@@ -1,6 +1,6 @@
 # ADR-0009: Neo4j scenario coverage graph for hot spots and blind spots
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-20
 - **Deciders:** BLUESHIFT project
 
@@ -48,6 +48,26 @@ Add an optional **Neo4j coverage graph** projected from existing data:
 - **SQL joins over SQLite** — possible for simple counts, poor for multi-hop paths and clustering.
 - **Vector-only clustering** — groups by text similarity, not TTP/playbook coverage; misses structural gaps.
 - **Manual spreadsheet** — brittle and quickly stale.
+
+## Implementation (2026-12-20)
+
+Shipped as planned, with three recorded refinements:
+
+1. **Community-edition constraints** — NODE KEY constraints are Enterprise-only; the composite
+   keys (Alert, Entity, IOC, Case) are carried in a single `uid` property
+   (`"<scenario_id>|<id>"`, `"<run_id>|<case_id>"`, …) with a uniqueness constraint. Edges still
+   match on component properties; MERGE idempotence and batch-stamped DETACH cleanup unchanged.
+2. **Outcomes case-level** — `RESOLVED_AS` is projected from persisted runs
+   (`Case -[:RESOLVED_AS]-> Outcome`; outcome nullable on unclosed cases of cancelled/error
+   runs) plus the alert-level convenience edge, as refined above.
+3. **Scope split** — blind-spot reporting splits tactic scope enterprise vs mobile; several
+   previously uncovered tactics (Defense Evasion, Network Effects, Remote Service Effects) are
+   mobile-only in the v20.1 catalog and must not pollute enterprise gap lists.
+
+Live state at ship: 39 scenarios / 244 alerts / 855 techniques / 18 tactics / 5 playbooks /
+38 cases / 48 KB entries projected; 35 approved proposals materialized into `scenarios.yaml`;
+`/api/graph/*` + `scripts/graph.py` + COVERAGE UI panel live; SQLite fallback keeps the
+simulator running when Neo4j is down; 42 unit tests green (live-Neo4j integration opt-in).
 
 ## References
 

@@ -689,3 +689,5620 @@ scenarios:
       arrival_min: 20
       mitre:
       - T1078
+
+  # materialized from PROP-0001 (approved 2026-12-20)
+  # ORX: Third Party / Vendor / outsourcer failure — cyber breach at supplier
+  third_party_vendor_breach:
+    id: third_party_vendor_breach
+    name: Vendor portal breach via trusted relationship
+    company: Lakeside Mutual
+    profile: "900 staff \xB7 mutual insurer \xB7 M365, Okta, HR outsourcer"
+    brief: 'ORX News Q2 2025 spotlight: UBS 130k employee records leaked via third-party provider Chain
+      IQ cyberattack; ORX 2026 guidance third-party theme flag.'
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      HR-PORTAL-01:
+        owner: IT
+        criticality: high
+        os: Ubuntu 24.04
+        services: HR portal, SSO connector
+      WS-CLAIMS-04:
+        owner: Claims
+        criticality: medium
+        os: Windows 11
+        services: Claims workspace
+    users:
+      svc-hr-bridge:
+        name: svc-hr-bridge
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: Vendor bridge, no MFA
+      c.mendes:
+        name: c.mendes
+        dept: Claims
+        role: Claims Analyst
+        mfa: push
+        notes: Uses HR portal weekly
+    iocs:
+      portal.meridianhr-vendor.com:
+        verdict: malicious
+        note: Lookalike vendor portal, registered 9 days ago
+        mitre:
+        - T1199
+      203.0.113.91:
+        verdict: malicious
+        note: Supplier support VPN exit, 2 prior incidents
+        mitre:
+        - T1133
+    alerts:
+    - id: ALT-20000
+      title: Vendor HR portal session token replayed from unknown ASN
+      source: "IdP \xB7 Okta"
+      severity: high
+      entity: HR-PORTAL-01
+      entity_type: host
+      signal: Token theft via trusted relationship
+      evidence:
+      - "Vendor HR portal session token replayed from unknown ASN \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Token theft via trusted relationship
+      arrival_min: 0
+      mitre:
+      - T1528
+      - T1539
+      - T1078
+      recommended_action:
+        action: reset_credentials
+        target: HR-PORTAL-01
+    - id: ALT-20001
+      title: Vendor support account authenticates from supplier IP range
+      source: "IdP \xB7 Okta"
+      severity: high
+      entity: HR-PORTAL-01
+      entity_type: host
+      signal: Trusted relationship abuse
+      evidence:
+      - "Vendor support account authenticates from supplier IP range \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Trusted relationship abuse
+      arrival_min: 7
+      mitre:
+      - T1199
+      - T1133
+      recommended_action:
+        action: disable_user
+        target: HR-PORTAL-01
+    - id: ALT-20002
+      title: Bulk export from HR document repository to supplier bucket
+      source: "DLP \xB7 Netskope"
+      severity: high
+      entity: HR-PORTAL-01
+      entity_type: host
+      signal: Data staged at vendor
+      evidence:
+      - "Bulk export from HR document repository to supplier bucket \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Data staged at vendor
+      arrival_min: 14
+      mitre:
+      - T1213
+      - T1537
+      recommended_action:
+        action: block_ip
+        target: HR-PORTAL-01
+    - id: ALT-20003
+      title: Suspicious OAuth app consent granted on tenant
+      source: Workspace Audit
+      severity: medium
+      entity: HR-PORTAL-01
+      entity_type: host
+      signal: Consent phishing
+      evidence:
+      - "Suspicious OAuth app consent granted on tenant \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Consent phishing
+      arrival_min: 21
+      mitre:
+      - T1606
+      - T1550
+      recommended_action:
+        action: reset_credentials
+        target: HR-PORTAL-01
+    - id: ALT-20004
+      title: Vendor MFA push fatigue on service desk account
+      source: "IdP \xB7 Okta"
+      severity: medium
+      entity: HR-PORTAL-01
+      entity_type: host
+      signal: MFA fatigue, approved by habit
+      evidence:
+      - "Vendor MFA push fatigue on service desk account \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: false_positive
+      attack_type: MFA fatigue, approved by habit
+      arrival_min: 28
+      mitre:
+      - T1621
+
+  # materialized from PROP-0002 (approved 2026-12-20)
+  # ORX: Business Disruption & System Failures / System failure — ransomware on operational network
+  ransomware_ot_pipeline:
+    id: ransomware_ot_pipeline
+    name: Ransomware staging on the OT network
+    company: Heartland Pipelines
+    profile: "1,400 staff \xB7 fuel pipelines \xB7 OT historians, Windows OT segment, M365 corp"
+    brief: 'ORX News deep dive: Colonial Pipeline paid USD 4.4M DarkSide ransom (May 2021), 6-day shutdown;
+      ORX Cyber ransomware insights.'
+    threat_level: ELEVATED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      HISTORIAN-02:
+        owner: OT Ops
+        criticality: critical
+        os: Windows Server 2019
+        services: OT historian, SCADA feeds
+      OT-FILE-01:
+        owner: OT Ops
+        criticality: high
+        os: Windows Server 2022
+        services: OT file server, backup jobs
+    users:
+      ot.vendor1:
+        name: ot.vendor1
+        dept: OT
+        role: Contractor
+        mfa: push
+        notes: Vendor remote support, no MFA
+      d.kowalski:
+        name: d.kowalski
+        dept: OT
+        role: Shift Supervisor
+        mfa: push
+        notes: HMI operator
+    iocs:
+      185.220.101.9:
+        verdict: malicious
+        note: Staging C2, same JA3 as Q3 incidents
+        mitre:
+        - T1071
+      vpn-heartland-ops.com:
+        verdict: suspicious
+        note: OT vendor VPN range
+        mitre:
+        - T1133
+    alerts:
+    - id: ALT-20100
+      title: Historian workstation beacon to staged C2
+      source: NetFlow
+      severity: critical
+      entity: HISTORIAN-02
+      entity_type: host
+      signal: Ransomware staging via OT remote access
+      evidence:
+      - "Historian workstation beacon to staged C2 \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Ransomware staging via OT remote access
+      arrival_min: 0
+      mitre:
+      - T1219
+      - T1071
+      recommended_action:
+        action: isolate_host
+        target: HISTORIAN-02
+    - id: ALT-20101
+      title: OT segment VPN account impossible travel
+      source: "IdP \xB7 Okta"
+      severity: high
+      entity: HISTORIAN-02
+      entity_type: host
+      signal: Vendor VPN credential theft
+      evidence:
+      - "OT segment VPN account impossible travel \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Vendor VPN credential theft
+      arrival_min: 7
+      mitre:
+      - T1078
+      - T1133
+      recommended_action:
+        action: disable_user
+        target: HISTORIAN-02
+    - id: ALT-20102
+      title: Backup jobs inhibited on OT file server
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: HISTORIAN-02
+      entity_type: host
+      signal: Recovery inhibition before encryption
+      evidence:
+      - "Backup jobs inhibited on OT file server \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Recovery inhibition before encryption
+      arrival_min: 14
+      mitre:
+      - T1490
+      - T1486
+      recommended_action:
+        action: isolate_host
+        target: HISTORIAN-02
+    - id: ALT-20103
+      title: SCADA HMI service stopped by unknown principal
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: HISTORIAN-02
+      entity_type: host
+      signal: Service stop on OT segment
+      evidence:
+      - "SCADA HMI service stopped by unknown principal \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Service stop on OT segment
+      arrival_min: 21
+      mitre:
+      - T1489
+      - T1529
+      recommended_action:
+        action: restore_service
+        target: HISTORIAN-02
+    - id: ALT-20104
+      title: "Dispatch reverts to phone tree \u2014 planned drill"
+      source: Ops call
+      severity: low
+      entity: HISTORIAN-02
+      entity_type: host
+      signal: Scheduled continuity drill
+      evidence:
+      - "Dispatch reverts to phone tree \u2014 planned drill \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: false_positive
+      attack_type: Scheduled continuity drill
+      arrival_min: 28
+      mitre: []
+
+  # materialized from PROP-0003 (approved 2026-12-20)
+  # ORX: Business Disruption & System Failures / System failure — denial of service / common-cause industry event
+  ddos_blackfriday:
+    id: ddos_blackfriday
+    name: Black Friday DDoS and checkout outage
+    company: Volare Bank
+    profile: "4,000 staff \xB7 retail bank \xB7 edge CDN, payment API, M365"
+    brief: 'ORX Industry Loss Event Categories (Jun 2023): common-cause events experienced by many firms;
+      ORX News retail-bank outage losses.'
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      EDGE-LB-01:
+        owner: Platform
+        criticality: critical
+        os: AWS eu-west-1
+        services: Edge load balancer, CDN origin
+      PAY-API-02:
+        owner: Platform
+        criticality: critical
+        os: Kubernetes
+        services: Payment API workers
+    users:
+      s.oni:
+        name: s.oni
+        dept: Platform
+        role: Platform On-Call
+        mfa: push
+        notes: Sev-1 owner
+      m.travian:
+        name: m.travian
+        dept: Marketing
+        role: Marketing Lead
+        mfa: push
+        notes: Campaign sender
+    iocs:
+      203.0.113.200:
+        verdict: malicious
+        note: Flood source AS, 3 prior probes
+        mitre:
+        - T1498
+      checkout.volare-bank.com:
+        verdict: benign
+        note: Checkout endpoint
+        mitre: []
+    alerts:
+    - id: ALT-20200
+      title: Volumetric UDP flood saturating edge link
+      source: NetFlow
+      severity: critical
+      entity: EDGE-LB-01
+      entity_type: host
+      signal: Network denial of service
+      evidence:
+      - "Volumetric UDP flood saturating edge link \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Network denial of service
+      arrival_min: 0
+      mitre:
+      - T1498
+      recommended_action:
+        action: block_ip
+        target: EDGE-LB-01
+    - id: ALT-20201
+      title: "HTTPS worker pool exhausted \u2014 5xx storm at checkout"
+      source: APM
+      severity: high
+      entity: EDGE-LB-01
+      entity_type: host
+      signal: Endpoint denial of service
+      evidence:
+      - "HTTPS worker pool exhausted \u2014 5xx storm at checkout \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Endpoint denial of service
+      arrival_min: 7
+      mitre:
+      - T1499
+      recommended_action:
+        action: isolate_host
+        target: EDGE-LB-01
+    - id: ALT-20202
+      title: Checkout confirmation emails bombing customers
+      source: Email Gateway
+      severity: medium
+      entity: EDGE-LB-01
+      entity_type: host
+      signal: Email bombing during outage
+      evidence:
+      - "Checkout confirmation emails bombing customers \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Email bombing during outage
+      arrival_min: 14
+      mitre:
+      - T1667
+      recommended_action:
+        action: quarantine_email
+        target: EDGE-LB-01
+    - id: ALT-20203
+      title: Attacker AS probes payment API before flood
+      source: WAF
+      severity: high
+      entity: EDGE-LB-01
+      entity_type: host
+      signal: Active scanning before flood
+      evidence:
+      - "Attacker AS probes payment API before flood \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Active scanning before flood
+      arrival_min: 21
+      mitre:
+      - T1595
+      recommended_action:
+        action: block_ip
+        target: EDGE-LB-01
+    - id: ALT-20204
+      title: CDN failover region not warmed
+      source: CloudTrail
+      severity: medium
+      entity: EDGE-LB-01
+      entity_type: host
+      signal: Config drift, no attack
+      evidence:
+      - "CDN failover region not warmed \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Config drift, no attack
+      arrival_min: 28
+      mitre: []
+
+  # materialized from PROP-0004 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber event with regulatory enforcement — control drift, audit findings
+  regulatory_enforcement_drift:
+    id: regulatory_enforcement_drift
+    name: Control drift before the regulator arrives
+    company: Trustpoint Securities
+    profile: "1,200 staff \xB7 broker-dealer \xB7 trading fleet, Okta, SCCM, GPO"
+    brief: 'ORX News Q4 2025: information security losses decreased but more resulting from regulatory
+      enforcement; Oct 2026 top-5: Binance and Bank of America fines.'
+    threat_level: GUARDED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      TD-WS-101:
+        owner: Trading
+        criticality: high
+        os: Windows 11
+        services: Trading workstation
+      DC-TRUST-01:
+        owner: IT
+        criticality: critical
+        os: Windows Server 2022
+        services: AD DS, GPO host
+    users:
+      audit.bot:
+        name: audit.bot
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: Audit collection, no MFA
+      j.refkin:
+        name: j.refkin
+        dept: Compliance
+        role: Compliance Officer
+        mfa: push
+        notes: Owns regulator response
+    iocs:
+      trading-desk-07:
+        verdict: suspicious
+        note: Agent missing since patch day
+        mitre:
+        - T1685
+      audit-trustpoint.local:
+        verdict: benign
+        note: Audit feed
+        mitre: []
+    alerts:
+    - id: ALT-20300
+      title: Leaver accounts still active 90+ days
+      source: "IdP \xB7 Okta audit"
+      severity: medium
+      entity: TD-WS-101
+      entity_type: host
+      signal: "Access drift \u2014 account access removal missed"
+      evidence:
+      - "Leaver accounts still active 90+ days \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: "Access drift \u2014 account access removal missed"
+      arrival_min: 0
+      mitre:
+      - T1531
+      recommended_action:
+        action: disable_user
+        target: TD-WS-101
+    - id: ALT-20301
+      title: EDR agent uninstalled on trading fleet
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: TD-WS-101
+      entity_type: host
+      signal: Defense tool disabled
+      evidence:
+      - "EDR agent uninstalled on trading fleet \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Defense tool disabled
+      arrival_min: 7
+      mitre:
+      - T1685
+      recommended_action:
+        action: verify_health
+        target: TD-WS-101
+    - id: ALT-20302
+      title: "GPO baseline drift \u2014 42 objects changed"
+      source: SCCM
+      severity: medium
+      entity: TD-WS-101
+      entity_type: host
+      signal: Domain policy modification + discovery
+      evidence:
+      - "GPO baseline drift \u2014 42 objects changed \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Domain policy modification + discovery
+      arrival_min: 14
+      mitre:
+      - T1484
+      - T1615
+      recommended_action:
+        action: restore_service
+        target: TD-WS-101
+    - id: ALT-20303
+      title: Password policy weakened after last incident
+      source: "IdP \xB7 Okta audit"
+      severity: low
+      entity: TD-WS-101
+      entity_type: host
+      signal: Documented change ticket
+      evidence:
+      - "Password policy weakened after last incident \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: false_positive
+      attack_type: Documented change ticket
+      arrival_min: 21
+      mitre:
+      - T1201
+    - id: ALT-20304
+      title: Registry run keys modified on 3 workstations
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: TD-WS-101
+      entity_type: host
+      signal: Registry persistence drift
+      evidence:
+      - "Registry run keys modified on 3 workstations \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Registry persistence drift
+      arrival_min: 28
+      mitre:
+      - T1112
+      recommended_action:
+        action: isolate_host
+        target: TD-WS-101
+
+  # materialized from PROP-0005 (approved 2026-12-20)
+  # ORX: Conduct / Conduct — unrecorded communications / collusion indicators
+  conduct_offchannel_comms:
+    id: conduct_offchannel_comms
+    name: Off-channel communications on the trading floor
+    company: Harbor & Keen Asset Management
+    profile: "1,800 staff \xB7 asset manager \xB7 surveillance, DLP, M365"
+    brief: 'ORX News Q2 2025: Conduct = highest frequency AND severity risk type; Nov 2026 top-5: KB/NH/Mirae/Shinhan
+      Securities fined ~USD 700M combined over treasury-bond bid-rigging collusion.'
+    threat_level: GUARDED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      TERM-14:
+        owner: Trading
+        criticality: high
+        os: Windows 11
+        services: Trading terminal, dual screens
+      TRADER-WS-22:
+        owner: Trading
+        criticality: medium
+        os: macOS 15
+        services: Trader workstation
+    users:
+      v.okafor:
+        name: v.okafor
+        dept: Trading
+        role: Trader
+        mfa: push
+        notes: Rates desk, flagged twice
+      p.lund:
+        name: p.lund
+        dept: Trading
+        role: Supervisor
+        mfa: push
+        notes: Approves comms policy
+    iocs:
+      chatapp-hk.app:
+        verdict: malicious
+        note: Unapproved chat domain
+        mitre:
+        - T1564
+      term-14.hk-am.com:
+        verdict: benign
+        note: Trading terminal
+        mitre: []
+    alerts:
+    - id: ALT-20400
+      title: Trader using unapproved chat app on monitored host
+      source: "DLP \xB7 Netskope"
+      severity: medium
+      entity: TERM-14
+      entity_type: host
+      signal: "Off-channel communications \u2014 hidden artifacts"
+      evidence:
+      - "Trader using unapproved chat app on monitored host \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: "Off-channel communications \u2014 hidden artifacts"
+      arrival_min: 0
+      mitre:
+      - T1564
+      - T1070
+      recommended_action:
+        action: isolate_host
+        target: TERM-14
+    - id: ALT-20401
+      title: Screenshots of deal book captured
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: TERM-14
+      entity_type: host
+      signal: Screen capture of deal flow
+      evidence:
+      - "Screenshots of deal book captured \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Screen capture of deal flow
+      arrival_min: 7
+      mitre:
+      - T1113
+    - id: ALT-20402
+      title: Clipboard scraping by unknown process
+      source: "EDR \xB7 CrowdStrike"
+      severity: low
+      entity: TERM-14
+      entity_type: host
+      signal: Accessibility tool
+      evidence:
+      - "Clipboard scraping by unknown process \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Accessibility tool
+      arrival_min: 14
+      mitre:
+      - T1115
+    - id: ALT-20403
+      title: Webmail session hijacked from public terminal
+      source: CASB
+      severity: high
+      entity: TERM-14
+      entity_type: host
+      signal: Browser session hijacking
+      evidence:
+      - "Webmail session hijacked from public terminal \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Browser session hijacking
+      arrival_min: 21
+      mitre:
+      - T1185
+      recommended_action:
+        action: reset_credentials
+        target: TERM-14
+    - id: ALT-20404
+      title: 'Surveillance gap: 14 unrecorded calls'
+      source: Surveillance report
+      severity: high
+      entity: TERM-14
+      entity_type: host
+      signal: "Conduct \u2014 unrecorded comms"
+      evidence:
+      - "Surveillance gap: 14 unrecorded calls \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: "Conduct \u2014 unrecorded comms"
+      arrival_min: 28
+      mitre:
+      - T1564
+      recommended_action:
+        action: isolate_host
+        target: TERM-14
+
+  # materialized from PROP-0006 (approved 2026-12-20)
+  # ORX: Clients, Products & Business Practice / Cyber data breach — customer PII exposure, notification obligations
+  data_breach_privacy:
+    id: data_breach_privacy
+    name: Customer PII exposure and the notification clock
+    company: Marketrow Grocers
+    profile: "25,000 staff \xB7 grocery retail \xB7 loyalty platform, M365, e-commerce"
+    brief: 'ORX News Q2 2025 spotlight: M&S customer data stolen in ransomware attack disrupting contactless
+      payments and ordering.'
+    threat_level: ELEVATED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      LOYALTY-DB-01:
+        owner: Data
+        criticality: critical
+        os: AWS RDS
+        services: Loyalty customer DB, 2.1M rows
+      ECOM-WEB-03:
+        owner: E-commerce
+        criticality: high
+        os: AWS ECS
+        services: Storefront, contactless payments
+    users:
+      dpo@marketrow.com:
+        name: dpo@marketrow.com
+        dept: Legal
+        role: DPO
+        mfa: push
+        notes: Owns notification decisions
+      k.boyne:
+        name: k.boyne
+        dept: Data
+        role: Data Engineer
+        mfa: push
+        notes: Owns loyalty pipeline
+    iocs:
+      s3://marketrow-loyalty-backup:
+        verdict: compromised
+        note: Public-read bucket, 2.1M rows
+        mitre:
+        - T1530
+      loyalty-api.marketrow.com:
+        verdict: benign
+        note: Loyalty API
+        mitre:
+        - T1567
+    alerts:
+    - id: ALT-20500
+      title: Customer PII exported to unknown S3 bucket
+      source: CloudTrail
+      severity: critical
+      entity: LOYALTY-DB-01
+      entity_type: host
+      signal: Cloud storage exposure
+      evidence:
+      - "Customer PII exported to unknown S3 bucket \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Cloud storage exposure
+      arrival_min: 0
+      mitre:
+      - T1530
+      recommended_action:
+        action: block_ip
+        target: LOYALTY-DB-01
+    - id: ALT-20501
+      title: Loyalty DB queried via web service by unknown client
+      source: API Gateway
+      severity: high
+      entity: LOYALTY-DB-01
+      entity_type: host
+      signal: Exfiltration over web service
+      evidence:
+      - "Loyalty DB queried via web service by unknown client \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Exfiltration over web service
+      arrival_min: 7
+      mitre:
+      - T1567
+      recommended_action:
+        action: block_ip
+        target: LOYALTY-DB-01
+    - id: ALT-20502
+      title: Alternative-protocol channel to personal cloud
+      source: NetFlow
+      severity: high
+      entity: LOYALTY-DB-01
+      entity_type: host
+      signal: Exfiltration over alternative protocol
+      evidence:
+      - "Alternative-protocol channel to personal cloud \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Exfiltration over alternative protocol
+      arrival_min: 14
+      mitre:
+      - T1048
+      recommended_action:
+        action: isolate_host
+        target: LOYALTY-DB-01
+    - id: ALT-20503
+      title: "DSAR spike \u2014 400 requests in 24h"
+      source: Service desk
+      severity: low
+      entity: LOYALTY-DB-01
+      entity_type: host
+      signal: Not an attack; notification effect
+      evidence:
+      - "DSAR spike \u2014 400 requests in 24h \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Not an attack; notification effect
+      arrival_min: 21
+      mitre: []
+    - id: ALT-20504
+      title: Backup snapshot restored to public subnet
+      source: CloudTrail
+      severity: medium
+      entity: LOYALTY-DB-01
+      entity_type: host
+      signal: DR drill, documented
+      evidence:
+      - "Backup snapshot restored to public subnet \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: DR drill, documented
+      arrival_min: 28
+      mitre: []
+
+  # materialized from PROP-0007 (approved 2026-12-20)
+  # ORX: Third Party / Vendor / toolchain failure — compromised build or dependency
+  supply_chain_build_pipeline:
+    id: supply_chain_build_pipeline
+    name: Poisoned build pipeline and vendor artifacts
+    company: Ferrostat Payments
+    profile: "300 staff \xB7 fintech \xB7 GitHub Actions, k8s, 60-host fleet"
+    brief: ORX Third Party level-1 risk; internal SolarWinds/log4j-class archetype; catalog T1677 Poisoned
+      Pipeline Execution.
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      CI-RUNNER-04:
+        owner: Platform
+        criticality: critical
+        os: Ubuntu 24.04
+        services: GitHub Actions runner, deploy role
+      FLEET-60:
+        owner: Platform
+        criticality: high
+        os: Mixed
+        services: 60-host production fleet
+    users:
+      svc-deploy:
+        name: svc-deploy
+        dept: Platform
+        role: Service account
+        mfa: none
+        notes: Deploy role, long-lived key
+      a.ferro:
+        name: a.ferro
+        dept: Platform
+        role: Release Eng
+        mfa: push
+        notes: Owns pipeline
+    iocs:
+      actions-runner-ferro:
+        verdict: compromised
+        note: Runner with outbound exec
+        mitre:
+        - T1677
+      ferrostat-builds.s3.amazonaws.com:
+        verdict: suspicious
+        note: Artifact bucket, unsigned push
+        mitre:
+        - T1554
+    alerts:
+    - id: ALT-20600
+      title: "CI pipeline step poisoned \u2014 upstream action updated"
+      source: GitHub Actions
+      severity: critical
+      entity: CI-RUNNER-04
+      entity_type: host
+      signal: Poisoned pipeline execution
+      evidence:
+      - "CI pipeline step poisoned \u2014 upstream action updated \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Poisoned pipeline execution
+      arrival_min: 0
+      mitre:
+      - T1677
+      recommended_action:
+        action: isolate_host
+        target: CI-RUNNER-04
+    - id: ALT-20601
+      title: Build artifact signed by unknown cert
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: CI-RUNNER-04
+      entity_type: host
+      signal: Compromised host software binary
+      evidence:
+      - "Build artifact signed by unknown cert \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Compromised host software binary
+      arrival_min: 7
+      mitre:
+      - T1554
+      recommended_action:
+        action: isolate_host
+        target: CI-RUNNER-04
+    - id: ALT-20602
+      title: Deployment tool pushes to 60 hosts
+      source: SCCM
+      severity: medium
+      entity: CI-RUNNER-04
+      entity_type: host
+      signal: Software deployment tool abuse
+      evidence:
+      - "Deployment tool pushes to 60 hosts \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Software deployment tool abuse
+      arrival_min: 14
+      mitre:
+      - T1072
+    - id: ALT-20603
+      title: Container image rebuilt on compromised host
+      source: k8s audit
+      severity: high
+      entity: CI-RUNNER-04
+      entity_type: host
+      signal: Build image on host
+      evidence:
+      - "Container image rebuilt on compromised host \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Build image on host
+      arrival_min: 21
+      mitre:
+      - T1612
+      recommended_action:
+        action: isolate_host
+        target: CI-RUNNER-04
+    - id: ALT-20604
+      title: Supply chain feed introduces vulnerable package
+      source: SAST
+      severity: medium
+      entity: CI-RUNNER-04
+      entity_type: host
+      signal: Supply chain compromise
+      evidence:
+      - "Supply chain feed introduces vulnerable package \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Supply chain compromise
+      arrival_min: 28
+      mitre:
+      - T1195
+    - id: ALT-20605
+      title: Vendor update manifest fetched from stale CDN
+      source: "EDR \xB7 CrowdStrike"
+      severity: low
+      entity: CI-RUNNER-04
+      entity_type: host
+      signal: Allowlisted vendor
+      evidence:
+      - "Vendor update manifest fetched from stale CDN \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: false_positive
+      attack_type: Allowlisted vendor
+      arrival_min: 35
+      mitre: []
+
+  # materialized from PROP-0008 (approved 2026-12-20)
+  # ORX: External Fraud / Funds transfer fraud — wire manipulation / beneficiary fraud
+  wires_fraud_payment_run:
+    id: wires_fraud_payment_run
+    name: "Payment run tampering \u2014 wires fraud"
+    company: Atlas Federal Savings
+    profile: "600 staff \xB7 federal savings \xB7 core banking, SWIFT wires, M365"
+    brief: ORX External Fraud level-1 risk; ORX News wire-fraud loss events; catalog T1657 Financial Theft,
+      T1565 Data Manipulation.
+    threat_level: ELEVATED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      CORE-BANK-01:
+        owner: IT
+        criticality: critical
+        os: Mainframe/LIN
+        services: Core banking, payment run
+      WS-TREAS-02:
+        owner: Treasury
+        criticality: high
+        os: Windows 11
+        services: Wire release workstation
+    users:
+      t.granger:
+        name: t.granger
+        dept: Treasury
+        role: Wire Operator
+        mfa: push
+        notes: Releases wires
+      r.mendes:
+        name: r.mendes
+        dept: Treasury
+        role: Treasury Controller
+        mfa: push
+        notes: Dual-control approver
+    iocs:
+      ben://9876543210:
+        verdict: suspicious
+        note: New beneficiary, 2 days old
+        mitre:
+        - T1136
+      wire-atlas.core:
+        verdict: benign
+        note: Core banking
+        mitre: []
+    alerts:
+    - id: ALT-20700
+      title: 'Payment run: beneficiary account created out of cycle'
+      source: Banking app audit
+      severity: high
+      entity: CORE-BANK-01
+      entity_type: host
+      signal: Account manipulation for fraud
+      evidence:
+      - "Payment run: beneficiary account created out of cycle \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Account manipulation for fraud
+      arrival_min: 0
+      mitre:
+      - T1136
+      recommended_action:
+        action: disable_user
+        target: CORE-BANK-01
+    - id: ALT-20701
+      title: "Ledger totals mismatch \u2014 silent adjustment"
+      source: Reconciliation
+      severity: high
+      entity: CORE-BANK-01
+      entity_type: host
+      signal: Data manipulation
+      evidence:
+      - "Ledger totals mismatch \u2014 silent adjustment \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Data manipulation
+      arrival_min: 7
+      mitre:
+      - T1565
+      recommended_action:
+        action: isolate_host
+        target: CORE-BANK-01
+    - id: ALT-20702
+      title: Wire released despite dual-control flag
+      source: Banking app
+      severity: critical
+      entity: CORE-BANK-01
+      entity_type: host
+      signal: Financial theft
+      evidence:
+      - "Wire released despite dual-control flag \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Financial theft
+      arrival_min: 14
+      mitre:
+      - T1657
+      recommended_action:
+        action: disable_user
+        target: CORE-BANK-01
+    - id: ALT-20703
+      title: Dormant account reactivated before payment
+      source: "IdP \xB7 Okta"
+      severity: medium
+      entity: CORE-BANK-01
+      entity_type: host
+      signal: Valid account abuse
+      evidence:
+      - "Dormant account reactivated before payment \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Valid account abuse
+      arrival_min: 21
+      mitre:
+      - T1078
+      recommended_action:
+        action: reset_credentials
+        target: CORE-BANK-01
+    - id: ALT-20704
+      title: Same-day ACH reversal pattern
+      source: Banking app
+      severity: low
+      entity: CORE-BANK-01
+      entity_type: host
+      signal: Customer convenience
+      evidence:
+      - "Same-day ACH reversal pattern \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Customer convenience
+      arrival_min: 28
+      mitre: []
+
+  # materialized from PROP-0009 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — mobile app and device compromise
+  mobile_byod_app_fleet:
+    id: mobile_byod_app_fleet
+    name: "BYOD app fleet \u2014 side-load and store compromise"
+    company: Cinder Labs
+    profile: "60 staff \xB7 B2B SaaS \xB7 BYOD iOS/Android, MDM, Okta"
+    brief: Internal BYOD archetype + ORX Cyber mobile/device trends; catalog mobile Collection/IA/CredAccess.
+    threat_level: ELEVATED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      BYOD-IOS-12:
+        owner: Staff
+        criticality: medium
+        os: iOS 18
+        services: Personal iPhone, MDM enrolled
+      BYOD-AND-07:
+        owner: Staff
+        criticality: medium
+        os: Android 15
+        services: Personal Pixel, work profile
+    users:
+      j.merch:
+        name: j.merch
+        dept: Sales
+        role: ' Merch'
+        mfa: push
+        notes: Side-loads apps
+      mdm-svc:
+        name: mdm-svc
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: MDM connector, no MFA
+    iocs:
+      cinder-wallet.app:
+        verdict: malicious
+        note: Side-loaded wallet app, 4 requests
+        mitre:
+        - T1444
+      apple.app-store.cinder:
+        verdict: benign
+        note: Official store feed
+        mitre: []
+    alerts:
+    - id: ALT-20800
+      title: Lookalike banking app installed via side-load
+      source: MDM
+      severity: high
+      entity: BYOD-IOS-12
+      entity_type: host
+      signal: Masquerade as legitimate application
+      evidence:
+      - "Lookalike banking app installed via side-load \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Masquerade as legitimate application
+      arrival_min: 0
+      mitre:
+      - T1444
+      - T1476
+      recommended_action:
+        action: isolate_host
+        target: BYOD-IOS-12
+    - id: ALT-20801
+      title: App store update delivers new payload
+      source: MDM
+      severity: high
+      entity: BYOD-IOS-12
+      entity_type: host
+      signal: Malicious app via authorized store
+      evidence:
+      - "App store update delivers new payload \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Malicious app via authorized store
+      arrival_min: 7
+      mitre:
+      - T1475
+      - T1661
+      recommended_action:
+        action: isolate_host
+        target: BYOD-IOS-12
+    - id: ALT-20802
+      title: SMS link opens malicious configuration profile
+      source: MDM
+      severity: medium
+      entity: BYOD-IOS-12
+      entity_type: host
+      signal: Drive-by / SIM vector
+      evidence:
+      - "SMS link opens malicious configuration profile \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Drive-by / SIM vector
+      arrival_min: 14
+      mitre:
+      - T1456
+      - T1451
+      recommended_action:
+        action: isolate_host
+        target: BYOD-IOS-12
+    - id: ALT-20803
+      title: Photo library + location harvested by unknown app
+      source: MDM
+      severity: high
+      entity: BYOD-IOS-12
+      entity_type: host
+      signal: 'Collection: photo/video/screen'
+      evidence:
+      - "Photo library + location harvested by unknown app \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: 'Collection: photo/video/screen'
+      arrival_min: 21
+      mitre:
+      - T1430
+      - T1512
+      - T1513
+      recommended_action:
+        action: isolate_host
+        target: BYOD-IOS-12
+    - id: ALT-20804
+      title: Clipboard + input captured by accessibility abuse
+      source: MDM
+      severity: medium
+      entity: BYOD-IOS-12
+      entity_type: host
+      signal: Accessibility features abuse
+      evidence:
+      - "Clipboard + input captured by accessibility abuse \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Accessibility features abuse
+      arrival_min: 28
+      mitre:
+      - T1453
+      - T1414
+      - T1417
+      recommended_action:
+        action: isolate_host
+        target: BYOD-IOS-12
+    - id: ALT-20805
+      title: Keychain token + password store accessed
+      source: MDM
+      severity: high
+      entity: BYOD-IOS-12
+      entity_type: host
+      signal: Credential access mobile
+      evidence:
+      - "Keychain token + password store accessed \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Credential access mobile
+      arrival_min: 35
+      mitre:
+      - T1634
+      - T1635
+      - T1405
+      recommended_action:
+        action: reset_credentials
+        target: BYOD-IOS-12
+    - id: ALT-20806
+      title: App data + device logs accessed, call control abused
+      source: MDM
+      severity: medium
+      entity: BYOD-IOS-12
+      entity_type: host
+      signal: 'Collection: app data/logs/calls'
+      evidence:
+      - "App data + device logs accessed, call control abused \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: 'Collection: app data/logs/calls'
+      arrival_min: 42
+      mitre:
+      - T1409
+      - T1413
+      - T1616
+      recommended_action:
+        action: isolate_host
+        target: BYOD-IOS-12
+    - id: ALT-20807
+      title: MDM wipe authorized from lost device
+      source: MDM
+      severity: low
+      entity: BYOD-IOS-12
+      entity_type: host
+      signal: User-initiated wipe
+      evidence:
+      - "MDM wipe authorized from lost device \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: User-initiated wipe
+      arrival_min: 49
+      mitre:
+      - T1469
+
+  # materialized from PROP-0010 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — mobile persistence and client execution
+  mobile_field_android:
+    id: mobile_field_android
+    name: "Field Android fleet \u2014 USB, supply chain and persistence"
+    company: Meridian Health
+    profile: "2,300 staff \xB7 clinic network \xB7 field nurses Android, Epic, MDM"
+    brief: Internal field-ops archetype; catalog mobile Persistence/Execution/Initial Access.
+    threat_level: GUARDED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      FIELD-AND-31:
+        owner: Nursing
+        criticality: high
+        os: Android 15
+        services: Field nurse tablet, Epic access
+      CLINIC-KIOSK-02:
+        owner: Clinics
+        criticality: medium
+        os: Android 13
+        services: Shared check-in kiosk
+    users:
+      n.adeyemi:
+        name: n.adeyemi
+        dept: Nursing
+        role: Field Nurse
+        mfa: push
+        notes: Uses tablet + USB dock
+      it.field:
+        name: it.field
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: MDM field sync
+    iocs:
+      ehr-mobile-meridian.apk:
+        verdict: suspicious
+        note: Repackaged, cert mismatch
+        mitre:
+        - T1474
+      usb-clinic-kiosk:
+        verdict: suspicious
+        note: Shared USB at clinic
+        mitre:
+        - T1458
+    alerts:
+    - id: ALT-20900
+      title: Replication via USB from infected laptop
+      source: MDM
+      severity: high
+      entity: FIELD-AND-31
+      entity_type: host
+      signal: Replication through removable media
+      evidence:
+      - "Replication via USB from infected laptop \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Replication through removable media
+      arrival_min: 0
+      mitre:
+      - T1458
+      - T1427
+      recommended_action:
+        action: isolate_host
+        target: FIELD-AND-31
+    - id: ALT-20901
+      title: 'Supply chain: repackaged EHR mobile app'
+      source: MDM
+      severity: high
+      entity: FIELD-AND-31
+      entity_type: host
+      signal: Supply chain compromise mobile
+      evidence:
+      - "Supply chain: repackaged EHR mobile app \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Supply chain compromise mobile
+      arrival_min: 7
+      mitre:
+      - T1474
+      recommended_action:
+        action: isolate_host
+        target: FIELD-AND-31
+    - id: ALT-20902
+      title: Radio interface exploit via Bluetooth
+      source: MDM
+      severity: medium
+      entity: FIELD-AND-31
+      entity_type: host
+      signal: Exploit via radio interfaces
+      evidence:
+      - "Radio interface exploit via Bluetooth \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Exploit via radio interfaces
+      arrival_min: 14
+      mitre:
+      - T1477
+      recommended_action:
+        action: isolate_host
+        target: FIELD-AND-31
+    - id: ALT-20903
+      title: Client execution exploit in WebView
+      source: MDM
+      severity: high
+      entity: FIELD-AND-31
+      entity_type: host
+      signal: Exploitation for client execution
+      evidence:
+      - "Client execution exploit in WebView \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Exploitation for client execution
+      arrival_min: 21
+      mitre:
+      - T1658
+      - T1664
+      recommended_action:
+        action: isolate_host
+        target: FIELD-AND-31
+    - id: ALT-20904
+      title: 'Persistence: cached executable modified'
+      source: MDM
+      severity: high
+      entity: FIELD-AND-31
+      entity_type: host
+      signal: Cached executable persistence
+      evidence:
+      - "Persistence: cached executable modified \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Cached executable persistence
+      arrival_min: 28
+      mitre:
+      - T1403
+      - T1577
+      - T1645
+      recommended_action:
+        action: isolate_host
+        target: FIELD-AND-31
+    - id: ALT-20905
+      title: Event-triggered execution + boot/init scripts
+      source: MDM
+      severity: medium
+      entity: FIELD-AND-31
+      entity_type: host
+      signal: Boot and event persistence
+      evidence:
+      - "Event-triggered execution + boot/init scripts \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Boot and event persistence
+      arrival_min: 35
+      mitre:
+      - T1624
+      - T1398
+      - T1625
+      recommended_action:
+        action: isolate_host
+        target: FIELD-AND-31
+    - id: ALT-20906
+      title: App version pinning bypassed
+      source: MDM
+      severity: low
+      entity: FIELD-AND-31
+      entity_type: host
+      signal: Version skew documented
+      evidence:
+      - "App version pinning bypassed \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Version skew documented
+      arrival_min: 42
+      mitre:
+      - T1661
+
+  # materialized from PROP-0011 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — mobile defense evasion, C2 and network effects
+  mobile_field_ops_network:
+    id: mobile_field_ops_network
+    name: "Field device network effects \u2014 evasion, C2 and SS7"
+    company: Volare Bank
+    profile: "4,000 staff \xB7 retail bank \xB7 field reps Android/iOS, MDM, field sales"
+    brief: Internal field-ops archetype; catalog mobile Defense Evasion (17 top-level, mobile-only tactic),
+      Network Effects (T1449 SS7) and Remote Service Effects.
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      FIELD-AND-07:
+        owner: Sales
+        criticality: high
+        os: Android 14 (rooted)
+        services: Field rep phone
+      FIELD-IOS-22:
+        owner: Sales
+        criticality: medium
+        os: iOS 18
+        services: Field rep iPhone
+    users:
+      f.reyes:
+        name: f.reyes
+        dept: Sales
+        role: Field Rep
+        mfa: push
+        notes: Rooted device, sideloading
+      mdm-sales:
+        name: mdm-sales
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: Sales MDM profile
+    iocs:
+      rep-field-07:
+        verdict: compromised
+        note: Rooted field phone
+        mitre:
+        - T1617
+      ss7-relay.example:
+        verdict: malicious
+        note: SS7 relay indicator
+        mitre:
+        - T1449
+    alerts:
+    - id: ALT-21000
+      title: Hooking + process injection on rooted device
+      source: MDM
+      severity: high
+      entity: FIELD-AND-07
+      entity_type: host
+      signal: Hooking and injection
+      evidence:
+      - "Hooking + process injection on rooted device \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Hooking and injection
+      arrival_min: 0
+      mitre:
+      - T1617
+      - T1631
+      recommended_action:
+        action: isolate_host
+        target: FIELD-AND-07
+    - id: ALT-21001
+      title: Foreground persistence + hide artifacts
+      source: MDM
+      severity: high
+      entity: FIELD-AND-07
+      entity_type: host
+      signal: Foreground persistence
+      evidence:
+      - "Foreground persistence + hide artifacts \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Foreground persistence
+      arrival_min: 7
+      mitre:
+      - T1541
+      - T1628
+      - T1630
+      recommended_action:
+        action: isolate_host
+        target: FIELD-AND-07
+    - id: ALT-21002
+      title: TEE modified, proxy through victim device
+      source: MDM
+      severity: high
+      entity: FIELD-AND-07
+      entity_type: host
+      signal: TEE modify / victim proxy
+      evidence:
+      - "TEE modified, proxy through victim device \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: TEE modify / victim proxy
+      arrival_min: 14
+      mitre:
+      - T1399
+      - T1604
+      - T1629
+      recommended_action:
+        action: isolate_host
+        target: FIELD-AND-07
+    - id: ALT-21003
+      title: Trust subverted + masquerading + runtime code
+      source: MDM
+      severity: medium
+      entity: FIELD-AND-07
+      entity_type: host
+      signal: Trust subversion and masquerading
+      evidence:
+      - "Trust subverted + masquerading + runtime code \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Trust subversion and masquerading
+      arrival_min: 21
+      mitre:
+      - T1632
+      - T1655
+      - T1406
+      - T1407
+      recommended_action:
+        action: isolate_host
+        target: FIELD-AND-07
+    - id: ALT-21004
+      title: Sandbox evasion + guardrails + virtualization
+      source: MDM
+      severity: medium
+      entity: FIELD-AND-07
+      entity_type: host
+      signal: Evasion guardrails
+      evidence:
+      - "Sandbox evasion + guardrails + virtualization \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Evasion guardrails
+      arrival_min: 28
+      mitre:
+      - T1633
+      - T1627
+      - T1670
+      - T1575
+      - T1516
+      recommended_action:
+        action: isolate_host
+        target: FIELD-AND-07
+    - id: ALT-21005
+      title: 'Discovery burst: software/files/network/process'
+      source: MDM
+      severity: medium
+      entity: FIELD-AND-07
+      entity_type: host
+      signal: Mobile discovery
+      evidence:
+      - "Discovery burst: software/files/network/process \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Mobile discovery
+      arrival_min: 35
+      mitre:
+      - T1418
+      - T1420
+      - T1421
+      - T1422
+      - T1423
+      - T1424
+      - T1426
+      recommended_action:
+        action: isolate_host
+        target: FIELD-AND-07
+    - id: ALT-21006
+      title: 'C2: common port + web service + encrypted channel'
+      source: MDM
+      severity: high
+      entity: FIELD-AND-07
+      entity_type: host
+      signal: Mobile C2 channels
+      evidence:
+      - "C2: common port + web service + encrypted channel \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Mobile C2 channels
+      arrival_min: 42
+      mitre:
+      - T1436
+      - T1481
+      - T1521
+      - T1437
+      - T1509
+      - T1544
+      - T1637
+      - T1644
+      - T1663
+      recommended_action:
+        action: block_ip
+        target: FIELD-AND-07
+    - id: ALT-21007
+      title: Exfil over alternative protocol + C2 channel
+      source: MDM
+      severity: high
+      entity: FIELD-AND-07
+      entity_type: host
+      signal: Mobile exfiltration
+      evidence:
+      - "Exfil over alternative protocol + C2 channel \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Mobile exfiltration
+      arrival_min: 49
+      mitre:
+      - T1639
+      - T1646
+      recommended_action:
+        action: block_ip
+        target: FIELD-AND-07
+    - id: ALT-21008
+      title: 'Impact: SMS control, data manipulation, DoS, traffic gen'
+      source: MDM
+      severity: high
+      entity: FIELD-AND-07
+      entity_type: host
+      signal: Mobile impact
+      evidence:
+      - "Impact: SMS control, data manipulation, DoS, traffic gen \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Mobile impact
+      arrival_min: 56
+      mitre:
+      - T1582
+      - T1641
+      - T1464
+      - T1642
+      - T1643
+      - T1471
+      - T1662
+      - T1640
+      recommended_action:
+        action: isolate_host
+        target: FIELD-AND-07
+    - id: ALT-21009
+      title: SS7 redirect + device cloud backups pulled
+      source: MDM
+      severity: high
+      entity: FIELD-AND-07
+      entity_type: host
+      signal: Network effects / remote service
+      evidence:
+      - "SS7 redirect + device cloud backups pulled \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Network effects / remote service
+      arrival_min: 63
+      mitre:
+      - T1449
+      - T1470
+      recommended_action:
+        action: disable_user
+        target: FIELD-AND-07
+    - id: ALT-21010
+      title: Privesc + remote service exploitation
+      source: MDM
+      severity: medium
+      entity: FIELD-AND-07
+      entity_type: host
+      signal: Mobile privilege escalation
+      evidence:
+      - "Privesc + remote service exploitation \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Mobile privilege escalation
+      arrival_min: 70
+      mitre:
+      - T1404
+      - T1626
+      - T1428
+      recommended_action:
+        action: isolate_host
+        target: FIELD-AND-07
+    - id: ALT-21011
+      title: Carrier backup sync on field device
+      source: MDM
+      severity: low
+      entity: FIELD-AND-07
+      entity_type: host
+      signal: Documented backup profile
+      evidence:
+      - "Carrier backup sync on field device \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Documented backup profile
+      arrival_min: 77
+      mitre: []
+
+  # materialized from PROP-0012 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — residual mobile coverage sweep
+  mobile_residual_sweep:
+    id: mobile_residual_sweep
+    name: "Mobile fleet residual sweep \u2014 notifications, archives, scheduling"
+    company: Cinder Labs
+    profile: "60 staff \xB7 B2B SaaS \xB7 BYOD iOS/Android, MDM"
+    brief: 'Coverage-completeness sweep: remaining mobile top-level techniques (T1517, T1429, T1532, T1533,
+      T1636, T1638, T1676, T1603, T1623, T1461) + their sub-techniques.'
+    threat_level: GUARDED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      BYOD-IOS-12:
+        owner: Staff
+        criticality: medium
+        os: iOS 18
+        services: Personal iPhone, MDM enrolled
+    users:
+      j.merch:
+        name: j.merch
+        dept: Sales
+        role: Merch
+        mfa: push
+        notes: Side-loads apps
+    iocs:
+      mdm-cinder-sweep:
+        verdict: benign
+        note: Sweep policy
+        mitre: []
+    alerts:
+    - id: ALT-21100
+      title: Notifications + stored app data + local system data accessed
+      source: MDM
+      severity: medium
+      entity: BYOD-IOS-12
+      entity_type: host
+      signal: 'Collection: notifications/app data'
+      evidence:
+      - "Notifications + stored app data + local system data accessed \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: 'Collection: notifications/app data'
+      arrival_min: 0
+      mitre:
+      - T1517
+      - T1533
+      - T1636
+      - T1429
+      recommended_action:
+        action: isolate_host
+        target: BYOD-IOS-12
+    - id: ALT-21101
+      title: Archive + linked devices abuse
+      source: MDM
+      severity: medium
+      entity: BYOD-IOS-12
+      entity_type: host
+      signal: 'Collection: archive / linked devices'
+      evidence:
+      - "Archive + linked devices abuse \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: 'Collection: archive / linked devices'
+      arrival_min: 7
+      mitre:
+      - T1532
+      - T1676
+      recommended_action:
+        action: isolate_host
+        target: BYOD-IOS-12
+    - id: ALT-21102
+      title: Adversary-in-the-Middle on device proxy
+      source: MDM
+      severity: medium
+      entity: BYOD-IOS-12
+      entity_type: host
+      signal: Mobile AiTM
+      evidence:
+      - "Adversary-in-the-Middle on device proxy \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Mobile AiTM
+      arrival_min: 14
+      mitre:
+      - T1638
+      recommended_action:
+        action: isolate_host
+        target: BYOD-IOS-12
+    - id: ALT-21103
+      title: Scheduled task + command interpreter on device
+      source: MDM
+      severity: medium
+      entity: BYOD-IOS-12
+      entity_type: host
+      signal: Mobile execution / scheduling
+      evidence:
+      - "Scheduled task + command interpreter on device \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Mobile execution / scheduling
+      arrival_min: 21
+      mitre:
+      - T1603
+      - T1623
+      recommended_action:
+        action: isolate_host
+        target: BYOD-IOS-12
+    - id: ALT-21104
+      title: Lockscreen bypass
+      source: MDM
+      severity: low
+      entity: BYOD-IOS-12
+      entity_type: host
+      signal: User setting
+      evidence:
+      - "Lockscreen bypass \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: User setting
+      arrival_min: 28
+      mitre:
+      - T1461
+
+  # materialized from PROP-0013 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — collection and staging activity
+  collection_surveillance_week:
+    id: collection_surveillance_week
+    name: "Collection week \u2014 capture and staging everywhere"
+    company: Halcyon Studio
+    profile: "140 staff \xB7 creative agency \xB7 DLP, EDR, M365, macOS fleet"
+    brief: Internal collection/staging archetype; catalog Collection tactic (16 top-level).
+    threat_level: GUARDED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      CREATIVE-MBP-04:
+        owner: Creative
+        criticality: high
+        os: macOS 15
+        services: Creative workstation, shared drive
+      EDGE-NET-02:
+        owner: IT
+        criticality: medium
+        os: Network device
+        services: Edge config repository
+    users:
+      s.penn:
+        name: s.penn
+        dept: Creative
+        role: Creative Director
+        mfa: push
+        notes: Heavy share user
+      it.edge:
+        name: it.edge
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: Edge backup
+    iocs:
+      staging.halcyon-cdn.com:
+        verdict: suspicious
+        note: Staging domain, 2 hosts
+        mitre:
+        - T1560
+      share.halcyon.studio:
+        verdict: benign
+        note: Creative share
+        mitre: []
+    alerts:
+    - id: ALT-21200
+      title: Local system data staged by unknown process
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: CREATIVE-MBP-04
+      entity_type: host
+      signal: Data from local/removable/network sources
+      evidence:
+      - "Local system data staged by unknown process \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Data from local/removable/network sources
+      arrival_min: 0
+      mitre:
+      - T1005
+      - T1025
+      - T1039
+      recommended_action:
+        action: isolate_host
+        target: CREATIVE-MBP-04
+    - id: ALT-21201
+      title: Input capture + clipboard on creative fleet
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: CREATIVE-MBP-04
+      entity_type: host
+      signal: Input and clipboard capture
+      evidence:
+      - "Input capture + clipboard on creative fleet \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Input and clipboard capture
+      arrival_min: 7
+      mitre:
+      - T1056
+      - T1115
+      recommended_action:
+        action: isolate_host
+        target: CREATIVE-MBP-04
+    - id: ALT-21202
+      title: Screen + audio + video capture burst
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: CREATIVE-MBP-04
+      entity_type: host
+      signal: Multimedia capture
+      evidence:
+      - "Screen + audio + video capture burst \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Multimedia capture
+      arrival_min: 14
+      mitre:
+      - T1113
+      - T1123
+      - T1125
+      recommended_action:
+        action: isolate_host
+        target: CREATIVE-MBP-04
+    - id: ALT-21203
+      title: Automated collection job on shared drive
+      source: "DLP \xB7 Netskope"
+      severity: medium
+      entity: CREATIVE-MBP-04
+      entity_type: host
+      signal: Automated collection + archive
+      evidence:
+      - "Automated collection job on shared drive \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Automated collection + archive
+      arrival_min: 21
+      mitre:
+      - T1119
+      - T1560
+      recommended_action:
+        action: block_ip
+        target: CREATIVE-MBP-04
+    - id: ALT-21204
+      title: Browser session hijacked from public wifi
+      source: CASB
+      severity: high
+      entity: CREATIVE-MBP-04
+      entity_type: host
+      signal: Browser session hijacking
+      evidence:
+      - "Browser session hijacked from public wifi \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Browser session hijacking
+      arrival_min: 28
+      mitre:
+      - T1185
+      recommended_action:
+        action: reset_credentials
+        target: CREATIVE-MBP-04
+    - id: ALT-21205
+      title: Config repo polled on edge devices
+      source: NMS
+      severity: low
+      entity: CREATIVE-MBP-04
+      entity_type: host
+      signal: Backup job
+      evidence:
+      - "Config repo polled on edge devices \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Backup job
+      arrival_min: 35
+      mitre:
+      - T1602
+
+  # materialized from PROP-0014 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — proxied and tunneled C2
+  c2_proxy_tunnel:
+    id: c2_proxy_tunnel
+    name: C2 through proxies and tunnels
+    company: Northwind Freight
+    profile: "420 staff \xB7 freight & customs \xB7 NetFlow, EDR, Okta"
+    brief: Internal C2 archetype; catalog C2 proxy/tunnel techniques.
+    threat_level: ELEVATED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      FIN-WS-14:
+        owner: Finance
+        criticality: high
+        os: Windows 11
+        services: Finance workstation
+      EDGE-NET-01:
+        owner: IT
+        criticality: high
+        os: Network device
+        services: Edge proxy
+    users:
+      m.velasquez:
+        name: m.velasquez
+        dept: Finance
+        role: Senior Accountant
+        mfa: push
+        notes: Month-end owner
+      it.netops:
+        name: it.netops
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: NetFlow collector
+    iocs:
+      proxy-7.nwd-cdn.net:
+        verdict: malicious
+        note: SOCKS chain exit
+        mitre:
+        - T1090
+      dyn.nwd-update.top:
+        verdict: malicious
+        note: Dynamic DNS zone
+        mitre:
+        - T1568
+    alerts:
+    - id: ALT-21300
+      title: Beacon through SOCKS proxy chain
+      source: NetFlow
+      severity: high
+      entity: FIN-WS-14
+      entity_type: host
+      signal: Proxy C2 + protocol tunneling
+      evidence:
+      - "Beacon through SOCKS proxy chain \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Proxy C2 + protocol tunneling
+      arrival_min: 0
+      mitre:
+      - T1090
+      - T1572
+      recommended_action:
+        action: block_ip
+        target: FIN-WS-14
+    - id: ALT-21301
+      title: Encrypted channel over 443 to rare cert
+      source: NetFlow
+      severity: high
+      entity: FIN-WS-14
+      entity_type: host
+      signal: Encrypted C2 channel
+      evidence:
+      - "Encrypted channel over 443 to rare cert \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Encrypted C2 channel
+      arrival_min: 7
+      mitre:
+      - T1573
+      recommended_action:
+        action: block_ip
+        target: FIN-WS-14
+    - id: ALT-21302
+      title: Dynamic DNS resolution burst
+      source: DNS
+      severity: medium
+      entity: FIN-WS-14
+      entity_type: host
+      signal: Dynamic resolution
+      evidence:
+      - "Dynamic DNS resolution burst \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Dynamic resolution
+      arrival_min: 14
+      mitre:
+      - T1568
+      recommended_action:
+        action: block_ip
+        target: FIN-WS-14
+    - id: ALT-21303
+      title: 'Multi-stage channel: dropper then second stage'
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: FIN-WS-14
+      entity_type: host
+      signal: Multi-stage + multiband channels
+      evidence:
+      - "Multi-stage channel: dropper then second stage \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Multi-stage + multiband channels
+      arrival_min: 21
+      mitre:
+      - T1104
+      - T1026
+      recommended_action:
+        action: isolate_host
+        target: FIN-WS-14
+    - id: ALT-21304
+      title: Branch office proxy telemetry burst
+      source: NetFlow
+      severity: low
+      entity: FIN-WS-14
+      entity_type: host
+      signal: Documented branch rollout
+      evidence:
+      - "Branch office proxy telemetry burst \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Documented branch rollout
+      arrival_min: 28
+      mitre: []
+
+  # materialized from PROP-0015 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — non-standard C2 channels
+  c2_odd_channels:
+    id: c2_odd_channels
+    name: "C2 on unusual channels \u2014 USB, ICMP, web services, BITS"
+    company: Northwind Freight
+    profile: "420 staff \xB7 freight & customs \xB7 NetFlow, EDR, DLP"
+    brief: Internal C2 archetype; catalog C2 techniques beyond web protocols.
+    threat_level: ELEVATED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      AIRGAP-WS-03:
+        owner: Ops
+        criticality: high
+        os: Windows 10
+        services: Air-gapped ops workstation
+      DC-01:
+        owner: IT
+        criticality: critical
+        os: Windows Server 2022
+        services: AD DS, DNS
+    users:
+      ops.airgap:
+        name: ops.airgap
+        dept: Ops
+        role: Ops Tech
+        mfa: push
+        notes: Air-gap handler
+      svc-backup:
+        name: svc-backup
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: Backup jobs
+    iocs:
+      pastebin-raw.com:
+        verdict: suspicious
+        note: Paste download source
+        mitre:
+        - T1105
+      icmp.nwd-freight.net:
+        verdict: malicious
+        note: ICMP tunnel endpoint
+        mitre:
+        - T1095
+    alerts:
+    - id: ALT-21400
+      title: C2 obfuscated over commonly used port 80
+      source: NetFlow
+      severity: medium
+      entity: AIRGAP-WS-03
+      entity_type: host
+      signal: Obfuscated C2 on common port
+      evidence:
+      - "C2 obfuscated over commonly used port 80 \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Obfuscated C2 on common port
+      arrival_min: 0
+      mitre:
+      - T1001
+      - T1043
+      - T1132
+      recommended_action:
+        action: block_ip
+        target: AIRGAP-WS-03
+    - id: ALT-21401
+      title: 'Fallback channels: primary C2 blocked, secondary fires'
+      source: NetFlow
+      severity: high
+      entity: AIRGAP-WS-03
+      entity_type: host
+      signal: Fallback C2 channels
+      evidence:
+      - "Fallback channels: primary C2 blocked, secondary fires \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Fallback C2 channels
+      arrival_min: 7
+      mitre:
+      - T1008
+      recommended_action:
+        action: block_ip
+        target: AIRGAP-WS-03
+    - id: ALT-21402
+      title: USB stick carries C2 between air-gapped hosts
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: AIRGAP-WS-03
+      entity_type: host
+      signal: C2 through removable media
+      evidence:
+      - "USB stick carries C2 between air-gapped hosts \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: C2 through removable media
+      arrival_min: 14
+      mitre:
+      - T1092
+      recommended_action:
+        action: isolate_host
+        target: AIRGAP-WS-03
+    - id: ALT-21403
+      title: ICMP tunnel to web-service C2
+      source: NetFlow
+      severity: medium
+      entity: AIRGAP-WS-03
+      entity_type: host
+      signal: Non-application-layer + web service C2
+      evidence:
+      - "ICMP tunnel to web-service C2 \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Non-application-layer + web service C2
+      arrival_min: 21
+      mitre:
+      - T1095
+      - T1102
+      recommended_action:
+        action: block_ip
+        target: AIRGAP-WS-03
+    - id: ALT-21404
+      title: Tool download from paste site
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: AIRGAP-WS-03
+      entity_type: host
+      signal: Ingress tool transfer
+      evidence:
+      - "Tool download from paste site \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Ingress tool transfer
+      arrival_min: 28
+      mitre:
+      - T1105
+      recommended_action:
+        action: isolate_host
+        target: AIRGAP-WS-03
+    - id: ALT-21405
+      title: Beacon on non-standard port 8443
+      source: NetFlow
+      severity: low
+      entity: AIRGAP-WS-03
+      entity_type: host
+      signal: Backup agent
+      evidence:
+      - "Beacon on non-standard port 8443 \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Backup agent
+      arrival_min: 35
+      mitre:
+      - T1571
+    - id: ALT-21406
+      title: Hidden infrastructure via cloud storage
+      source: NetFlow
+      severity: medium
+      entity: AIRGAP-WS-03
+      entity_type: host
+      signal: Hide C2 infrastructure
+      evidence:
+      - "Hidden infrastructure via cloud storage \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Hide C2 infrastructure
+      arrival_min: 42
+      mitre:
+      - T1665
+      recommended_action:
+        action: block_ip
+        target: AIRGAP-WS-03
+
+  # materialized from PROP-0016 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — credential and token theft
+  kerberos_token_theft:
+    id: kerberos_token_theft
+    name: Kerberos, tokens and certificate forgery
+    company: Meridian Health
+    profile: "2,300 staff \xB7 clinic network \xB7 AD, Okta, Epic, EDR"
+    brief: Internal identity archetype; catalog Credential Access token/kerberos techniques.
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      DC-MERIDIAN-01:
+        owner: IT
+        criticality: critical
+        os: Windows Server 2022
+        services: AD DS, Kerberos KDC
+      FIELD-LAP-12:
+        owner: Nursing
+        criticality: medium
+        os: macOS 15
+        services: Field laptop, Okta
+    users:
+      svc-epic:
+        name: svc-epic
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: Epic service, SPN registered
+      t.nguyen:
+        name: t.nguyen
+        dept: Research
+        role: Research Coordinator
+        mfa: push
+        notes: Resigned Friday
+    iocs:
+      spn-scan.meridian.local:
+        verdict: suspicious
+        note: SPN enumeration source
+        mitre:
+        - T1558
+      ldap-aitm.meridian.local:
+        verdict: malicious
+        note: LDAP proxy
+        mitre:
+        - T1557
+    alerts:
+    - id: ALT-21500
+      title: 'Kerberoast: 14 SPN tickets requested'
+      source: DC audit
+      severity: high
+      entity: DC-MERIDIAN-01
+      entity_type: host
+      signal: Kerberos ticket theft/forge
+      evidence:
+      - "Kerberoast: 14 SPN tickets requested \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Kerberos ticket theft/forge
+      arrival_min: 0
+      mitre:
+      - T1558
+      recommended_action:
+        action: reset_credentials
+        target: DC-MERIDIAN-01
+    - id: ALT-21501
+      title: Auth certificate forged for service
+      source: DC audit
+      severity: high
+      entity: DC-MERIDIAN-01
+      entity_type: host
+      signal: Certificate forgery
+      evidence:
+      - "Auth certificate forged for service \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Certificate forgery
+      arrival_min: 7
+      mitre:
+      - T1649
+      recommended_action:
+        action: reset_credentials
+        target: DC-MERIDIAN-01
+    - id: ALT-21502
+      title: App-specific passwords stolen from vault
+      source: "IdP \xB7 Okta"
+      severity: medium
+      entity: DC-MERIDIAN-01
+      entity_type: host
+      signal: App-specific password theft
+      evidence:
+      - "App-specific passwords stolen from vault \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: App-specific password theft
+      arrival_min: 14
+      mitre:
+      - T1697
+      recommended_action:
+        action: reset_credentials
+        target: DC-MERIDIAN-01
+    - id: ALT-21503
+      title: Adversary-in-the-Middle on LDAP
+      source: NDR
+      severity: high
+      entity: DC-MERIDIAN-01
+      entity_type: host
+      signal: LDAP AiTM
+      evidence:
+      - "Adversary-in-the-Middle on LDAP \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: LDAP AiTM
+      arrival_min: 21
+      mitre:
+      - T1557
+      recommended_action:
+        action: isolate_host
+        target: DC-MERIDIAN-01
+    - id: ALT-21504
+      title: MFA interception proxy on field laptop
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: DC-MERIDIAN-01
+      entity_type: host
+      signal: Device sync tool
+      evidence:
+      - "MFA interception proxy on field laptop \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Device sync tool
+      arrival_min: 28
+      mitre:
+      - T1111
+    - id: ALT-21505
+      title: Token theft via vendor session
+      source: "IdP \xB7 Okta"
+      severity: high
+      entity: DC-MERIDIAN-01
+      entity_type: host
+      signal: App access token / session cookie theft
+      evidence:
+      - "Token theft via vendor session \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: App access token / session cookie theft
+      arrival_min: 35
+      mitre:
+      - T1528
+      - T1539
+      - T1606
+      - T1550
+      recommended_action:
+        action: reset_credentials
+        target: DC-MERIDIAN-01
+
+  # materialized from PROP-0017 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — credential dumping and brute force
+  dumping_bruteforce:
+    id: dumping_bruteforce
+    name: Credential dumping and brute force
+    company: Meridian Health
+    profile: "2,300 staff \xB7 clinic network \xB7 AD, EDR, NDR"
+    brief: Internal dumping archetype; catalog Credential Access dumping/brute techniques.
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      DC-MERIDIAN-02:
+        owner: IT
+        criticality: critical
+        os: Windows Server 2022
+        services: AD DS replica
+      CLINIC-WS-08:
+        owner: Clinics
+        criticality: medium
+        os: Windows 11
+        services: Clinic workstation
+    users:
+      svc-clinic:
+        name: svc-clinic
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: Clinic sync
+      a.okafor:
+        name: a.okafor
+        dept: Nursing
+        role: Nurse Manager
+        mfa: push
+        notes: On-call rota
+    iocs:
+      smb-brute.meridian.local:
+        verdict: malicious
+        note: Brute source
+        mitre:
+        - T1110
+      unc-unc.meridian.local:
+        verdict: suspicious
+        note: UNC force-auth path
+        mitre:
+        - T1187
+    alerts:
+    - id: ALT-21600
+      title: Network sniffing captures cleartext creds
+      source: NDR
+      severity: high
+      entity: DC-MERIDIAN-02
+      entity_type: host
+      signal: Network sniffing
+      evidence:
+      - "Network sniffing captures cleartext creds \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Network sniffing
+      arrival_min: 0
+      mitre:
+      - T1040
+      recommended_action:
+        action: isolate_host
+        target: DC-MERIDIAN-02
+    - id: ALT-21601
+      title: Brute force on SMB + RDP
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: DC-MERIDIAN-02
+      entity_type: host
+      signal: Brute force
+      evidence:
+      - "Brute force on SMB + RDP \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Brute force
+      arrival_min: 7
+      mitre:
+      - T1110
+      recommended_action:
+        action: disable_user
+        target: DC-MERIDIAN-02
+    - id: ALT-21602
+      title: Forced authentication via UNC path
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: DC-MERIDIAN-02
+      entity_type: host
+      signal: Forced authentication
+      evidence:
+      - "Forced authentication via UNC path \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Forced authentication
+      arrival_min: 14
+      mitre:
+      - T1187
+      recommended_action:
+        action: isolate_host
+        target: DC-MERIDIAN-02
+    - id: ALT-21603
+      title: Exploit for credential access in service
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: DC-MERIDIAN-02
+      entity_type: host
+      signal: Exploitation for credential access
+      evidence:
+      - "Exploit for credential access in service \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Exploitation for credential access
+      arrival_min: 21
+      mitre:
+      - T1212
+      recommended_action:
+        action: isolate_host
+        target: DC-MERIDIAN-02
+    - id: ALT-21604
+      title: Unsecured credentials in script + cloud CLI
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: DC-MERIDIAN-02
+      entity_type: host
+      signal: Unsecured credentials
+      evidence:
+      - "Unsecured credentials in script + cloud CLI \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Unsecured credentials
+      arrival_min: 28
+      mitre:
+      - T1552
+      recommended_action:
+        action: rotate_access_key
+        target: DC-MERIDIAN-02
+    - id: ALT-21605
+      title: Password store dumped
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: DC-MERIDIAN-02
+      entity_type: host
+      signal: Password store access
+      evidence:
+      - "Password store dumped \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Password store access
+      arrival_min: 35
+      mitre:
+      - T1555
+      recommended_action:
+        action: reset_credentials
+        target: DC-MERIDIAN-02
+    - id: ALT-21606
+      title: Quarterly password reset campaign
+      source: "EDR \xB7 CrowdStrike"
+      severity: low
+      entity: DC-MERIDIAN-02
+      entity_type: host
+      signal: HR campaign
+      evidence:
+      - "Quarterly password reset campaign \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: HR campaign
+      arrival_min: 42
+      mitre: []
+
+  # materialized from PROP-0018 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — defenses disabled or weakened before action
+  defense_impairment_blindfold:
+    id: defense_impairment_blindfold
+    name: "Blinding the SOC \u2014 defense impairment sweep"
+    company: Cinder Labs
+    profile: "60 staff \xB7 B2B SaaS \xB7 AWS, k8s, macOS fleet, edge devices"
+    brief: Internal defense-impairment archetype; catalog Defense Impairment tactic (18 top-level).
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      DC-CINDER-01:
+        owner: IT
+        criticality: critical
+        os: Windows Server 2022
+        services: AD DS
+      EDGE-FW-01:
+        owner: Platform
+        criticality: high
+        os: Network device
+        services: Edge firewall
+      K8S-CP-01:
+        owner: Platform
+        criticality: critical
+        os: Ubuntu 24.04
+        services: k8s control plane
+    users:
+      svc-deploy:
+        name: svc-deploy
+        dept: Platform
+        role: Service account
+        mfa: none
+        notes: Deploy role
+      d.park:
+        name: d.park
+        dept: Executive
+        role: CTO
+        mfa: push
+        notes: Sev-1 on-call
+    iocs:
+      rogue-dc.cinder.local:
+        verdict: malicious
+        note: Rogue DC indicator
+        mitre:
+        - T1207
+      edge-fw.cinder.io:
+        verdict: suspicious
+        note: Edge firewall, rule drift
+        mitre:
+        - T1600
+    alerts:
+    - id: ALT-21700
+      title: Rogue domain controller on VLAN
+      source: AD audit
+      severity: critical
+      entity: DC-CINDER-01
+      entity_type: host
+      signal: Rogue DC
+      evidence:
+      - "Rogue domain controller on VLAN \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Rogue DC
+      arrival_min: 0
+      mitre:
+      - T1207
+      recommended_action:
+        action: isolate_host
+        target: DC-CINDER-01
+    - id: ALT-21701
+      title: File permissions modified on share
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: DC-CINDER-01
+      entity_type: host
+      signal: Permission modification
+      evidence:
+      - "File permissions modified on share \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Permission modification
+      arrival_min: 7
+      mitre:
+      - T1222
+      recommended_action:
+        action: restore_service
+        target: DC-CINDER-01
+    - id: ALT-21702
+      title: 'Trust controls subverted: SmartScreen bypass'
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: DC-CINDER-01
+      entity_type: host
+      signal: Trust subversion
+      evidence:
+      - "Trust controls subverted: SmartScreen bypass \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Trust subversion
+      arrival_min: 14
+      mitre:
+      - T1553
+      recommended_action:
+        action: isolate_host
+        target: DC-CINDER-01
+    - id: ALT-21703
+      title: "Cloud compute infra modified \u2014 firewall rule removed"
+      source: CloudTrail
+      severity: high
+      entity: DC-CINDER-01
+      entity_type: host
+      signal: Cloud infra + hierarchy modification
+      evidence:
+      - "Cloud compute infra modified \u2014 firewall rule removed \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Cloud infra + hierarchy modification
+      arrival_min: 21
+      mitre:
+      - T1578
+      - T1666
+      recommended_action:
+        action: verify_health
+        target: DC-CINDER-01
+    - id: ALT-21704
+      title: 'Network boundary bridged: dual-homed host'
+      source: NMS
+      severity: high
+      entity: DC-CINDER-01
+      entity_type: host
+      signal: Boundary bridging
+      evidence:
+      - "Network boundary bridged: dual-homed host \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Boundary bridging
+      arrival_min: 28
+      mitre:
+      - T1599
+      recommended_action:
+        action: isolate_host
+        target: DC-CINDER-01
+    - id: ALT-21705
+      title: Weakened encryption on edge + system image modified
+      source: NMS
+      severity: medium
+      entity: DC-CINDER-01
+      entity_type: host
+      signal: Weakened encryption / system image
+      evidence:
+      - "Weakened encryption on edge + system image modified \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Weakened encryption / system image
+      arrival_min: 35
+      mitre:
+      - T1600
+      - T1601
+      recommended_action:
+        action: isolate_host
+        target: DC-CINDER-01
+    - id: ALT-21706
+      title: macOS plist + firewall modified
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: DC-CINDER-01
+      entity_type: host
+      signal: macOS plist / firewall
+      evidence:
+      - "macOS plist + firewall modified \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: macOS plist / firewall
+      arrival_min: 42
+      mitre:
+      - T1647
+      - T1686
+      recommended_action:
+        action: isolate_host
+        target: DC-CINDER-01
+    - id: ALT-21707
+      title: Exploit for defense impairment; safe mode; downgrade; history off
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: DC-CINDER-01
+      entity_type: host
+      signal: Impairment variants
+      evidence:
+      - "Exploit for defense impairment; safe mode; downgrade; history off \u2014 proposed draft evidence\
+        \ (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Impairment variants
+      arrival_min: 49
+      mitre:
+      - T1687
+      - T1688
+      - T1689
+      - T1690
+      recommended_action:
+        action: isolate_host
+        target: DC-CINDER-01
+    - id: ALT-21708
+      title: "EDR maintenance window \u2014 agents paused"
+      source: "EDR \xB7 CrowdStrike"
+      severity: low
+      entity: DC-CINDER-01
+      entity_type: host
+      signal: Maintenance window
+      evidence:
+      - "EDR maintenance window \u2014 agents paused \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: false_positive
+      attack_type: Maintenance window
+      arrival_min: 56
+      mitre: []
+
+  # materialized from PROP-0019 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — endpoint discovery / reconnaissance on host
+  discovery_endpoint_sweep:
+    id: discovery_endpoint_sweep
+    name: Endpoint discovery sweep on the trading desk
+    company: Trustpoint Securities
+    profile: "1,200 staff \xB7 broker-dealer \xB7 trading fleet, EDR, GPO"
+    brief: Internal discovery archetype; catalog Discovery tactic (31 top-level, was uncovered).
+    threat_level: GUARDED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      TD-WS-102:
+        owner: Trading
+        criticality: high
+        os: Windows 11
+        services: Trading workstation
+      TD-WS-103:
+        owner: Trading
+        criticality: high
+        os: Windows 11
+        services: Trading workstation
+    users:
+      v.trader:
+        name: v.trader
+        dept: Trading
+        role: Trader
+        mfa: push
+        notes: Heavy EDR noise
+      it.td:
+        name: it.td
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: Trading desk support
+    iocs:
+      td-sweep-01:
+        verdict: suspicious
+        note: Discovery burst host
+        mitre:
+        - T1057
+      inv-script.tp.local:
+        verdict: benign
+        note: Inventory script
+        mitre: []
+    alerts:
+    - id: ALT-21800
+      title: Process + service discovery burst on trading desk
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: TD-WS-102
+      entity_type: host
+      signal: Process/service discovery
+      evidence:
+      - "Process + service discovery burst on trading desk \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Process/service discovery
+      arrival_min: 0
+      mitre:
+      - T1007
+      - T1057
+      recommended_action:
+        action: isolate_host
+        target: TD-WS-102
+    - id: ALT-21801
+      title: System info + registry + owner discovery
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: TD-WS-102
+      entity_type: host
+      signal: System/registry/owner discovery
+      evidence:
+      - "System info + registry + owner discovery \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: System/registry/owner discovery
+      arrival_min: 7
+      mitre:
+      - T1082
+      - T1012
+      - T1033
+      recommended_action:
+        action: isolate_host
+        target: TD-WS-102
+    - id: ALT-21802
+      title: File/dir + network share discovery
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: TD-WS-102
+      entity_type: host
+      signal: File/share discovery
+      evidence:
+      - "File/dir + network share discovery \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: File/share discovery
+      arrival_min: 14
+      mitre:
+      - T1083
+      - T1135
+      recommended_action:
+        action: isolate_host
+        target: TD-WS-102
+    - id: ALT-21803
+      title: Peripheral + time + window discovery
+      source: "EDR \xB7 CrowdStrike"
+      severity: low
+      entity: TD-WS-102
+      entity_type: host
+      signal: Inventory script
+      evidence:
+      - "Peripheral + time + window discovery \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Inventory script
+      arrival_min: 21
+      mitre:
+      - T1120
+      - T1124
+      - T1010
+    - id: ALT-21804
+      title: Browser info + driver discovery
+      source: "EDR \xB7 CrowdStrike"
+      severity: low
+      entity: TD-WS-102
+      entity_type: host
+      signal: Browser/driver discovery
+      evidence:
+      - "Browser info + driver discovery \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Browser/driver discovery
+      arrival_min: 28
+      mitre:
+      - T1217
+      - T1652
+      recommended_action:
+        action: isolate_host
+        target: TD-WS-102
+    - id: ALT-21805
+      title: VM discovery + local storage discovery
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: TD-WS-102
+      entity_type: host
+      signal: VM/storage discovery
+      evidence:
+      - "VM discovery + local storage discovery \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: VM/storage discovery
+      arrival_min: 35
+      mitre:
+      - T1673
+      - T1680
+      recommended_action:
+        action: isolate_host
+        target: TD-WS-102
+
+  # materialized from PROP-0020 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — infra/cloud discovery / enumeration
+  discovery_infra_cloud:
+    id: discovery_infra_cloud
+    name: Infrastructure and cloud discovery across the estate
+    company: Trustpoint Securities
+    profile: "1,200 staff \xB7 broker-dealer \xB7 AD, AWS, k8s, IdP"
+    brief: Internal discovery archetype; catalog Discovery tactic infra/cloud subset.
+    threat_level: ELEVATED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      AWS-PROD-01:
+        owner: Platform
+        criticality: critical
+        os: AWS us-east-1
+        services: Production account
+      K8S-PROD-01:
+        owner: Platform
+        criticality: critical
+        os: Ubuntu 24.04
+        services: Production k8s
+    users:
+      svc-audit:
+        name: svc-audit
+        dept: Platform
+        role: Service account
+        mfa: none
+        notes: Read-only audit role
+      d.park2:
+        name: d.park2
+        dept: Executive
+        role: CTO
+        mfa: push
+        notes: Sev-1 on-call
+    iocs:
+      enum-sweep.tp.cloud:
+        verdict: suspicious
+        note: Cloud enumeration source
+        mitre:
+        - T1526
+      k8s-enum.tp.io:
+        verdict: suspicious
+        note: Container enum
+        mitre:
+        - T1613
+    alerts:
+    - id: ALT-21900
+      title: Network config + connections + remote system discovery
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: AWS-PROD-01
+      entity_type: host
+      signal: Network discovery
+      evidence:
+      - "Network config + connections + remote system discovery \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Network discovery
+      arrival_min: 0
+      mitre:
+      - T1016
+      - T1049
+      - T1018
+      recommended_action:
+        action: isolate_host
+        target: AWS-PROD-01
+    - id: ALT-21901
+      title: Network service scan on segment
+      source: NMS
+      severity: medium
+      entity: AWS-PROD-01
+      entity_type: host
+      signal: Service discovery scan
+      evidence:
+      - "Network service scan on segment \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Service discovery scan
+      arrival_min: 7
+      mitre:
+      - T1046
+      recommended_action:
+        action: isolate_host
+        target: AWS-PROD-01
+    - id: ALT-21902
+      title: Account + permission group discovery across domains
+      source: "IdP \xB7 Okta / AD"
+      severity: high
+      entity: AWS-PROD-01
+      entity_type: host
+      signal: Account/group discovery
+      evidence:
+      - "Account + permission group discovery across domains \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Account/group discovery
+      arrival_min: 14
+      mitre:
+      - T1087
+      - T1069
+      recommended_action:
+        action: isolate_host
+        target: AWS-PROD-01
+    - id: ALT-21903
+      title: Domain trust + password policy discovery
+      source: AD audit
+      severity: medium
+      entity: AWS-PROD-01
+      entity_type: host
+      signal: Trust/policy discovery
+      evidence:
+      - "Domain trust + password policy discovery \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Trust/policy discovery
+      arrival_min: 21
+      mitre:
+      - T1482
+    - id: ALT-21904
+      title: Cloud service + dashboard + infra discovery
+      source: Cloud audit
+      severity: high
+      entity: AWS-PROD-01
+      entity_type: host
+      signal: Cloud service discovery
+      evidence:
+      - "Cloud service + dashboard + infra discovery \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Cloud service discovery
+      arrival_min: 28
+      mitre:
+      - T1526
+      - T1538
+      - T1580
+      recommended_action:
+        action: isolate_host
+        target: AWS-PROD-01
+    - id: ALT-21905
+      title: Container + storage object discovery
+      source: k8s / S3 audit
+      severity: high
+      entity: AWS-PROD-01
+      entity_type: host
+      signal: Container/storage discovery
+      evidence:
+      - "Container + storage object discovery \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Container/storage discovery
+      arrival_min: 35
+      mitre:
+      - T1613
+      - T1619
+      recommended_action:
+        action: isolate_host
+        target: AWS-PROD-01
+    - id: ALT-21906
+      title: Location + software + log enumeration
+      source: "EDR \xB7 CrowdStrike"
+      severity: low
+      entity: AWS-PROD-01
+      entity_type: host
+      signal: Compliance agent
+      evidence:
+      - "Location + software + log enumeration \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Compliance agent
+      arrival_min: 42
+      mitre:
+      - T1614
+      - T1518
+      - T1654
+
+  # materialized from PROP-0021 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — execution on containers, serverless and hypervisors
+  containers_serverless_exec:
+    id: containers_serverless_exec
+    name: Container and serverless execution anomalies
+    company: Cinder Labs
+    profile: "60 staff \xB7 B2B SaaS \xB7 k8s, AWS, ESXi, RPA"
+    brief: Internal cloud-native archetype; catalog Execution container/serverless/hypervisor subset.
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      K8S-CP-02:
+        owner: Platform
+        criticality: critical
+        os: Ubuntu 24.04
+        services: k8s control plane
+      VSPH-ESX-01:
+        owner: Platform
+        criticality: high
+        os: ESXi 8
+        services: vSphere host
+    users:
+      svc-deploy:
+        name: svc-deploy
+        dept: Platform
+        role: Service account
+        mfa: none
+        notes: Deploy role
+      rpa-bot:
+        name: rpa-bot
+        dept: Ops
+        role: Service account
+        mfa: none
+        notes: RPA runner
+    iocs:
+      registry.cinder-unknown.io:
+        verdict: malicious
+        note: Unknown registry
+        mitre:
+        - T1610
+      fn-svc-deploy:
+        verdict: suspicious
+        note: Unexpected invocation
+        mitre:
+        - T1648
+    alerts:
+    - id: ALT-22000
+      title: Container deployed from unknown registry
+      source: k8s audit
+      severity: high
+      entity: K8S-CP-02
+      entity_type: host
+      signal: Deploy container
+      evidence:
+      - "Container deployed from unknown registry \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Deploy container
+      arrival_min: 0
+      mitre:
+      - T1610
+      recommended_action:
+        action: isolate_host
+        target: K8S-CP-02
+    - id: ALT-22001
+      title: Container admin command exec
+      source: k8s audit
+      severity: medium
+      entity: K8S-CP-02
+      entity_type: host
+      signal: Container admin command
+      evidence:
+      - "Container admin command exec \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Container admin command
+      arrival_min: 7
+      mitre:
+      - T1609
+      recommended_action:
+        action: isolate_host
+        target: K8S-CP-02
+    - id: ALT-22002
+      title: Serverless function invoked unexpectedly
+      source: Cloud audit
+      severity: medium
+      entity: K8S-CP-02
+      entity_type: host
+      signal: Serverless execution
+      evidence:
+      - "Serverless function invoked unexpectedly \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Serverless execution
+      arrival_min: 14
+      mitre:
+      - T1648
+      recommended_action:
+        action: isolate_host
+        target: K8S-CP-02
+    - id: ALT-22003
+      title: Cloud admin command from console
+      source: CloudTrail
+      severity: medium
+      entity: K8S-CP-02
+      entity_type: host
+      signal: Cloud administration command
+      evidence:
+      - "Cloud admin command from console \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Cloud administration command
+      arrival_min: 21
+      mitre:
+      - T1651
+      recommended_action:
+        action: disable_user
+        target: K8S-CP-02
+    - id: ALT-22004
+      title: ESXi admin command via vSphere
+      source: vSphere audit
+      severity: high
+      entity: K8S-CP-02
+      entity_type: host
+      signal: ESXi administration command
+      evidence:
+      - "ESXi admin command via vSphere \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: ESXi administration command
+      arrival_min: 28
+      mitre:
+      - T1675
+      recommended_action:
+        action: isolate_host
+        target: K8S-CP-02
+    - id: ALT-22005
+      title: Input injection into automation UI
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: K8S-CP-02
+      entity_type: host
+      signal: RPA tool
+      evidence:
+      - "Input injection into automation UI \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: RPA tool
+      arrival_min: 35
+      mitre:
+      - T1674
+
+  # materialized from PROP-0022 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — script/service execution
+  scripting_services_exec:
+    id: scripting_services_exec
+    name: Scripting and service execution chain
+    company: Northwind Freight
+    profile: "420 staff \xB7 freight & customs \xB7 Windows fleet, EDR"
+    brief: Internal execution archetype; catalog Execution scripting/services subset.
+    threat_level: ELEVATED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      FIN-WS-22:
+        owner: Finance
+        criticality: medium
+        os: Windows 11
+        services: AP inbox workstation
+      DC-01:
+        owner: IT
+        criticality: critical
+        os: Windows Server 2022
+        services: AD DS, DNS
+    users:
+      ap.clerk:
+        name: ap.clerk
+        dept: Finance
+        role: AP Clerk
+        mfa: push
+        notes: Invoice handler
+      it.ops:
+        name: it.ops
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: Ops scripts
+    iocs:
+      wmi-remote.nwd.local:
+        verdict: suspicious
+        note: WMI source
+        mitre:
+        - T1047
+      task-unknown.nwd.local:
+        verdict: suspicious
+        note: Task creator
+        mitre:
+        - T1053
+    alerts:
+    - id: ALT-22100
+      title: WMI exec from remote host
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: FIN-WS-22
+      entity_type: host
+      signal: WMI execution
+      evidence:
+      - "WMI exec from remote host \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: WMI execution
+      arrival_min: 0
+      mitre:
+      - T1047
+      recommended_action:
+        action: isolate_host
+        target: FIN-WS-22
+    - id: ALT-22101
+      title: Scheduled task created by unknown user
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: FIN-WS-22
+      entity_type: host
+      signal: Scheduled task/job
+      evidence:
+      - "Scheduled task created by unknown user \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Scheduled task/job
+      arrival_min: 7
+      mitre:
+      - T1053
+      recommended_action:
+        action: isolate_host
+        target: FIN-WS-22
+    - id: ALT-22102
+      title: 'Multi-interpreter chain: cmd to powershell to python'
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: FIN-WS-22
+      entity_type: host
+      signal: Command and scripting interpreter
+      evidence:
+      - "Multi-interpreter chain: cmd to powershell to python \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Command and scripting interpreter
+      arrival_min: 14
+      mitre:
+      - T1059
+      recommended_action:
+        action: isolate_host
+        target: FIN-WS-22
+    - id: ALT-22103
+      title: GUI app launched payload
+      source: "EDR \xB7 CrowdStrike"
+      severity: low
+      entity: FIN-WS-22
+      entity_type: host
+      signal: GUI execution
+      evidence:
+      - "GUI app launched payload \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: GUI execution
+      arrival_min: 21
+      mitre:
+      - T1061
+      recommended_action:
+        action: isolate_host
+        target: FIN-WS-22
+    - id: ALT-22104
+      title: Native API + shared modules abuse
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: FIN-WS-22
+      entity_type: host
+      signal: Native API / shared modules
+      evidence:
+      - "Native API + shared modules abuse \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Native API / shared modules
+      arrival_min: 28
+      mitre:
+      - T1106
+      - T1129
+      recommended_action:
+        action: isolate_host
+        target: FIN-WS-22
+    - id: ALT-22105
+      title: Source execution + IPC
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: FIN-WS-22
+      entity_type: host
+      signal: Source / IPC execution
+      evidence:
+      - "Source execution + IPC \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Source / IPC execution
+      arrival_min: 35
+      mitre:
+      - T1153
+      - T1559
+      recommended_action:
+        action: isolate_host
+        target: FIN-WS-22
+    - id: ALT-22106
+      title: Exploitation for client execution in browser
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: FIN-WS-22
+      entity_type: host
+      signal: Client execution exploit
+      evidence:
+      - "Exploitation for client execution in browser \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Client execution exploit
+      arrival_min: 42
+      mitre:
+      - T1203
+      recommended_action:
+        action: isolate_host
+        target: FIN-WS-22
+    - id: ALT-22107
+      title: "System services abuse \u2014 service binary swap"
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: FIN-WS-22
+      entity_type: host
+      signal: System services
+      evidence:
+      - "System services abuse \u2014 service binary swap \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: System services
+      arrival_min: 49
+      mitre:
+      - T1569
+      recommended_action:
+        action: isolate_host
+        target: FIN-WS-22
+    - id: ALT-22108
+      title: Ops script by scheduled job
+      source: "EDR \xB7 CrowdStrike"
+      severity: low
+      entity: FIN-WS-22
+      entity_type: host
+      signal: Documented ops job
+      evidence:
+      - "Ops script by scheduled job \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Documented ops job
+      arrival_min: 56
+      mitre: []
+
+  # materialized from PROP-0023 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — AI-enabled execution, exfiltration and content generation
+  agentic_ai_workspace:
+    id: agentic_ai_workspace
+    name: "Agentic AI workspace \u2014 prompt injection and AI exfiltration"
+    company: Volare Bank
+    profile: "4,000 staff \xB7 retail bank \xB7 AI assistant, M365 Copilot-class, CASB"
+    brief: 'ORX 2026 guidance: AI as a flagged driver across external fraud, model, conduct and data management;
+      catalog v20.1 AI-era techniques T1698/T1699/T1700/T1682/T1683/T1696.'
+    threat_level: ELEVATED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      AI-GW-01:
+        owner: Platform
+        criticality: high
+        os: SaaS
+        services: AI assistant gateway
+      M365-TENANT:
+        owner: IT
+        criticality: high
+        os: Office Suite
+        services: M365 tenant, copilot-class
+    users:
+      ai.ops:
+        name: ai.ops
+        dept: Platform
+        role: Service account
+        mfa: none
+        notes: AI gateway admin
+      b.marketer:
+        name: b.marketer
+        dept: Marketing
+        role: Marketing
+        mfa: push
+        notes: Intranet content
+    iocs:
+      ai-gw.volare-bank.com:
+        verdict: benign
+        note: AI gateway
+        mitre:
+        - T1700
+      doc-inject.volare.com:
+        verdict: suspicious
+        note: Injection-borne doc
+        mitre:
+        - T1699
+    alerts:
+    - id: ALT-22200
+      title: Direct prompt injection via shared doc into AI assistant
+      source: AI gateway
+      severity: high
+      entity: AI-GW-01
+      entity_type: host
+      signal: Direct prompt injection
+      evidence:
+      - "Direct prompt injection via shared doc into AI assistant \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Direct prompt injection
+      arrival_min: 0
+      mitre:
+      - T1699
+      recommended_action:
+        action: quarantine_email
+        target: AI-GW-01
+    - id: ALT-22201
+      title: Indirect prompt injection via email thread
+      source: AI gateway
+      severity: high
+      entity: AI-GW-01
+      entity_type: host
+      signal: Indirect prompt injection
+      evidence:
+      - "Indirect prompt injection via email thread \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Indirect prompt injection
+      arrival_min: 7
+      mitre:
+      - T1698
+      recommended_action:
+        action: quarantine_email
+        target: AI-GW-01
+    - id: ALT-22202
+      title: AI assistant exfiltrates context to external model
+      source: AI gateway
+      severity: critical
+      entity: AI-GW-01
+      entity_type: host
+      signal: AI-enabled exfiltration
+      evidence:
+      - "AI assistant exfiltrates context to external model \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: AI-enabled exfiltration
+      arrival_min: 14
+      mitre:
+      - T1700
+      recommended_action:
+        action: block_ip
+        target: AI-GW-01
+    - id: ALT-22203
+      title: Public AI service queried with internal data
+      source: CASB
+      severity: medium
+      entity: AI-GW-01
+      entity_type: host
+      signal: Query public AI services
+      evidence:
+      - "Public AI service queried with internal data \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Query public AI services
+      arrival_min: 21
+      mitre:
+      - T1682
+      recommended_action:
+        action: block_ip
+        target: AI-GW-01
+    - id: ALT-22204
+      title: AI-generated content posted to intranet
+      source: CMS audit
+      severity: low
+      entity: AI-GW-01
+      entity_type: host
+      signal: Marketing bot, documented
+      evidence:
+      - "AI-generated content posted to intranet \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Marketing bot, documented
+      arrival_min: 28
+      mitre:
+      - T1683
+    - id: ALT-22205
+      title: Anti-automation evasion blocks scraper
+      source: WAF
+      severity: low
+      entity: AI-GW-01
+      entity_type: host
+      signal: Rate limit config
+      evidence:
+      - "Anti-automation evasion blocks scraper \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Rate limit config
+      arrival_min: 35
+      mitre:
+      - T1696
+
+  # materialized from PROP-0024 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — exfiltration over varied channels
+  exfil_channels:
+    id: exfil_channels
+    name: Exfiltration channel variety
+    company: Meridian Health
+    profile: "2,300 staff \xB7 clinic network \xB7 DLP, NetFlow, EDR"
+    brief: Internal exfil archetype; catalog Exfiltration tactic.
+    threat_level: ELEVATED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      RES-LAP-31:
+        owner: Research
+        criticality: high
+        os: Windows 11
+        services: Research laptop
+      CLINIC-NET-02:
+        owner: IT
+        criticality: high
+        os: Network device
+        services: Clinic edge
+    users:
+      t.nguyen2:
+        name: t.nguyen2
+        dept: Research
+        role: Research Coordinator
+        mfa: push
+        notes: Departing employee
+      net.ops:
+        name: net.ops
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: NetFlow collector
+    iocs:
+      exfil-nightly.meridian.local:
+        verdict: suspicious
+        note: Nightly job host
+        mitre:
+        - T1020
+      c2-meridian.net:
+        verdict: malicious
+        note: C2 used for exfil
+        mitre:
+        - T1041
+    alerts:
+    - id: ALT-22300
+      title: Exfiltration over other network medium
+      source: "DLP \xB7 Netskope"
+      severity: medium
+      entity: RES-LAP-31
+      entity_type: host
+      signal: Exfil over other medium
+      evidence:
+      - "Exfiltration over other network medium \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Exfil over other medium
+      arrival_min: 0
+      mitre:
+      - T1011
+      recommended_action:
+        action: isolate_host
+        target: RES-LAP-31
+    - id: ALT-22301
+      title: Automated exfil job nightly
+      source: "DLP \xB7 Netskope"
+      severity: high
+      entity: RES-LAP-31
+      entity_type: host
+      signal: Automated + scheduled exfil
+      evidence:
+      - "Automated exfil job nightly \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Automated + scheduled exfil
+      arrival_min: 7
+      mitre:
+      - T1020
+      - T1029
+      recommended_action:
+        action: block_ip
+        target: RES-LAP-31
+    - id: ALT-22302
+      title: Transfer size limited to evade DLP
+      source: "DLP \xB7 Netskope"
+      severity: medium
+      entity: RES-LAP-31
+      entity_type: host
+      signal: Transfer size limits
+      evidence:
+      - "Transfer size limited to evade DLP \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Transfer size limits
+      arrival_min: 14
+      mitre:
+      - T1030
+      recommended_action:
+        action: isolate_host
+        target: RES-LAP-31
+    - id: ALT-22303
+      title: Exfil over existing C2 channel
+      source: NetFlow
+      severity: high
+      entity: RES-LAP-31
+      entity_type: host
+      signal: Exfil over C2
+      evidence:
+      - "Exfil over existing C2 channel \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Exfil over C2
+      arrival_min: 21
+      mitre:
+      - T1041
+      recommended_action:
+        action: block_ip
+        target: RES-LAP-31
+    - id: ALT-22304
+      title: Backup replication to clinic cloud
+      source: "DLP \xB7 Netskope"
+      severity: low
+      entity: RES-LAP-31
+      entity_type: host
+      signal: Documented replication
+      evidence:
+      - "Backup replication to clinic cloud \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Documented replication
+      arrival_min: 28
+      mitre: []
+
+  # materialized from PROP-0025 (approved 2026-12-20)
+  # ORX: Business Disruption & System Failures / System failure — destructive impact events
+  impact_destruction_day:
+    id: impact_destruction_day
+    name: "Impact day \u2014 destruction, defacement, firmware, wipe"
+    company: Heartland Pipelines
+    profile: "1,400 staff \xB7 fuel pipelines \xB7 OT, edge devices, M365"
+    brief: Internal impact archetype; catalog Impact tactic (destruction/defacement/firmware subset).
+    threat_level: ELEVATED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      OT-SHARE-01:
+        owner: OT Ops
+        criticality: high
+        os: Windows Server 2022
+        services: OT share
+      EDGE-DEV-04:
+        owner: OT
+        criticality: medium
+        os: Network device
+        services: Edge device
+    users:
+      ot.ops:
+        name: ot.ops
+        dept: OT
+        role: OT Ops
+        mfa: push
+        notes: Edge device owner
+      d.kowalski2:
+        name: d.kowalski2
+        dept: OT
+        role: Shift Supervisor
+        mfa: push
+        notes: HMI operator
+    iocs:
+      wipe-cmd.heartland.local:
+        verdict: malicious
+        note: Wipe command source
+        mitre:
+        - T1561
+      portal.heartland-pipelines.com:
+        verdict: benign
+        note: Public portal
+        mitre:
+        - T1491
+    alerts:
+    - id: ALT-22400
+      title: Data destruction on share after intrusion
+      source: "EDR \xB7 CrowdStrike"
+      severity: critical
+      entity: OT-SHARE-01
+      entity_type: host
+      signal: Data destruction
+      evidence:
+      - "Data destruction on share after intrusion \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Data destruction
+      arrival_min: 0
+      mitre:
+      - T1485
+      recommended_action:
+        action: isolate_host
+        target: OT-SHARE-01
+    - id: ALT-22401
+      title: Defacement on public portal
+      source: WAF
+      severity: medium
+      entity: OT-SHARE-01
+      entity_type: host
+      signal: Defacement
+      evidence:
+      - "Defacement on public portal \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Defacement
+      arrival_min: 7
+      mitre:
+      - T1491
+      recommended_action:
+        action: isolate_host
+        target: OT-SHARE-01
+    - id: ALT-22402
+      title: Firmware corruption on edge devices
+      source: NMS
+      severity: high
+      entity: OT-SHARE-01
+      entity_type: host
+      signal: Firmware corruption
+      evidence:
+      - "Firmware corruption on edge devices \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Firmware corruption
+      arrival_min: 14
+      mitre:
+      - T1495
+      recommended_action:
+        action: restore_service
+        target: OT-SHARE-01
+    - id: ALT-22403
+      title: System shutdown/reboot loop
+      source: NMS
+      severity: high
+      entity: OT-SHARE-01
+      entity_type: host
+      signal: Shutdown/reboot
+      evidence:
+      - "System shutdown/reboot loop \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Shutdown/reboot
+      arrival_min: 21
+      mitre:
+      - T1529
+      recommended_action:
+        action: restore_service
+        target: OT-SHARE-01
+    - id: ALT-22404
+      title: Disk wipe on 3 endpoints
+      source: "EDR \xB7 CrowdStrike"
+      severity: critical
+      entity: OT-SHARE-01
+      entity_type: host
+      signal: Disk wipe
+      evidence:
+      - "Disk wipe on 3 endpoints \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Disk wipe
+      arrival_min: 28
+      mitre:
+      - T1561
+      recommended_action:
+        action: isolate_host
+        target: OT-SHARE-01
+    - id: ALT-22405
+      title: Planned maintenance reboot window
+      source: NMS
+      severity: low
+      entity: OT-SHARE-01
+      entity_type: host
+      signal: Maintenance
+      evidence:
+      - "Planned maintenance reboot window \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Maintenance
+      arrival_min: 35
+      mitre: []
+
+  # materialized from PROP-0026 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — initial access across vectors
+  front_door_week:
+    id: front_door_week
+    name: "Front door week \u2014 every initial access vector at once"
+    company: Marketrow Grocers
+    profile: "25,000 staff \xB7 grocery retail \xB7 stores, e-commerce, M365"
+    brief: Internal initial-access archetype; catalog Initial Access tactic (non-phishing vectors).
+    threat_level: ELEVATED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      ECOM-WEB-01:
+        owner: E-commerce
+        criticality: high
+        os: AWS ECS
+        services: Storefront
+      STORE-REG-14:
+        owner: Stores
+        criticality: medium
+        os: Windows 10
+        services: Register workstation
+    users:
+      store.mgr14:
+        name: store.mgr14
+        dept: Stores
+        role: Store Manager
+        mfa: push
+        notes: Register owner
+      web.ops:
+        name: web.ops
+        dept: E-commerce
+        role: Service account
+        mfa: none
+        notes: Deploy role
+    iocs:
+      ad-iframe.vendor.com:
+        verdict: suspicious
+        note: Vendor ad iframe
+        mitre:
+        - T1189
+      cms.marketrow.com:
+        verdict: benign
+        note: CMS
+        mitre:
+        - T1659
+    alerts:
+    - id: ALT-22500
+      title: Drive-by compromise via vendor ad iframe
+      source: Proxy
+      severity: high
+      entity: ECOM-WEB-01
+      entity_type: host
+      signal: Drive-by compromise
+      evidence:
+      - "Drive-by compromise via vendor ad iframe \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Drive-by compromise
+      arrival_min: 0
+      mitre:
+      - T1189
+      recommended_action:
+        action: isolate_host
+        target: ECOM-WEB-01
+    - id: ALT-22501
+      title: Exploit public-facing app (log4j-class)
+      source: WAF
+      severity: critical
+      entity: ECOM-WEB-01
+      entity_type: host
+      signal: Exploit public-facing application
+      evidence:
+      - "Exploit public-facing app (log4j-class) \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Exploit public-facing application
+      arrival_min: 7
+      mitre:
+      - T1190
+      recommended_action:
+        action: isolate_host
+        target: ECOM-WEB-01
+    - id: ALT-22502
+      title: Unknown USB hardware added to register
+      source: "EDR \xB7 CrowdStrike"
+      severity: low
+      entity: ECOM-WEB-01
+      entity_type: host
+      signal: Store equipment
+      evidence:
+      - "Unknown USB hardware added to register \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Store equipment
+      arrival_min: 14
+      mitre:
+      - T1200
+    - id: ALT-22503
+      title: Content injection into CMS page
+      source: WAF
+      severity: medium
+      entity: ECOM-WEB-01
+      entity_type: host
+      signal: Content injection
+      evidence:
+      - "Content injection into CMS page \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Content injection
+      arrival_min: 21
+      mitre:
+      - T1659
+      recommended_action:
+        action: isolate_host
+        target: ECOM-WEB-01
+    - id: ALT-22504
+      title: Wi-Fi network impersonation at store
+      source: NMS
+      severity: medium
+      entity: ECOM-WEB-01
+      entity_type: host
+      signal: Wi-Fi network vector
+      evidence:
+      - "Wi-Fi network impersonation at store \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Wi-Fi network vector
+      arrival_min: 28
+      mitre:
+      - T1669
+      recommended_action:
+        action: isolate_host
+        target: ECOM-WEB-01
+
+  # materialized from PROP-0027 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — lateral movement across the estate
+  lateral_movement_chain:
+    id: lateral_movement_chain
+    name: "Lateral movement chain \u2014 the full tour"
+    company: Northwind Freight
+    profile: "420 staff \xB7 freight & customs \xB7 Windows fleet, EDR, shares"
+    brief: Internal lateral-movement archetype; catalog Lateral Movement tactic (was uncovered, 10 top-level).
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      DC-01:
+        owner: IT
+        criticality: critical
+        os: Windows Server 2022
+        services: AD DS, DNS
+      FIN-WS-14:
+        owner: Finance
+        criticality: high
+        os: Windows 11
+        services: Finance workstation
+    users:
+      m.velasquez2:
+        name: m.velasquez2
+        dept: Finance
+        role: Senior Accountant
+        mfa: push
+        notes: Month-end owner
+      it.netops2:
+        name: it.netops2
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: NetOps
+    iocs:
+      smb-chain.nwd.local:
+        verdict: malicious
+        note: Lateral source
+        mitre:
+        - T1021
+      webroot.nwd.local:
+        verdict: suspicious
+        note: Planted webroot
+        mitre:
+        - T1051
+    alerts:
+    - id: ALT-22600
+      title: RDP + SMB remote services chain
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: DC-01
+      entity_type: host
+      signal: Remote services + tool transfer
+      evidence:
+      - "RDP + SMB remote services chain \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Remote services + tool transfer
+      arrival_min: 0
+      mitre:
+      - T1021
+      - T1570
+      recommended_action:
+        action: isolate_host
+        target: DC-01
+    - id: ALT-22601
+      title: Session hijacking on RDP/VNC
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: DC-01
+      entity_type: host
+      signal: Remote service session hijacking
+      evidence:
+      - "Session hijacking on RDP/VNC \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Remote service session hijacking
+      arrival_min: 7
+      mitre:
+      - T1563
+      recommended_action:
+        action: isolate_host
+        target: DC-01
+    - id: ALT-22602
+      title: Exploitation of remote service (PrintNightmare-class)
+      source: "EDR \xB7 CrowdStrike"
+      severity: critical
+      entity: DC-01
+      entity_type: host
+      signal: Exploitation of remote services
+      evidence:
+      - "Exploitation of remote service (PrintNightmare-class) \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Exploitation of remote services
+      arrival_min: 14
+      mitre:
+      - T1210
+      recommended_action:
+        action: isolate_host
+        target: DC-01
+    - id: ALT-22603
+      title: DCOM/COM exec from workstation
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: DC-01
+      entity_type: host
+      signal: COM/DCOM execution
+      evidence:
+      - "DCOM/COM exec from workstation \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: COM/DCOM execution
+      arrival_min: 21
+      mitre:
+      - T1175
+      recommended_action:
+        action: isolate_host
+        target: DC-01
+    - id: ALT-22604
+      title: Shared webroot planted
+      source: IIS audit
+      severity: medium
+      entity: DC-01
+      entity_type: host
+      signal: Shared webroot
+      evidence:
+      - "Shared webroot planted \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Shared webroot
+      arrival_min: 28
+      mitre:
+      - T1051
+      recommended_action:
+        action: isolate_host
+        target: DC-01
+    - id: ALT-22605
+      title: Tainted shared content + internal spearphishing
+      source: DLP / Email GW
+      severity: high
+      entity: DC-01
+      entity_type: host
+      signal: Taint shared content + internal spearphishing
+      evidence:
+      - "Tainted shared content + internal spearphishing \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Taint shared content + internal spearphishing
+      arrival_min: 35
+      mitre:
+      - T1080
+      - T1534
+      recommended_action:
+        action: quarantine_email
+        target: DC-01
+    - id: ALT-22606
+      title: Replication via removable media + alternate auth material
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: DC-01
+      entity_type: host
+      signal: Removable media + alt auth
+      evidence:
+      - "Replication via removable media + alternate auth material \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Removable media + alt auth
+      arrival_min: 42
+      mitre:
+      - T1091
+      - T1550
+      recommended_action:
+        action: isolate_host
+        target: DC-01
+    - id: ALT-22607
+      title: IT helpdesk remote session
+      source: "EDR \xB7 CrowdStrike"
+      severity: low
+      entity: DC-01
+      entity_type: host
+      signal: Helpdesk tool
+      evidence:
+      - "IT helpdesk remote session \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Helpdesk tool
+      arrival_min: 49
+      mitre: []
+
+  # materialized from PROP-0028 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — boot/autostart persistence
+  persistence_autostart_boot:
+    id: persistence_autostart_boot
+    name: "Persistence \u2014 autostart, boot and Office startup"
+    company: Meridian Health
+    profile: "2,300 staff \xB7 clinic network \xB7 Windows/macOS fleet, EDR"
+    brief: Internal persistence archetype; catalog Persistence autostart/boot subset.
+    threat_level: ELEVATED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      CLINIC-WS-09:
+        owner: Clinics
+        criticality: medium
+        os: Windows 11
+        services: Clinic workstation
+      RESEARCH-MBP-02:
+        owner: Research
+        criticality: high
+        os: macOS 15
+        services: Research laptop
+    users:
+      n.adeyemi2:
+        name: n.adeyemi2
+        dept: Nursing
+        role: Field Nurse
+        mfa: push
+        notes: Tablet user
+      t.nguyen3:
+        name: t.nguyen3
+        dept: Research
+        role: Research Coordinator
+        mfa: push
+        notes: Departing
+    iocs:
+      runkeys.meridian.local:
+        verdict: suspicious
+        note: Run key source
+        mitre:
+        - T1547
+      office-startup.meridian.local:
+        verdict: suspicious
+        note: Startup template
+        mitre:
+        - T1137
+    alerts:
+    - id: ALT-22700
+      title: 'Path interception: DLL search order hijack'
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: CLINIC-WS-09
+      entity_type: host
+      signal: Path interception
+      evidence:
+      - "Path interception: DLL search order hijack \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Path interception
+      arrival_min: 0
+      mitre:
+      - T1034
+      recommended_action:
+        action: isolate_host
+        target: CLINIC-WS-09
+    - id: ALT-22701
+      title: Boot/logon init scripts added
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: CLINIC-WS-09
+      entity_type: host
+      signal: Boot/logon init scripts
+      evidence:
+      - "Boot/logon init scripts added \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Boot/logon init scripts
+      arrival_min: 7
+      mitre:
+      - T1037
+      recommended_action:
+        action: isolate_host
+        target: CLINIC-WS-09
+    - id: ALT-22702
+      title: Hypervisor-layer persistence
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: CLINIC-WS-09
+      entity_type: host
+      signal: Hypervisor persistence
+      evidence:
+      - "Hypervisor-layer persistence \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Hypervisor persistence
+      arrival_min: 14
+      mitre:
+      - T1062
+      recommended_action:
+        action: isolate_host
+        target: CLINIC-WS-09
+    - id: ALT-22703
+      title: Browser/OS extension software persistence
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: CLINIC-WS-09
+      entity_type: host
+      signal: Software extensions
+      evidence:
+      - "Browser/OS extension software persistence \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Software extensions
+      arrival_min: 21
+      mitre:
+      - T1176
+      recommended_action:
+        action: isolate_host
+        target: CLINIC-WS-09
+    - id: ALT-22704
+      title: 'Autostart execution: registry run keys + launch agents'
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: CLINIC-WS-09
+      entity_type: host
+      signal: Boot/logon autostart
+      evidence:
+      - "Autostart execution: registry run keys + launch agents \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Boot/logon autostart
+      arrival_min: 28
+      mitre:
+      - T1547
+      recommended_action:
+        action: isolate_host
+        target: CLINIC-WS-09
+    - id: ALT-22705
+      title: Office startup template persistence
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: CLINIC-WS-09
+      entity_type: host
+      signal: Office application startup
+      evidence:
+      - "Office startup template persistence \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Office application startup
+      arrival_min: 35
+      mitre:
+      - T1137
+      recommended_action:
+        action: isolate_host
+        target: CLINIC-WS-09
+    - id: ALT-22706
+      title: IT baseline autostart entry
+      source: "EDR \xB7 CrowdStrike"
+      severity: low
+      entity: CLINIC-WS-09
+      entity_type: host
+      signal: Baseline entry
+      evidence:
+      - "IT baseline autostart entry \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Baseline entry
+      arrival_min: 42
+      mitre: []
+
+  # materialized from PROP-0029 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — service/image/cloud persistence
+  persistence_services_accounts_cloud:
+    id: persistence_services_accounts_cloud
+    name: "Persistence \u2014 services, images and cloud integrations"
+    company: Halcyon Studio
+    profile: "140 staff \xB7 creative agency \xB7 k8s, AWS, M365, EDR"
+    brief: Internal persistence archetype; catalog Persistence services/image/cloud subset.
+    threat_level: ELEVATED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      IIS-WEB-01:
+        owner: IT
+        criticality: high
+        os: Windows Server 2022
+        services: IIS web server
+      AWS-ACC-01:
+        owner: Platform
+        criticality: high
+        os: AWS
+        services: Studio AWS account
+    users:
+      web.ops2:
+        name: web.ops2
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: Deploy role
+      s.penn2:
+        name: s.penn2
+        dept: Creative
+        role: Creative Director
+        mfa: push
+        notes: Heavy M365 user
+    iocs:
+      iis-module.halcyon.studio:
+        verdict: suspicious
+        note: Web shell module
+        mitre:
+        - T1505
+      ami-implant.halcyon.aws:
+        verdict: suspicious
+        note: Implanted image
+        mitre:
+        - T1525
+    alerts:
+    - id: ALT-22800
+      title: 'Server software component: web shell in IIS module'
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: IIS-WEB-01
+      entity_type: host
+      signal: Server software component
+      evidence:
+      - "Server software component: web shell in IIS module \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Server software component
+      arrival_min: 0
+      mitre:
+      - T1505
+      recommended_action:
+        action: isolate_host
+        target: IIS-WEB-01
+    - id: ALT-22801
+      title: Internal image implanted in IaaS
+      source: Cloud audit
+      severity: high
+      entity: IIS-WEB-01
+      entity_type: host
+      signal: Implant internal image
+      evidence:
+      - "Internal image implanted in IaaS \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Implant internal image
+      arrival_min: 7
+      mitre:
+      - T1525
+      recommended_action:
+        action: isolate_host
+        target: IIS-WEB-01
+    - id: ALT-22802
+      title: "System process created/modified \u2014 service"
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: IIS-WEB-01
+      entity_type: host
+      signal: Create/modify system process
+      evidence:
+      - "System process created/modified \u2014 service \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Create/modify system process
+      arrival_min: 14
+      mitre:
+      - T1543
+      recommended_action:
+        action: isolate_host
+        target: IIS-WEB-01
+    - id: ALT-22803
+      title: Power settings modified to keep device awake
+      source: "EDR \xB7 CrowdStrike"
+      severity: low
+      entity: IIS-WEB-01
+      entity_type: host
+      signal: User preference
+      evidence:
+      - "Power settings modified to keep device awake \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: false_positive
+      attack_type: User preference
+      arrival_min: 21
+      mitre:
+      - T1653
+    - id: ALT-22804
+      title: 'Exclusive control: single-session lockout'
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: IIS-WEB-01
+      entity_type: host
+      signal: Exclusive control
+      evidence:
+      - "Exclusive control: single-session lockout \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Exclusive control
+      arrival_min: 28
+      mitre:
+      - T1668
+      recommended_action:
+        action: isolate_host
+        target: IIS-WEB-01
+    - id: ALT-22805
+      title: 'Cloud application integration: OAuth app on tenant'
+      source: Workspace Audit
+      severity: medium
+      entity: IIS-WEB-01
+      entity_type: host
+      signal: Cloud application integration
+      evidence:
+      - "Cloud application integration: OAuth app on tenant \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Cloud application integration
+      arrival_min: 35
+      mitre:
+      - T1671
+      recommended_action:
+        action: reset_credentials
+        target: IIS-WEB-01
+
+  # materialized from PROP-0030 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — privilege escalation to host/admin
+  privesc_escalation:
+    id: privesc_escalation
+    name: "Privilege escalation \u2014 event-triggered, elevation, escape"
+    company: Cinder Labs
+    profile: "60 staff \xB7 B2B SaaS \xB7 k8s, Windows/Linux/macOS fleet"
+    brief: Internal privesc archetype; catalog Privilege Escalation tactic (4 top-level + 84 sub-techniques).
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      K8S-NODE-03:
+        owner: Platform
+        criticality: high
+        os: Ubuntu 24.04
+        services: k8s worker node
+      FIN-WS-31:
+        owner: Finance
+        criticality: medium
+        os: Windows 11
+        services: Finance workstation
+    users:
+      svc-deploy2:
+        name: svc-deploy2
+        dept: Platform
+        role: Service account
+        mfa: none
+        notes: Deploy role
+      d.park3:
+        name: d.park3
+        dept: Executive
+        role: CTO
+        mfa: push
+        notes: Sev-1 on-call
+    iocs:
+      escape-c1.cinder.io:
+        verdict: suspicious
+        note: Container escape source
+        mitre:
+        - T1611
+      etx-burst.cinder.io:
+        verdict: suspicious
+        note: Event-trigger burst
+        mitre:
+        - T1546
+    alerts:
+    - id: ALT-22900
+      title: Exploitation for privilege escalation (kernel/service)
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: K8S-NODE-03
+      entity_type: host
+      signal: Exploitation for privesc
+      evidence:
+      - "Exploitation for privilege escalation (kernel/service) \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Exploitation for privesc
+      arrival_min: 0
+      mitre:
+      - T1068
+      recommended_action:
+        action: isolate_host
+        target: K8S-NODE-03
+    - id: ALT-22901
+      title: 'Event triggered execution: 14 mechanism types'
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: K8S-NODE-03
+      entity_type: host
+      signal: Event triggered execution
+      evidence:
+      - "Event triggered execution: 14 mechanism types \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Event triggered execution
+      arrival_min: 7
+      mitre:
+      - T1546
+      recommended_action:
+        action: isolate_host
+        target: K8S-NODE-03
+    - id: ALT-22902
+      title: 'Elevation control abuse: sudo/su + token'
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: K8S-NODE-03
+      entity_type: host
+      signal: Abuse elevation control
+      evidence:
+      - "Elevation control abuse: sudo/su + token \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Abuse elevation control
+      arrival_min: 14
+      mitre:
+      - T1548
+      recommended_action:
+        action: isolate_host
+        target: K8S-NODE-03
+    - id: ALT-22903
+      title: Escape to host from container
+      source: k8s audit
+      severity: critical
+      entity: K8S-NODE-03
+      entity_type: host
+      signal: Escape to host
+      evidence:
+      - "Escape to host from container \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Escape to host
+      arrival_min: 21
+      mitre:
+      - T1611
+      recommended_action:
+        action: isolate_host
+        target: K8S-NODE-03
+    - id: ALT-22904
+      title: Admin elevation by change ticket
+      source: "EDR \xB7 CrowdStrike"
+      severity: low
+      entity: K8S-NODE-03
+      entity_type: host
+      signal: Change ticket
+      evidence:
+      - "Admin elevation by change ticket \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Change ticket
+      arrival_min: 28
+      mitre: []
+
+  # materialized from PROP-0031 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — reconnaissance / pre-attack information gathering
+  recon_phase:
+    id: recon_phase
+    name: "Recon phase \u2014 the attacker before the first alert"
+    company: Trustpoint Securities
+    profile: "1,200 staff \xB7 broker-dealer \xB7 external intel sensors, DNS, cert transparency"
+    brief: ORX 2026 guidance geopolitics worked examples (state-sponsored cyber attacks); catalog Reconnaissance
+      tactic (12 top-level, all PRE platform, was uncovered).
+    threat_level: GUARDED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      DNS-TP-01:
+        owner: IT
+        criticality: high
+        os: Windows Server 2022
+        services: Public DNS
+      EXT-INTEL-01:
+        owner: IT
+        criticality: medium
+        os: SaaS
+        services: External intel sensor
+    users:
+      intel.bot:
+        name: intel.bot
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: Intel feed collector
+      j.refkin2:
+        name: j.refkin2
+        dept: Compliance
+        role: Compliance Officer
+        mfa: push
+        notes: Regulator response
+    iocs:
+      cert-transparency.tp.local:
+        verdict: benign
+        note: CT feed
+        mitre:
+        - T1596
+      recon-as12345.net:
+        verdict: suspicious
+        note: Recon ASN
+        mitre:
+        - T1590
+    alerts:
+    - id: ALT-23000
+      title: Victim identity + org info gathered (LinkedIn scrape)
+      source: External intel
+      severity: low
+      entity: DNS-TP-01
+      entity_type: host
+      signal: Gather victim identity/org info
+      evidence:
+      - "Victim identity + org info gathered (LinkedIn scrape) \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Gather victim identity/org info
+      arrival_min: 0
+      mitre:
+      - T1589
+      - T1591
+    - id: ALT-23001
+      title: 'Network info gathered: DNS/zone/IP ranges'
+      source: External intel
+      severity: low
+      entity: DNS-TP-01
+      entity_type: host
+      signal: Gather victim network/host info
+      evidence:
+      - "Network info gathered: DNS/zone/IP ranges \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Gather victim network/host info
+      arrival_min: 7
+      mitre:
+      - T1590
+      - T1592
+    - id: ALT-23002
+      title: Search open websites/domains + victim-owned sites
+      source: External intel
+      severity: low
+      entity: DNS-TP-01
+      entity_type: host
+      signal: Search websites/domains
+      evidence:
+      - "Search open websites/domains + victim-owned sites \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Search websites/domains
+      arrival_min: 14
+      mitre:
+      - T1593
+      - T1594
+    - id: ALT-23003
+      title: Open technical databases queried (cert transparency, pastebin)
+      source: External intel
+      severity: medium
+      entity: DNS-TP-01
+      entity_type: host
+      signal: Search open technical databases
+      evidence:
+      - "Open technical databases queried (cert transparency, pastebin) \u2014 proposed draft evidence\
+        \ (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Search open technical databases
+      arrival_min: 21
+      mitre:
+      - T1596
+      - T1597
+    - id: ALT-23004
+      title: 'Phishing for information: vendor questionnaire'
+      source: Email Gateway
+      severity: medium
+      entity: DNS-TP-01
+      entity_type: host
+      signal: Phishing for information
+      evidence:
+      - "Phishing for information: vendor questionnaire \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Phishing for information
+      arrival_min: 28
+      mitre:
+      - T1598
+      recommended_action:
+        action: quarantine_email
+        target: DNS-TP-01
+    - id: ALT-23005
+      title: Threat vendor data queried about us
+      source: External intel
+      severity: low
+      entity: DNS-TP-01
+      entity_type: host
+      signal: Industry report
+      evidence:
+      - "Threat vendor data queried about us \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Industry report
+      arrival_min: 35
+      mitre:
+      - T1681
+
+  # materialized from PROP-0032 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — resource development / infrastructure build-up
+  resource_dev_infrastructure:
+    id: resource_dev_infrastructure
+    name: "Resource development \u2014 attacker infrastructure build"
+    company: Volare Bank
+    profile: "4,000 staff \xB7 retail bank \xB7 external intel, threat feeds"
+    brief: Internal resource-dev archetype; catalog Resource Development tactic (9 top-level, PRE).
+    threat_level: GUARDED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      EXT-INTEL-02:
+        owner: IT
+        criticality: medium
+        os: SaaS
+        services: Threat intel sensor
+      DNS-VOLARE-01:
+        owner: IT
+        criticality: high
+        os: Windows Server 2022
+        services: Public DNS
+    users:
+      intel.bot2:
+        name: intel.bot2
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: Intel feed collector
+      s.oni2:
+        name: s.oni2
+        dept: Platform
+        role: Platform On-Call
+        mfa: push
+        notes: Sev-1 owner
+    iocs:
+      volare-infra-as65000.net:
+        verdict: suspicious
+        note: New ASN
+        mitre:
+        - T1583
+      exploit-kit.market:
+        verdict: suspicious
+        note: Exploit market
+        mitre:
+        - T1588
+    alerts:
+    - id: ALT-23100
+      title: "New infrastructure acquired \u2014 domain + ASN"
+      source: External intel
+      severity: low
+      entity: EXT-INTEL-02
+      entity_type: host
+      signal: Acquire infrastructure
+      evidence:
+      - "New infrastructure acquired \u2014 domain + ASN \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Acquire infrastructure
+      arrival_min: 0
+      mitre:
+      - T1583
+    - id: ALT-23101
+      title: Compromised infrastructure repurposed
+      source: External intel
+      severity: low
+      entity: EXT-INTEL-02
+      entity_type: host
+      signal: Compromise infrastructure
+      evidence:
+      - "Compromised infrastructure repurposed \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Compromise infrastructure
+      arrival_min: 7
+      mitre:
+      - T1584
+    - id: ALT-23102
+      title: Compromised account used for phishing
+      source: External intel
+      severity: medium
+      entity: EXT-INTEL-02
+      entity_type: host
+      signal: Compromise accounts
+      evidence:
+      - "Compromised account used for phishing \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Compromise accounts
+      arrival_min: 14
+      mitre:
+      - T1586
+    - id: ALT-23103
+      title: "Capabilities developed \u2014 malware/exploit"
+      source: External intel
+      severity: medium
+      entity: EXT-INTEL-02
+      entity_type: host
+      signal: Develop capabilities
+      evidence:
+      - "Capabilities developed \u2014 malware/exploit \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Develop capabilities
+      arrival_min: 21
+      mitre:
+      - T1587
+    - id: ALT-23104
+      title: "Capabilities obtained \u2014 exploit kit market"
+      source: External intel
+      severity: medium
+      entity: EXT-INTEL-02
+      entity_type: host
+      signal: Obtain capabilities
+      evidence:
+      - "Capabilities obtained \u2014 exploit kit market \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Obtain capabilities
+      arrival_min: 28
+      mitre:
+      - T1588
+    - id: ALT-23105
+      title: Capabilities staged on attacker infra
+      source: External intel
+      severity: low
+      entity: EXT-INTEL-02
+      entity_type: host
+      signal: Stage capabilities
+      evidence:
+      - "Capabilities staged on attacker infra \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Stage capabilities
+      arrival_min: 35
+      mitre:
+      - T1608
+    - id: ALT-23106
+      title: 'Access acquired: account market listing'
+      source: External intel
+      severity: low
+      entity: EXT-INTEL-02
+      entity_type: host
+      signal: Recruiting page
+      evidence:
+      - "Access acquired: account market listing \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Recruiting page
+      arrival_min: 42
+      mitre:
+      - T1650
+
+  # materialized from PROP-0033 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — stealth via proxy execution
+  stealth_proxy_execution:
+    id: stealth_proxy_execution
+    name: "Stealth \u2014 proxy execution and script hosts"
+    company: Northwind Freight
+    profile: "420 staff \xB7 freight & customs \xB7 Windows fleet, EDR"
+    brief: Internal stealth archetype; catalog Stealth tactic proxy-execution subset (v20.1 renamed enterprise
+      Defense Evasion to 'Stealth').
+    threat_level: ELEVATED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      FIN-WS-15:
+        owner: Finance
+        criticality: medium
+        os: Windows 11
+        services: Finance workstation
+      DC-02:
+        owner: IT
+        criticality: critical
+        os: Windows Server 2022
+        services: AD DS replica
+    users:
+      ap.clerk2:
+        name: ap.clerk2
+        dept: Finance
+        role: AP Clerk
+        mfa: push
+        notes: Invoice handler
+      it.ops3:
+        name: it.ops3
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: Ops scripts
+    iocs:
+      mshta-proxy.nwd.local:
+        verdict: suspicious
+        note: Proxy exec source
+        mitre:
+        - T1216
+      bits-job.nwd.local:
+        verdict: suspicious
+        note: BITS download
+        mitre:
+        - T1197
+    alerts:
+    - id: ALT-23200
+      title: System script proxy execution (mshta/rundll32 class)
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: FIN-WS-15
+      entity_type: host
+      signal: System script proxy
+      evidence:
+      - "System script proxy execution (mshta/rundll32 class) \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: System script proxy
+      arrival_min: 0
+      mitre:
+      - T1216
+      - T1202
+      recommended_action:
+        action: isolate_host
+        target: FIN-WS-15
+    - id: ALT-23201
+      title: XSL script processing + template injection
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: FIN-WS-15
+      entity_type: host
+      signal: XSL + template injection
+      evidence:
+      - "XSL script processing + template injection \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: XSL + template injection
+      arrival_min: 7
+      mitre:
+      - T1220
+      - T1221
+      recommended_action:
+        action: isolate_host
+        target: FIN-WS-15
+    - id: ALT-23202
+      title: Trusted developer utility proxy execution
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: FIN-WS-15
+      entity_type: host
+      signal: Trusted developer utilities
+      evidence:
+      - "Trusted developer utility proxy execution \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Trusted developer utilities
+      arrival_min: 14
+      mitre:
+      - T1127
+      recommended_action:
+        action: isolate_host
+        target: FIN-WS-15
+    - id: ALT-23203
+      title: BITS job downloads payload
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: FIN-WS-15
+      entity_type: host
+      signal: BITS jobs
+      evidence:
+      - "BITS job downloads payload \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: BITS jobs
+      arrival_min: 21
+      mitre:
+      - T1197
+      recommended_action:
+        action: isolate_host
+        target: FIN-WS-15
+    - id: ALT-23204
+      title: Scripting + reflective code loading
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: FIN-WS-15
+      entity_type: host
+      signal: Scripting + reflective loading
+      evidence:
+      - "Scripting + reflective code loading \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Scripting + reflective loading
+      arrival_min: 28
+      mitre:
+      - T1064
+      - T1620
+      recommended_action:
+        action: isolate_host
+        target: FIN-WS-15
+    - id: ALT-23205
+      title: Deobfuscation at runtime
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: FIN-WS-15
+      entity_type: host
+      signal: Runtime deobfuscation
+      evidence:
+      - "Deobfuscation at runtime \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Runtime deobfuscation
+      arrival_min: 35
+      mitre:
+      - T1140
+      recommended_action:
+        action: isolate_host
+        target: FIN-WS-15
+    - id: ALT-23206
+      title: AV scan proxy activity
+      source: "EDR \xB7 CrowdStrike"
+      severity: low
+      entity: FIN-WS-15
+      entity_type: host
+      signal: AV scan
+      evidence:
+      - "AV scan proxy activity \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: AV scan
+      arrival_min: 42
+      mitre: []
+
+  # materialized from PROP-0034 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — stealth via hiding, masquerading, analysis evasion
+  stealth_hide_masquerade:
+    id: stealth_hide_masquerade
+    name: "Stealth \u2014 hide, masquerade and evade analysis"
+    company: Marketrow Grocers
+    profile: "25,000 staff \xB7 grocery retail \xB7 Windows fleet, EDR, cloud"
+    brief: Internal stealth archetype; catalog Stealth tactic hide/masquerade subset.
+    threat_level: ELEVATED
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      STORE-WS-22:
+        owner: Stores
+        criticality: medium
+        os: Windows 10
+        services: Store workstation
+      AWS-REGION-apse2:
+        owner: Platform
+        criticality: low
+        os: AWS ap-southeast-2
+        services: Unused region
+    users:
+      store.mgr22:
+        name: store.mgr22
+        dept: Stores
+        role: Store Manager
+        mfa: push
+        notes: Register owner
+      cloud.ops:
+        name: cloud.ops
+        dept: Platform
+        role: Service account
+        mfa: none
+        notes: Cloud admin
+    iocs:
+      rootkit-mrg.local:
+        verdict: malicious
+        note: Rootkit indicator
+        mitre:
+        - T1014
+      sandbox-evade.mrg.io:
+        verdict: suspicious
+        note: Evasion host
+        mitre:
+        - T1497
+    alerts:
+    - id: ALT-23300
+      title: 'Masquerading: filename + location spoofing'
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: STORE-WS-22
+      entity_type: host
+      signal: Masquerading
+      evidence:
+      - "Masquerading: filename + location spoofing \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Masquerading
+      arrival_min: 0
+      mitre:
+      - T1036
+      recommended_action:
+        action: isolate_host
+        target: STORE-WS-22
+    - id: ALT-23301
+      title: 'Hide artifacts: hidden files/windows/alternate data streams'
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: STORE-WS-22
+      entity_type: host
+      signal: Hide artifacts
+      evidence:
+      - "Hide artifacts: hidden files/windows/alternate data streams \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Hide artifacts
+      arrival_min: 7
+      mitre:
+      - T1564
+      recommended_action:
+        action: isolate_host
+        target: STORE-WS-22
+    - id: ALT-23302
+      title: 'Indicator removal: log clearing + timestomp'
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: STORE-WS-22
+      entity_type: host
+      signal: Indicator removal
+      evidence:
+      - "Indicator removal: log clearing + timestomp \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Indicator removal
+      arrival_min: 14
+      mitre:
+      - T1070
+      recommended_action:
+        action: isolate_host
+        target: STORE-WS-22
+    - id: ALT-23303
+      title: Obfuscated files + runtime decode class
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: STORE-WS-22
+      entity_type: host
+      signal: Obfuscated files
+      evidence:
+      - "Obfuscated files + runtime decode class \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Obfuscated files
+      arrival_min: 21
+      mitre:
+      - T1027
+      recommended_action:
+        action: isolate_host
+        target: STORE-WS-22
+    - id: ALT-23304
+      title: Virtualization/sandbox evasion + debugger evasion
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: STORE-WS-22
+      entity_type: host
+      signal: Sandbox/debugger evasion
+      evidence:
+      - "Virtualization/sandbox evasion + debugger evasion \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Sandbox/debugger evasion
+      arrival_min: 28
+      mitre:
+      - T1497
+      - T1622
+      recommended_action:
+        action: isolate_host
+        target: STORE-WS-22
+    - id: ALT-23305
+      title: Delay execution + selective exclusion
+      source: "EDR \xB7 CrowdStrike"
+      severity: low
+      entity: STORE-WS-22
+      entity_type: host
+      signal: Backup window
+      evidence:
+      - "Delay execution + selective exclusion \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Backup window
+      arrival_min: 35
+      mitre:
+      - T1678
+      - T1679
+    - id: ALT-23306
+      title: Pre-OS boot + rootkit + direct volume access
+      source: "EDR \xB7 CrowdStrike"
+      severity: critical
+      entity: STORE-WS-22
+      entity_type: host
+      signal: Pre-OS boot / rootkit / volume
+      evidence:
+      - "Pre-OS boot + rootkit + direct volume access \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Pre-OS boot / rootkit / volume
+      arrival_min: 42
+      mitre:
+      - T1542
+      - T1014
+      - T1006
+      recommended_action:
+        action: isolate_host
+        target: STORE-WS-22
+    - id: ALT-23307
+      title: LC_MAIN hijacking (macOS) + execution guardrails
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: STORE-WS-22
+      entity_type: host
+      signal: LC_MAIN + guardrails
+      evidence:
+      - "LC_MAIN hijacking (macOS) + execution guardrails \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: LC_MAIN + guardrails
+      arrival_min: 49
+      mitre:
+      - T1149
+      - T1480
+      recommended_action:
+        action: isolate_host
+        target: STORE-WS-22
+    - id: ALT-23308
+      title: Traffic signaling + exploitation for stealth
+      source: NetFlow / EDR
+      severity: medium
+      entity: STORE-WS-22
+      entity_type: host
+      signal: Traffic signaling / stealth exploit
+      evidence:
+      - "Traffic signaling + exploitation for stealth \u2014 proposed draft evidence (coverage analysis\
+        \ v1)"
+      ground_truth: true_positive
+      attack_type: Traffic signaling / stealth exploit
+      arrival_min: 56
+      mitre:
+      - T1205
+      - T1211
+      recommended_action:
+        action: isolate_host
+        target: STORE-WS-22
+    - id: ALT-23309
+      title: Unused/unsupported cloud region + social engineering
+      source: Cloud / Email
+      severity: medium
+      entity: STORE-WS-22
+      entity_type: host
+      signal: Cloud region + social engineering
+      evidence:
+      - "Unused/unsupported cloud region + social engineering \u2014 proposed draft evidence (coverage\
+        \ analysis v1)"
+      ground_truth: true_positive
+      attack_type: Cloud region + social engineering
+      arrival_min: 63
+      mitre:
+      - T1535
+      - T1684
+      recommended_action:
+        action: isolate_host
+        target: STORE-WS-22
+
+  # materialized from PROP-0035 (approved 2026-12-20)
+  # ORX: Information Security (incl. cyber) / Cyber — stealth via injection and access tokens
+  stealth_injection_tokens:
+    id: stealth_injection_tokens
+    name: "Stealth \u2014 process injection and token manipulation"
+    company: Halcyon Studio
+    profile: "140 staff \xB7 creative agency \xB7 Windows fleet, EDR, Okta"
+    brief: Internal stealth archetype; catalog Stealth tactic injection/token subset.
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      CEO-MBP-01:
+        owner: Executive
+        criticality: high
+        os: macOS 15
+        services: CEO laptop
+      AP-MBP-07:
+        owner: Finance
+        criticality: high
+        os: macOS 15
+        services: AP laptop
+    users:
+      r.lopez2:
+        name: r.lopez2
+        dept: Finance
+        role: AP Lead
+        mfa: push
+        notes: Wire approvals
+      e.chen2:
+        name: e.chen2
+        dept: Executive
+        role: CEO
+        mfa: push
+        notes: Traveling
+    iocs:
+      inject-burst.halcyon.studio:
+        verdict: suspicious
+        note: Injection source
+        mitre:
+        - T1055
+      token-imp.halcyon.studio:
+        verdict: suspicious
+        note: Token impersonation
+        mitre:
+        - T1134
+    alerts:
+    - id: ALT-23400
+      title: Process injection across 12 hosts
+      source: "EDR \xB7 CrowdStrike"
+      severity: high
+      entity: CEO-MBP-01
+      entity_type: host
+      signal: Process injection
+      evidence:
+      - "Process injection across 12 hosts \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Process injection
+      arrival_min: 0
+      mitre:
+      - T1055
+      recommended_action:
+        action: isolate_host
+        target: CEO-MBP-01
+    - id: ALT-23401
+      title: 'Hijack execution flow: DLL/PATH'
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: CEO-MBP-01
+      entity_type: host
+      signal: Hijack execution flow
+      evidence:
+      - "Hijack execution flow: DLL/PATH \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Hijack execution flow
+      arrival_min: 7
+      mitre:
+      - T1574
+      recommended_action:
+        action: isolate_host
+        target: CEO-MBP-01
+    - id: ALT-23402
+      title: 'Access token manipulation: impersonation'
+      source: "EDR \xB7 CrowdStrike"
+      severity: medium
+      entity: CEO-MBP-01
+      entity_type: host
+      signal: Access token manipulation
+      evidence:
+      - "Access token manipulation: impersonation \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: true_positive
+      attack_type: Access token manipulation
+      arrival_min: 14
+      mitre:
+      - T1134
+      recommended_action:
+        action: isolate_host
+        target: CEO-MBP-01
+    - id: ALT-23403
+      title: 'Redundant access: backup auth path'
+      source: "IdP \xB7 Okta"
+      severity: low
+      entity: CEO-MBP-01
+      entity_type: host
+      signal: Documented DR path
+      evidence:
+      - "Redundant access: backup auth path \u2014 proposed draft evidence (coverage analysis v1)"
+      ground_truth: false_positive
+      attack_type: Documented DR path
+      arrival_min: 21
+      mitre:
+      - T1108

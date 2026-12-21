@@ -22,11 +22,10 @@ shaped the way it is, not just what the code does.
 | [0006](0006-knowledge-base-field-notes.md) | FIELD NOTES knowledge base with SQLite FTS5 and verification gate | Accepted | 2026-12-20 |
 | [0007](0007-documentation-diagrams-diagram-design.md) | Documentation diagrams with diagram-design and a project profile | Accepted | 2026-12-20 |
 | [0008](0008-dual-model-brute-force-and-judge.md) | Brute-force dual-model mode (two local models) with a judge model | Proposed | 2026-12-20 |
-| [0009](0009-neo4j-scenario-coverage-graph.md) | Neo4j scenario coverage graph for hot spots and blind spots | Proposed | 2026-12-20 |
+| [0009](0009-neo4j-scenario-coverage-graph.md) | Neo4j scenario coverage graph for hot spots and blind spots | Accepted | 2026-12-20 |
 
 ## Pending / proposed
 
 - **ADR-0008** — dual-model brute-force evaluation and judge (Next — v2.2).
-- **ADR-0009** — Neo4j coverage graph and blind-spot analysis (Next — v2.2).
 
 Add a proposed ADR before implementing a decision that meets the criteria above.

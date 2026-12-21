@@ -4,7 +4,7 @@
  "proposals": [
   {
    "proposal_id": "PROP-0001",
-   "status": "draft",
+   "status": "accepted",
    "origin": "orx",
    "target_tactics": [
     "Collection",
@@ -114,11 +114,13 @@
     "insider_exfil": 0.444,
     "cloud_key_leak": 0.444
    },
-   "max_jaccard_vs_existing": 0.444
+   "max_jaccard_vs_existing": 0.444,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0002",
-   "status": "draft",
+   "status": "accepted",
    "origin": "orx",
    "target_tactics": [
     "Command and Control",
@@ -217,11 +219,13 @@
     "insider_exfil": 0.0,
     "cloud_key_leak": 0.125
    },
-   "max_jaccard_vs_existing": 0.2
+   "max_jaccard_vs_existing": 0.2,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0003",
-   "status": "draft",
+   "status": "accepted",
    "origin": "orx",
    "target_tactics": [
     "Impact",
@@ -317,11 +321,13 @@
     "insider_exfil": 0.0,
     "cloud_key_leak": 0.125
    },
-   "max_jaccard_vs_existing": 0.125
+   "max_jaccard_vs_existing": 0.125,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0004",
-   "status": "draft",
+   "status": "accepted",
    "origin": "orx",
    "target_tactics": [
     "Defense Impairment",
@@ -424,11 +430,13 @@
     "insider_exfil": 0.2,
     "cloud_key_leak": 0.333
    },
-   "max_jaccard_vs_existing": 0.364
+   "max_jaccard_vs_existing": 0.364,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0005",
-   "status": "draft",
+   "status": "accepted",
    "origin": "orx",
    "target_tactics": [
     "Collection",
@@ -527,11 +535,13 @@
     "insider_exfil": 0.286,
     "cloud_key_leak": 0.286
    },
-   "max_jaccard_vs_existing": 0.286
+   "max_jaccard_vs_existing": 0.286,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0006",
-   "status": "draft",
+   "status": "accepted",
    "origin": "orx",
    "target_tactics": [
     "Exfiltration"
@@ -620,11 +630,13 @@
     "insider_exfil": 0.143,
     "cloud_key_leak": 0.0
    },
-   "max_jaccard_vs_existing": 0.143
+   "max_jaccard_vs_existing": 0.143,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0007",
-   "status": "draft",
+   "status": "accepted",
    "origin": "orx",
    "target_tactics": [
     "Execution",
@@ -735,11 +747,13 @@
     "insider_exfil": 0.5,
     "cloud_key_leak": 0.333
    },
-   "max_jaccard_vs_existing": 0.5
+   "max_jaccard_vs_existing": 0.5,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0008",
-   "status": "draft",
+   "status": "accepted",
    "origin": "orx",
    "target_tactics": [
     "Impact",
@@ -831,11 +845,13 @@
     "insider_exfil": 0.125,
     "cloud_key_leak": 0.286
    },
-   "max_jaccard_vs_existing": 0.286
+   "max_jaccard_vs_existing": 0.286,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0009",
-   "status": "draft",
+   "status": "accepted",
    "origin": "orx-mobile",
    "target_tactics": [
     "Collection",
@@ -991,11 +1007,13 @@
     "insider_exfil": 0.231,
     "cloud_key_leak": 0.455
    },
-   "max_jaccard_vs_existing": 0.462
+   "max_jaccard_vs_existing": 0.462,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0010",
-   "status": "draft",
+   "status": "accepted",
    "origin": "orx-mobile",
    "target_tactics": [
     "Execution",
@@ -1130,11 +1148,13 @@
     "insider_exfil": 0.375,
     "cloud_key_leak": 0.222
    },
-   "max_jaccard_vs_existing": 0.375
+   "max_jaccard_vs_existing": 0.375,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0011",
-   "status": "draft",
+   "status": "accepted",
    "origin": "orx-mobile",
    "target_tactics": [
     "Command and Control",
@@ -1360,11 +1380,13 @@
     "insider_exfil": 0.286,
     "cloud_key_leak": 0.2
    },
-   "max_jaccard_vs_existing": 0.312
+   "max_jaccard_vs_existing": 0.312,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0012",
-   "status": "draft",
+   "status": "accepted",
    "origin": "orx-mobile",
    "target_tactics": [
     "Collection",
@@ -1472,11 +1494,13 @@
     "insider_exfil": 0.5,
     "cloud_key_leak": 0.5
    },
-   "max_jaccard_vs_existing": 0.625
+   "max_jaccard_vs_existing": 0.625,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0013",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Collection",
@@ -1592,11 +1616,13 @@
     "insider_exfil": 0.125,
     "cloud_key_leak": 0.286
    },
-   "max_jaccard_vs_existing": 0.286
+   "max_jaccard_vs_existing": 0.286,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0014",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Command and Control"
@@ -1691,11 +1717,13 @@
     "insider_exfil": 0.0,
     "cloud_key_leak": 0.0
    },
-   "max_jaccard_vs_existing": 0.1
+   "max_jaccard_vs_existing": 0.1,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0015",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Command and Control"
@@ -1819,11 +1847,13 @@
     "insider_exfil": 0.0,
     "cloud_key_leak": 0.0
    },
-   "max_jaccard_vs_existing": 0.1
+   "max_jaccard_vs_existing": 0.1,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0016",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Collection",
@@ -1933,11 +1963,13 @@
     "insider_exfil": 0.125,
     "cloud_key_leak": 0.286
    },
-   "max_jaccard_vs_existing": 0.286
+   "max_jaccard_vs_existing": 0.286,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0017",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Credential Access",
@@ -2052,11 +2084,13 @@
     "insider_exfil": 0.0,
     "cloud_key_leak": 0.125
    },
-   "max_jaccard_vs_existing": 0.125
+   "max_jaccard_vs_existing": 0.125,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0018",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Defense Impairment"
@@ -2208,11 +2242,13 @@
     "insider_exfil": 0.0,
     "cloud_key_leak": 0.0
    },
-   "max_jaccard_vs_existing": 0.1
+   "max_jaccard_vs_existing": 0.1,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0019",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Discovery"
@@ -2332,11 +2368,13 @@
     "insider_exfil": 0.0,
     "cloud_key_leak": 0.0
    },
-   "max_jaccard_vs_existing": 0.0
+   "max_jaccard_vs_existing": 0.0,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0020",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Discovery"
@@ -2469,11 +2507,13 @@
     "insider_exfil": 0.0,
     "cloud_key_leak": 0.0
    },
-   "max_jaccard_vs_existing": 0.0
+   "max_jaccard_vs_existing": 0.0,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0021",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Execution"
@@ -2579,11 +2619,13 @@
     "insider_exfil": 0.143,
     "cloud_key_leak": 0.0
    },
-   "max_jaccard_vs_existing": 0.143
+   "max_jaccard_vs_existing": 0.143,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0022",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Execution",
@@ -2728,11 +2770,13 @@
     "insider_exfil": 0.429,
     "cloud_key_leak": 0.25
    },
-   "max_jaccard_vs_existing": 0.429
+   "max_jaccard_vs_existing": 0.429,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0023",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Execution",
@@ -2845,11 +2889,13 @@
     "insider_exfil": 0.333,
     "cloud_key_leak": 0.091
    },
-   "max_jaccard_vs_existing": 0.333
+   "max_jaccard_vs_existing": 0.333,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0024",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Exfiltration"
@@ -2943,11 +2989,13 @@
     "insider_exfil": 0.143,
     "cloud_key_leak": 0.0
    },
-   "max_jaccard_vs_existing": 0.143
+   "max_jaccard_vs_existing": 0.143,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0025",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Impact"
@@ -3052,11 +3100,13 @@
     "insider_exfil": 0.0,
     "cloud_key_leak": 0.143
    },
-   "max_jaccard_vs_existing": 0.143
+   "max_jaccard_vs_existing": 0.143,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0026",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Command and Control",
@@ -3152,11 +3202,13 @@
     "insider_exfil": 0.125,
     "cloud_key_leak": 0.125
    },
-   "max_jaccard_vs_existing": 0.2
+   "max_jaccard_vs_existing": 0.2,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0027",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Execution",
@@ -3290,11 +3342,13 @@
     "insider_exfil": 0.25,
     "cloud_key_leak": 0.111
    },
-   "max_jaccard_vs_existing": 0.25
+   "max_jaccard_vs_existing": 0.25,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0028",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Persistence",
@@ -3410,11 +3464,13 @@
     "insider_exfil": 0.286,
     "cloud_key_leak": 0.286
    },
-   "max_jaccard_vs_existing": 0.286
+   "max_jaccard_vs_existing": 0.286,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0029",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Persistence",
@@ -3523,11 +3579,13 @@
     "insider_exfil": 0.286,
     "cloud_key_leak": 0.286
    },
-   "max_jaccard_vs_existing": 0.286
+   "max_jaccard_vs_existing": 0.286,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0030",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Persistence",
@@ -3619,11 +3677,13 @@
     "insider_exfil": 0.286,
     "cloud_key_leak": 0.286
    },
-   "max_jaccard_vs_existing": 0.286
+   "max_jaccard_vs_existing": 0.286,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0031",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Reconnaissance"
@@ -3739,11 +3799,13 @@
     "insider_exfil": 0.0,
     "cloud_key_leak": 0.0
    },
-   "max_jaccard_vs_existing": 0.0
+   "max_jaccard_vs_existing": 0.0,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0032",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Resource Development"
@@ -3863,11 +3925,13 @@
     "insider_exfil": 0.0,
     "cloud_key_leak": 0.0
    },
-   "max_jaccard_vs_existing": 0.125
+   "max_jaccard_vs_existing": 0.125,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0033",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Execution",
@@ -3990,11 +4054,13 @@
     "insider_exfil": 0.429,
     "cloud_key_leak": 0.25
    },
-   "max_jaccard_vs_existing": 0.429
+   "max_jaccard_vs_existing": 0.429,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0034",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Command and Control",
@@ -4160,11 +4226,13 @@
     "insider_exfil": 0.222,
     "cloud_key_leak": 0.222
    },
-   "max_jaccard_vs_existing": 0.273
+   "max_jaccard_vs_existing": 0.273,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   },
   {
    "proposal_id": "PROP-0035",
-   "status": "draft",
+   "status": "accepted",
    "origin": "internal",
    "target_tactics": [
     "Execution",
@@ -4249,7 +4317,9 @@
     "insider_exfil": 0.571,
     "cloud_key_leak": 0.375
    },
-   "max_jaccard_vs_existing": 0.571
+   "max_jaccard_vs_existing": 0.571,
+   "accepted_at": "2026-12-20",
+   "accepted_by": "user (unattended approval)"
   }
  ]
 }

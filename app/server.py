@@ -12,6 +12,7 @@ from .core.engine import BASE_URL, Engine, MODEL
 from .knowledge import kb
 from .scenarios import SCENARIOS
 from .core.schemas import ApprovalRequest, KBStatusRequest, ResetRequest, RunRequest
+from . import graph as coverage_graph
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(HERE, "static")
@@ -141,3 +142,42 @@ async def kb_set_status(entry_id: str, req: KBStatusRequest):
     if not ok:
         raise HTTPException(status_code=404, detail=msg)
     return {"ok": True, "message": msg, "entry": kb.get_entry(entry_id), "stats": kb.stats()}
+
+
+# ------------------------------------------------------------------ coverage graph (ADR-0009)
+@app.get("/api/graph/status")
+async def graph_status():
+    return coverage_graph.status()
+
+
+@app.post("/api/graph/rebuild")
+async def graph_rebuild():
+    try:
+        return coverage_graph.rebuild()
+    except RuntimeError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+
+
+@app.get("/api/graph/hotspots")
+async def graph_hotspots(limit: int = Query(default=10, ge=1, le=50)):
+    return coverage_graph.hotspots(limit=limit)
+
+
+@app.get("/api/graph/blindspots")
+async def graph_blindspots(scope: str = "all"):
+    if scope not in ("all", "enterprise", "mobile"):
+        raise HTTPException(status_code=422, detail="scope must be all|enterprise|mobile")
+    return coverage_graph.blindspots(scope=scope)
+
+
+@app.get("/api/graph/coverage")
+async def graph_coverage(scenario_id: str):
+    out = coverage_graph.coverage(scenario_id)
+    if "error" in out:
+        raise HTTPException(status_code=404, detail=out["error"])
+    return out
+
+
+@app.get("/api/graph/proposals")
+async def graph_proposals():
+    return {"proposals": coverage_graph.proposals()}

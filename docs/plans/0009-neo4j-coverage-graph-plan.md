@@ -1,6 +1,7 @@
 # Ultra Plan — Neo4j Scenario Coverage Graph (ADR-0009)
 
-- **Status:** Plan, ready to execute · Rev 2 — reviewed against initial commit `594e3a6` (cancel-persist fix, `CasePublic.requested_action/target`, live DB now holds 38 draft KB entries); all analytics baselines re-verified unchanged
+- **Status:** SHIPPED — P0–P6 complete 2026-12-20 · Rev 3
+- **Shipped notes:** Neo4j Community provisioned via brew (bolt :7687); `app/graph` projection + analytics + fallback, `/api/graph/*`, `scripts/graph.py`, COVERAGE UI panel live; 35 proposals approved and materialized (39 scenarios / 244 alerts); 42 tests green; community-edition `uid` constraints replace NODE KEY and outcomes are case-level `RESOLVED_AS` (see ADR-0009 Implementation section).
 - **Analysis run (2026-12-20, Hermes unattended):** [0009-coverage-analysis-v1.md](0009-coverage-analysis-v1.md) — 100% coverage achieved (855/855 techniques, 18/18 tactics, 238/238 + 90/90 top-level); **35 draft proposals** in `data/graph_proposals.json` (PROP-0001…0035), ORX-grounded (orx.org taxonomy + verified 2025–2026 loss events) + internal archetypes; 0 residual
 - **Date:** 2026-12-20
 - **Roadmap:** Next — v2.2 · [ROADMAP.md](../ROADMAP.md) · [ADR-0009](../adr/0009-neo4j-scenario-coverage-graph.md)

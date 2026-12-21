@@ -31,6 +31,12 @@ Decisions behind shipped items are recorded in [`docs/adr/`](adr/README.md).
 - [x] Tests: 27 unit tests (KB contract, FTS search, ingest, status, approval history, mis-triage exclusion, engine integration).
 - [x] ADR register started (`docs/adr/0000`–`0007`) and this roadmap.
 
+### Coverage graph & scenario slate (v2.2, ADR-0009)
+- [x] Neo4j coverage graph: `app/graph` pure idempotent projection (batch-stamped, DETACH cleanup), Cypher analytics (hot spots, blind spots with enterprise/mobile scope split, coverage vectors, Jaccard clusters), SQLite fallback with identical JSON shapes, `/api/graph/*` API, `scripts/graph.py` CLI (rebuild/status/hotspots/blindspots/coverage/propose/export), COVERAGE UI panel.
+- [x] Coverage analysis v1 (Hermes unattended run): 100% coverage — 855/855 techniques, 18/18 tactics, 238/238 + 90/90 top-level; 35 ORX-grounded + internal proposals (`data/graph_proposals.json`).
+- [x] Proposals approved and materialized into `scenarios.yaml`: 39 scenarios / 244 alerts, all Pydantic-validated; graph projected live (Neo4j Community, uid constraints instead of NODE KEY).
+- [x] Tests: 42 unit tests incl. pure projection, fallback analytics and API shapes; live-Neo4j integration opt-in via `BLUESHIFT_GRAPH_TEST=1`.
+
 ## Now — v2.1 finish (knowledge base Phase 2)
 
 - [ ] **Candidate lessons from after-action review**: extract proposed `lessons` / `do_not_do` from each run report as `draft` notes, linked to the run; never auto-verify.
@@ -56,7 +62,7 @@ Decisions behind shipped items are recorded in [`docs/adr/`](adr/README.md).
 ## Next — v2.2 (process quality and usability)
 
 - [ ] **Brute-force dual-model mode**: run the same scenario/alert through two independent models behind OpenAI-compatible endpoints (`BLUESHIFT_LLM_URL` and `BLUESHIFT_LLM_B_URL`) — and add a **judge model** (configurable; can be either contestant or a third endpoint) that scores triage, containment, approval advice and runbook adherence, flags disagreements, and produces a consensus verdict plus side-by-side metrics. Persist as `kind="bruteforce"`; see ADR-0008 (Proposed).
-- [ ] **Neo4j scenario coverage graph**: project scenarios, alerts, ATT&CK techniques/tactics, playbooks, outcomes and FIELD NOTES cases into Neo4j; compute **hot spots** (over-represented scenario clusters) and **blind spots** (techniques, tactics or playbooks with zero/weak coverage) via Cypher; propose new scenarios to fill gaps; see ADR-0009 (Proposed) · [ultra plan](plans/0009-neo4j-coverage-graph-plan.md) (schema, Cypher, milestones P0–P6, expected outputs) · [coverage analysis v1](plans/0009-coverage-analysis-v1.md) (100% coverage run: 35 draft proposals, ORX-grounded).
+- [x] **Neo4j scenario coverage graph**: project scenarios, alerts, ATT&CK techniques/tactics, playbooks, outcomes and FIELD NOTES cases into Neo4j; compute **hot spots** (over-represented scenario clusters) and **blind spots** (techniques, tactics or playbooks with zero/weak coverage) via Cypher; propose new scenarios to fill gaps; shipped 2026-12-20 (scope refinements: community-edition uid constraints; case-level `RESOLVED_AS`; 35 proposals materialized into `scenarios.yaml`); see ADR-0009 (Accepted) · [ultra plan](plans/0009-neo4j-coverage-graph-plan.md) · [coverage analysis v1](plans/0009-coverage-analysis-v1.md).
 - [ ] **Hybrid retrieval**: optional embeddings via the configured LLM endpoints as a rerank boost on top of FTS + filters; keep FTS as the offline fallback.
 - [ ] **Playbook tuning loop**: aggregate deviations and denied approvals per playbook; propose a `runbook.yaml` diff for human review (never auto-apply).
 - [ ] **KB analytics**: most common deviations, anti-patterns, SLA misses, and playbook coverage gaps; surface in FIELD NOTES or a small report.
