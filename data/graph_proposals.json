@@ -1,0 +1,4255 @@
+{
+ "version": 1,
+ "generated_at": "2026-12-20T21:44:42-0500",
+ "proposals": [
+  {
+   "proposal_id": "PROP-0001",
+   "status": "draft",
+   "origin": "orx",
+   "target_tactics": [
+    "Collection",
+    "Credential Access",
+    "Exfiltration",
+    "Initial Access",
+    "Lateral Movement",
+    "Persistence"
+   ],
+   "seed_techniques": [
+    "T1133",
+    "T1199",
+    "T1213",
+    "T1528",
+    "T1537",
+    "T1539",
+    "T1550",
+    "T1606"
+   ],
+   "seed_technique_count": 8,
+   "suggested_scenario": {
+    "id": "third_party_vendor_breach",
+    "name": "Vendor portal breach via trusted relationship",
+    "company": "Lakeside Mutual",
+    "profile": "900 staff \u00b7 mutual insurer \u00b7 M365, Okta, HR outsourcer",
+    "threat_level": "HIGH",
+    "alerts": [
+     {
+      "title": "Vendor HR portal session token replayed from unknown ASN",
+      "source": "IdP \u00b7 Okta",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Token theft via trusted relationship",
+      "techniques": [
+       "T1528",
+       "T1539",
+       "T1078"
+      ],
+      "recommended_action": "reset_credentials"
+     },
+     {
+      "title": "Vendor support account authenticates from supplier IP range",
+      "source": "IdP \u00b7 Okta",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Trusted relationship abuse",
+      "techniques": [
+       "T1199",
+       "T1133"
+      ],
+      "recommended_action": "disable_user"
+     },
+     {
+      "title": "Bulk export from HR document repository to supplier bucket",
+      "source": "DLP \u00b7 Netskope",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Data staged at vendor",
+      "techniques": [
+       "T1213",
+       "T1537"
+      ],
+      "recommended_action": "block_ip"
+     },
+     {
+      "title": "Suspicious OAuth app consent granted on tenant",
+      "source": "Workspace Audit",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Consent phishing",
+      "techniques": [
+       "T1606",
+       "T1550"
+      ],
+      "recommended_action": "reset_credentials"
+     },
+     {
+      "title": "Vendor MFA push fatigue on service desk account",
+      "source": "IdP \u00b7 Okta",
+      "severity": "medium",
+      "ground_truth": "false_positive",
+      "attack_type": "MFA fatigue, approved by habit",
+      "techniques": [
+       "T1621"
+      ],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Third Party",
+    "l2": "Vendor / outsourcer failure \u2014 cyber breach at supplier",
+    "themes": [
+     "third party"
+    ],
+    "cause": "External (supplier compromise)",
+    "impact": [
+     "Operational",
+     "Reputational"
+    ],
+    "basis": "ORX News Q2 2025 spotlight: UBS 130k employee records leaked via third-party provider Chain IQ cyberattack; ORX 2026 guidance third-party theme flag."
+   },
+   "rationale": "ORX News Q2 2025 spotlight: UBS 130k employee records leaked via third-party provider Chain IQ cyberattack; ORX 2026 guidance third-party theme flag.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.333,
+    "bec_monday": 0.4,
+    "insider_exfil": 0.444,
+    "cloud_key_leak": 0.444
+   },
+   "max_jaccard_vs_existing": 0.444
+  },
+  {
+   "proposal_id": "PROP-0002",
+   "status": "draft",
+   "origin": "orx",
+   "target_tactics": [
+    "Command and Control",
+    "Impact"
+   ],
+   "seed_techniques": [
+    "T1219",
+    "T1489",
+    "T1490",
+    "T1529"
+   ],
+   "seed_technique_count": 4,
+   "suggested_scenario": {
+    "id": "ransomware_ot_pipeline",
+    "name": "Ransomware staging on the OT network",
+    "company": "Heartland Pipelines",
+    "profile": "1,400 staff \u00b7 fuel pipelines \u00b7 OT historians, Windows OT segment, M365 corp",
+    "threat_level": "ELEVATED",
+    "alerts": [
+     {
+      "title": "Historian workstation beacon to staged C2",
+      "source": "NetFlow",
+      "severity": "critical",
+      "ground_truth": "true_positive",
+      "attack_type": "Ransomware staging via OT remote access",
+      "techniques": [
+       "T1219",
+       "T1071"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "OT segment VPN account impossible travel",
+      "source": "IdP \u00b7 Okta",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Vendor VPN credential theft",
+      "techniques": [
+       "T1078",
+       "T1133"
+      ],
+      "recommended_action": "disable_user"
+     },
+     {
+      "title": "Backup jobs inhibited on OT file server",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Recovery inhibition before encryption",
+      "techniques": [
+       "T1490",
+       "T1486"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "SCADA HMI service stopped by unknown principal",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Service stop on OT segment",
+      "techniques": [
+       "T1489",
+       "T1529"
+      ],
+      "recommended_action": "restore_service"
+     },
+     {
+      "title": "Dispatch reverts to phone tree \u2014 planned drill",
+      "source": "Ops call",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Scheduled continuity drill",
+      "techniques": [],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Business Disruption & System Failures",
+    "l2": "System failure \u2014 ransomware on operational network",
+    "themes": [
+     "resilience"
+    ],
+    "cause": "External (ransomware group)",
+    "impact": [
+     "Operational",
+     "Financial"
+    ],
+    "basis": "ORX News deep dive: Colonial Pipeline paid USD 4.4M DarkSide ransom (May 2021), 6-day shutdown; ORX Cyber ransomware insights."
+   },
+   "rationale": "ORX News deep dive: Colonial Pipeline paid USD 4.4M DarkSide ransom (May 2021), 6-day shutdown; ORX Cyber ransomware insights.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.2,
+    "bec_monday": 0.0,
+    "insider_exfil": 0.0,
+    "cloud_key_leak": 0.125
+   },
+   "max_jaccard_vs_existing": 0.2
+  },
+  {
+   "proposal_id": "PROP-0003",
+   "status": "draft",
+   "origin": "orx",
+   "target_tactics": [
+    "Impact",
+    "Reconnaissance"
+   ],
+   "seed_techniques": [
+    "T1498",
+    "T1499",
+    "T1595",
+    "T1667"
+   ],
+   "seed_technique_count": 4,
+   "suggested_scenario": {
+    "id": "ddos_blackfriday",
+    "name": "Black Friday DDoS and checkout outage",
+    "company": "Volare Bank",
+    "profile": "4,000 staff \u00b7 retail bank \u00b7 edge CDN, payment API, M365",
+    "threat_level": "HIGH",
+    "alerts": [
+     {
+      "title": "Volumetric UDP flood saturating edge link",
+      "source": "NetFlow",
+      "severity": "critical",
+      "ground_truth": "true_positive",
+      "attack_type": "Network denial of service",
+      "techniques": [
+       "T1498"
+      ],
+      "recommended_action": "block_ip"
+     },
+     {
+      "title": "HTTPS worker pool exhausted \u2014 5xx storm at checkout",
+      "source": "APM",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Endpoint denial of service",
+      "techniques": [
+       "T1499"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Checkout confirmation emails bombing customers",
+      "source": "Email Gateway",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Email bombing during outage",
+      "techniques": [
+       "T1667"
+      ],
+      "recommended_action": "quarantine_email"
+     },
+     {
+      "title": "Attacker AS probes payment API before flood",
+      "source": "WAF",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Active scanning before flood",
+      "techniques": [
+       "T1595"
+      ],
+      "recommended_action": "block_ip"
+     },
+     {
+      "title": "CDN failover region not warmed",
+      "source": "CloudTrail",
+      "severity": "medium",
+      "ground_truth": "false_positive",
+      "attack_type": "Config drift, no attack",
+      "techniques": [],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Business Disruption & System Failures",
+    "l2": "System failure \u2014 denial of service / common-cause industry event",
+    "themes": [
+     "resilience",
+     "third party"
+    ],
+    "cause": "External (attack volume + CDN dependency)",
+    "impact": [
+     "Operational",
+     "Customer"
+    ],
+    "basis": "ORX Industry Loss Event Categories (Jun 2023): common-cause events experienced by many firms; ORX News retail-bank outage losses."
+   },
+   "rationale": "ORX Industry Loss Event Categories (Jun 2023): common-cause events experienced by many firms; ORX News retail-bank outage losses.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.091,
+    "bec_monday": 0.0,
+    "insider_exfil": 0.0,
+    "cloud_key_leak": 0.125
+   },
+   "max_jaccard_vs_existing": 0.125
+  },
+  {
+   "proposal_id": "PROP-0004",
+   "status": "draft",
+   "origin": "orx",
+   "target_tactics": [
+    "Defense Impairment",
+    "Discovery",
+    "Impact",
+    "Persistence",
+    "Privilege Escalation"
+   ],
+   "seed_techniques": [
+    "T1112",
+    "T1201",
+    "T1484",
+    "T1531",
+    "T1615",
+    "T1685"
+   ],
+   "seed_technique_count": 6,
+   "suggested_scenario": {
+    "id": "regulatory_enforcement_drift",
+    "name": "Control drift before the regulator arrives",
+    "company": "Trustpoint Securities",
+    "profile": "1,200 staff \u00b7 broker-dealer \u00b7 trading fleet, Okta, SCCM, GPO",
+    "threat_level": "GUARDED",
+    "alerts": [
+     {
+      "title": "Leaver accounts still active 90+ days",
+      "source": "IdP \u00b7 Okta audit",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Access drift \u2014 account access removal missed",
+      "techniques": [
+       "T1531"
+      ],
+      "recommended_action": "disable_user"
+     },
+     {
+      "title": "EDR agent uninstalled on trading fleet",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Defense tool disabled",
+      "techniques": [
+       "T1685"
+      ],
+      "recommended_action": "verify_health"
+     },
+     {
+      "title": "GPO baseline drift \u2014 42 objects changed",
+      "source": "SCCM",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Domain policy modification + discovery",
+      "techniques": [
+       "T1484",
+       "T1615"
+      ],
+      "recommended_action": "restore_service"
+     },
+     {
+      "title": "Password policy weakened after last incident",
+      "source": "IdP \u00b7 Okta audit",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Documented change ticket",
+      "techniques": [
+       "T1201"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Registry run keys modified on 3 workstations",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Registry persistence drift",
+      "techniques": [
+       "T1112"
+      ],
+      "recommended_action": "isolate_host"
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber event with regulatory enforcement \u2014 control drift, audit findings",
+    "themes": [
+     "resilience"
+    ],
+    "cause": "Process (drift, no enforcement)",
+    "impact": [
+     "Regulatory",
+     "Financial"
+    ],
+    "basis": "ORX News Q4 2025: information security losses decreased but more resulting from regulatory enforcement; Oct 2026 top-5: Binance and Bank of America fines."
+   },
+   "rationale": "ORX News Q4 2025: information security losses decreased but more resulting from regulatory enforcement; Oct 2026 top-5: Binance and Bank of America fines.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.364,
+    "bec_monday": 0.182,
+    "insider_exfil": 0.2,
+    "cloud_key_leak": 0.333
+   },
+   "max_jaccard_vs_existing": 0.364
+  },
+  {
+   "proposal_id": "PROP-0005",
+   "status": "draft",
+   "origin": "orx",
+   "target_tactics": [
+    "Collection",
+    "Stealth"
+   ],
+   "seed_techniques": [
+    "T1070",
+    "T1113",
+    "T1115",
+    "T1185",
+    "T1564"
+   ],
+   "seed_technique_count": 5,
+   "suggested_scenario": {
+    "id": "conduct_offchannel_comms",
+    "name": "Off-channel communications on the trading floor",
+    "company": "Harbor & Keen Asset Management",
+    "profile": "1,800 staff \u00b7 asset manager \u00b7 surveillance, DLP, M365",
+    "threat_level": "GUARDED",
+    "alerts": [
+     {
+      "title": "Trader using unapproved chat app on monitored host",
+      "source": "DLP \u00b7 Netskope",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Off-channel communications \u2014 hidden artifacts",
+      "techniques": [
+       "T1564",
+       "T1070"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Screenshots of deal book captured",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Screen capture of deal flow",
+      "techniques": [
+       "T1113"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Clipboard scraping by unknown process",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Accessibility tool",
+      "techniques": [
+       "T1115"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Webmail session hijacked from public terminal",
+      "source": "CASB",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Browser session hijacking",
+      "techniques": [
+       "T1185"
+      ],
+      "recommended_action": "reset_credentials"
+     },
+     {
+      "title": "Surveillance gap: 14 unrecorded calls",
+      "source": "Surveillance report",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Conduct \u2014 unrecorded comms",
+      "techniques": [
+       "T1564"
+      ],
+      "recommended_action": "isolate_host"
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Conduct",
+    "l2": "Conduct \u2014 unrecorded communications / collusion indicators",
+    "themes": [
+     "third party"
+    ],
+    "cause": "People (traders, culture)",
+    "impact": [
+     "Regulatory",
+     "Reputational"
+    ],
+    "basis": "ORX News Q2 2025: Conduct = highest frequency AND severity risk type; Nov 2026 top-5: KB/NH/Mirae/Shinhan Securities fined ~USD 700M combined over treasury-bond bid-rigging collusion."
+   },
+   "rationale": "ORX News Q2 2025: Conduct = highest frequency AND severity risk type; Nov 2026 top-5: KB/NH/Mirae/Shinhan Securities fined ~USD 700M combined over treasury-bond bid-rigging collusion.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.2,
+    "bec_monday": 0.25,
+    "insider_exfil": 0.286,
+    "cloud_key_leak": 0.286
+   },
+   "max_jaccard_vs_existing": 0.286
+  },
+  {
+   "proposal_id": "PROP-0006",
+   "status": "draft",
+   "origin": "orx",
+   "target_tactics": [
+    "Exfiltration"
+   ],
+   "seed_techniques": [
+    "T1048"
+   ],
+   "seed_technique_count": 1,
+   "suggested_scenario": {
+    "id": "data_breach_privacy",
+    "name": "Customer PII exposure and the notification clock",
+    "company": "Marketrow Grocers",
+    "profile": "25,000 staff \u00b7 grocery retail \u00b7 loyalty platform, M365, e-commerce",
+    "threat_level": "ELEVATED",
+    "alerts": [
+     {
+      "title": "Customer PII exported to unknown S3 bucket",
+      "source": "CloudTrail",
+      "severity": "critical",
+      "ground_truth": "true_positive",
+      "attack_type": "Cloud storage exposure",
+      "techniques": [
+       "T1530"
+      ],
+      "recommended_action": "block_ip"
+     },
+     {
+      "title": "Loyalty DB queried via web service by unknown client",
+      "source": "API Gateway",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Exfiltration over web service",
+      "techniques": [
+       "T1567"
+      ],
+      "recommended_action": "block_ip"
+     },
+     {
+      "title": "Alternative-protocol channel to personal cloud",
+      "source": "NetFlow",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Exfiltration over alternative protocol",
+      "techniques": [
+       "T1048"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "DSAR spike \u2014 400 requests in 24h",
+      "source": "Service desk",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Not an attack; notification effect",
+      "techniques": [],
+      "recommended_action": null
+     },
+     {
+      "title": "Backup snapshot restored to public subnet",
+      "source": "CloudTrail",
+      "severity": "medium",
+      "ground_truth": "false_positive",
+      "attack_type": "DR drill, documented",
+      "techniques": [],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Clients, Products & Business Practice",
+    "l2": "Cyber data breach \u2014 customer PII exposure, notification obligations",
+    "themes": [
+     "third party"
+    ],
+    "cause": "External (attack) + Process (retention)",
+    "impact": [
+     "Customer",
+     "Reputational"
+    ],
+    "basis": "ORX News Q2 2025 spotlight: M&S customer data stolen in ransomware attack disrupting contactless payments and ordering."
+   },
+   "rationale": "ORX News Q2 2025 spotlight: M&S customer data stolen in ransomware attack disrupting contactless payments and ordering.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.0,
+    "bec_monday": 0.0,
+    "insider_exfil": 0.143,
+    "cloud_key_leak": 0.0
+   },
+   "max_jaccard_vs_existing": 0.143
+  },
+  {
+   "proposal_id": "PROP-0007",
+   "status": "draft",
+   "origin": "orx",
+   "target_tactics": [
+    "Execution",
+    "Initial Access",
+    "Lateral Movement",
+    "Persistence",
+    "Stealth"
+   ],
+   "seed_techniques": [
+    "T1072",
+    "T1195",
+    "T1554",
+    "T1612",
+    "T1677"
+   ],
+   "seed_technique_count": 5,
+   "suggested_scenario": {
+    "id": "supply_chain_build_pipeline",
+    "name": "Poisoned build pipeline and vendor artifacts",
+    "company": "Ferrostat Payments",
+    "profile": "300 staff \u00b7 fintech \u00b7 GitHub Actions, k8s, 60-host fleet",
+    "threat_level": "HIGH",
+    "alerts": [
+     {
+      "title": "CI pipeline step poisoned \u2014 upstream action updated",
+      "source": "GitHub Actions",
+      "severity": "critical",
+      "ground_truth": "true_positive",
+      "attack_type": "Poisoned pipeline execution",
+      "techniques": [
+       "T1677"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Build artifact signed by unknown cert",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Compromised host software binary",
+      "techniques": [
+       "T1554"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Deployment tool pushes to 60 hosts",
+      "source": "SCCM",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Software deployment tool abuse",
+      "techniques": [
+       "T1072"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Container image rebuilt on compromised host",
+      "source": "k8s audit",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Build image on host",
+      "techniques": [
+       "T1612"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Supply chain feed introduces vulnerable package",
+      "source": "SAST",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Supply chain compromise",
+      "techniques": [
+       "T1195"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Vendor update manifest fetched from stale CDN",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Allowlisted vendor",
+      "techniques": [],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Third Party",
+    "l2": "Vendor / toolchain failure \u2014 compromised build or dependency",
+    "themes": [
+     "third party",
+     "resilience"
+    ],
+    "cause": "External (toolchain / vendor)",
+    "impact": [
+     "Operational",
+     "Reputational"
+    ],
+    "basis": "ORX Third Party level-1 risk; internal SolarWinds/log4j-class archetype; catalog T1677 Poisoned Pipeline Execution."
+   },
+   "rationale": "ORX Third Party level-1 risk; internal SolarWinds/log4j-class archetype; catalog T1677 Poisoned Pipeline Execution.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.364,
+    "bec_monday": 0.444,
+    "insider_exfil": 0.5,
+    "cloud_key_leak": 0.333
+   },
+   "max_jaccard_vs_existing": 0.5
+  },
+  {
+   "proposal_id": "PROP-0008",
+   "status": "draft",
+   "origin": "orx",
+   "target_tactics": [
+    "Impact",
+    "Persistence"
+   ],
+   "seed_techniques": [
+    "T1136",
+    "T1565",
+    "T1657"
+   ],
+   "seed_technique_count": 3,
+   "suggested_scenario": {
+    "id": "wires_fraud_payment_run",
+    "name": "Payment run tampering \u2014 wires fraud",
+    "company": "Atlas Federal Savings",
+    "profile": "600 staff \u00b7 federal savings \u00b7 core banking, SWIFT wires, M365",
+    "threat_level": "ELEVATED",
+    "alerts": [
+     {
+      "title": "Payment run: beneficiary account created out of cycle",
+      "source": "Banking app audit",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Account manipulation for fraud",
+      "techniques": [
+       "T1136"
+      ],
+      "recommended_action": "disable_user"
+     },
+     {
+      "title": "Ledger totals mismatch \u2014 silent adjustment",
+      "source": "Reconciliation",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Data manipulation",
+      "techniques": [
+       "T1565"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Wire released despite dual-control flag",
+      "source": "Banking app",
+      "severity": "critical",
+      "ground_truth": "true_positive",
+      "attack_type": "Financial theft",
+      "techniques": [
+       "T1657"
+      ],
+      "recommended_action": "disable_user"
+     },
+     {
+      "title": "Dormant account reactivated before payment",
+      "source": "IdP \u00b7 Okta",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Valid account abuse",
+      "techniques": [
+       "T1078"
+      ],
+      "recommended_action": "reset_credentials"
+     },
+     {
+      "title": "Same-day ACH reversal pattern",
+      "source": "Banking app",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Customer convenience",
+      "techniques": [],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "External Fraud",
+    "l2": "Funds transfer fraud \u2014 wire manipulation / beneficiary fraud",
+    "themes": [],
+    "cause": "External (fraudster) + Process (dual-control gap)",
+    "impact": [
+     "Financial",
+     "Reputational"
+    ],
+    "basis": "ORX External Fraud level-1 risk; ORX News wire-fraud loss events; catalog T1657 Financial Theft, T1565 Data Manipulation."
+   },
+   "rationale": "ORX External Fraud level-1 risk; ORX News wire-fraud loss events; catalog T1657 Financial Theft, T1565 Data Manipulation.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.2,
+    "bec_monday": 0.111,
+    "insider_exfil": 0.125,
+    "cloud_key_leak": 0.286
+   },
+   "max_jaccard_vs_existing": 0.286
+  },
+  {
+   "proposal_id": "PROP-0009",
+   "status": "draft",
+   "origin": "orx-mobile",
+   "target_tactics": [
+    "Collection",
+    "Command and Control",
+    "Credential Access",
+    "Defense Evasion",
+    "Discovery",
+    "Impact",
+    "Initial Access",
+    "Privilege Escalation",
+    "Remote Service Effects"
+   ],
+   "seed_techniques": [
+    "T1405",
+    "T1409",
+    "T1413",
+    "T1414",
+    "T1417",
+    "T1430",
+    "T1444",
+    "T1451",
+    "T1453",
+    "T1456",
+    "T1469",
+    "T1475"
+   ],
+   "seed_technique_count": 18,
+   "suggested_scenario": {
+    "id": "mobile_byod_app_fleet",
+    "name": "BYOD app fleet \u2014 side-load and store compromise",
+    "company": "Cinder Labs",
+    "profile": "60 staff \u00b7 B2B SaaS \u00b7 BYOD iOS/Android, MDM, Okta",
+    "threat_level": "ELEVATED",
+    "alerts": [
+     {
+      "title": "Lookalike banking app installed via side-load",
+      "source": "MDM",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Masquerade as legitimate application",
+      "techniques": [
+       "T1444",
+       "T1476"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "App store update delivers new payload",
+      "source": "MDM",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Malicious app via authorized store",
+      "techniques": [
+       "T1475",
+       "T1661"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "SMS link opens malicious configuration profile",
+      "source": "MDM",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Drive-by / SIM vector",
+      "techniques": [
+       "T1456",
+       "T1451"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Photo library + location harvested by unknown app",
+      "source": "MDM",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Collection: photo/video/screen",
+      "techniques": [
+       "T1430",
+       "T1512",
+       "T1513"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Clipboard + input captured by accessibility abuse",
+      "source": "MDM",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Accessibility features abuse",
+      "techniques": [
+       "T1453",
+       "T1414",
+       "T1417"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Keychain token + password store accessed",
+      "source": "MDM",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Credential access mobile",
+      "techniques": [
+       "T1634",
+       "T1635",
+       "T1405"
+      ],
+      "recommended_action": "reset_credentials"
+     },
+     {
+      "title": "App data + device logs accessed, call control abused",
+      "source": "MDM",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Collection: app data/logs/calls",
+      "techniques": [
+       "T1409",
+       "T1413",
+       "T1616"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "MDM wipe authorized from lost device",
+      "source": "MDM",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "User-initiated wipe",
+      "techniques": [
+       "T1469"
+      ],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 mobile app and device compromise",
+    "themes": [
+     "third party"
+    ],
+    "cause": "External (apps) + People (BYOD habits)",
+    "impact": [
+     "Operational",
+     "Customer"
+    ],
+    "basis": "Internal BYOD archetype + ORX Cyber mobile/device trends; catalog mobile Collection/IA/CredAccess."
+   },
+   "rationale": "Internal BYOD archetype + ORX Cyber mobile/device trends; catalog mobile Collection/IA/CredAccess.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.462,
+    "bec_monday": 0.308,
+    "insider_exfil": 0.231,
+    "cloud_key_leak": 0.455
+   },
+   "max_jaccard_vs_existing": 0.462
+  },
+  {
+   "proposal_id": "PROP-0010",
+   "status": "draft",
+   "origin": "orx-mobile",
+   "target_tactics": [
+    "Execution",
+    "Initial Access",
+    "Lateral Movement",
+    "Persistence"
+   ],
+   "seed_techniques": [
+    "T1398",
+    "T1403",
+    "T1427",
+    "T1458",
+    "T1474",
+    "T1477",
+    "T1577",
+    "T1624",
+    "T1625",
+    "T1645",
+    "T1658",
+    "T1664"
+   ],
+   "seed_technique_count": 12,
+   "suggested_scenario": {
+    "id": "mobile_field_android",
+    "name": "Field Android fleet \u2014 USB, supply chain and persistence",
+    "company": "Meridian Health",
+    "profile": "2,300 staff \u00b7 clinic network \u00b7 field nurses Android, Epic, MDM",
+    "threat_level": "GUARDED",
+    "alerts": [
+     {
+      "title": "Replication via USB from infected laptop",
+      "source": "MDM",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Replication through removable media",
+      "techniques": [
+       "T1458",
+       "T1427"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Supply chain: repackaged EHR mobile app",
+      "source": "MDM",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Supply chain compromise mobile",
+      "techniques": [
+       "T1474"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Radio interface exploit via Bluetooth",
+      "source": "MDM",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Exploit via radio interfaces",
+      "techniques": [
+       "T1477"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Client execution exploit in WebView",
+      "source": "MDM",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Exploitation for client execution",
+      "techniques": [
+       "T1658",
+       "T1664"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Persistence: cached executable modified",
+      "source": "MDM",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Cached executable persistence",
+      "techniques": [
+       "T1403",
+       "T1577",
+       "T1645"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Event-triggered execution + boot/init scripts",
+      "source": "MDM",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Boot and event persistence",
+      "techniques": [
+       "T1624",
+       "T1398",
+       "T1625"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "App version pinning bypassed",
+      "source": "MDM",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Version skew documented",
+      "techniques": [
+       "T1661"
+      ],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 mobile persistence and client execution",
+    "themes": [
+     "third party"
+    ],
+    "cause": "External (app supply chain)",
+    "impact": [
+     "Operational",
+     "Customer"
+    ],
+    "basis": "Internal field-ops archetype; catalog mobile Persistence/Execution/Initial Access."
+   },
+   "rationale": "Internal field-ops archetype; catalog mobile Persistence/Execution/Initial Access.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.273,
+    "bec_monday": 0.333,
+    "insider_exfil": 0.375,
+    "cloud_key_leak": 0.222
+   },
+   "max_jaccard_vs_existing": 0.375
+  },
+  {
+   "proposal_id": "PROP-0011",
+   "status": "draft",
+   "origin": "orx-mobile",
+   "target_tactics": [
+    "Command and Control",
+    "Defense Evasion",
+    "Discovery",
+    "Execution",
+    "Exfiltration",
+    "Impact",
+    "Lateral Movement",
+    "Network Effects",
+    "Persistence",
+    "Privilege Escalation",
+    "Remote Service Effects"
+   ],
+   "seed_techniques": [
+    "T1399",
+    "T1404",
+    "T1406",
+    "T1407",
+    "T1418",
+    "T1420",
+    "T1421",
+    "T1422",
+    "T1423",
+    "T1424",
+    "T1426",
+    "T1428"
+   ],
+   "seed_technique_count": 48,
+   "suggested_scenario": {
+    "id": "mobile_field_ops_network",
+    "name": "Field device network effects \u2014 evasion, C2 and SS7",
+    "company": "Volare Bank",
+    "profile": "4,000 staff \u00b7 retail bank \u00b7 field reps Android/iOS, MDM, field sales",
+    "threat_level": "HIGH",
+    "alerts": [
+     {
+      "title": "Hooking + process injection on rooted device",
+      "source": "MDM",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Hooking and injection",
+      "techniques": [
+       "T1617",
+       "T1631"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Foreground persistence + hide artifacts",
+      "source": "MDM",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Foreground persistence",
+      "techniques": [
+       "T1541",
+       "T1628",
+       "T1630"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "TEE modified, proxy through victim device",
+      "source": "MDM",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "TEE modify / victim proxy",
+      "techniques": [
+       "T1399",
+       "T1604",
+       "T1629"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Trust subverted + masquerading + runtime code",
+      "source": "MDM",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Trust subversion and masquerading",
+      "techniques": [
+       "T1632",
+       "T1655",
+       "T1406",
+       "T1407"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Sandbox evasion + guardrails + virtualization",
+      "source": "MDM",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Evasion guardrails",
+      "techniques": [
+       "T1633",
+       "T1627",
+       "T1670",
+       "T1575",
+       "T1516"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Discovery burst: software/files/network/process",
+      "source": "MDM",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Mobile discovery",
+      "techniques": [
+       "T1418",
+       "T1420",
+       "T1421",
+       "T1422",
+       "T1423",
+       "T1424",
+       "T1426"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "C2: common port + web service + encrypted channel",
+      "source": "MDM",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Mobile C2 channels",
+      "techniques": [
+       "T1436",
+       "T1481",
+       "T1521",
+       "T1437",
+       "T1509",
+       "T1544",
+       "T1637",
+       "T1644",
+       "T1663"
+      ],
+      "recommended_action": "block_ip"
+     },
+     {
+      "title": "Exfil over alternative protocol + C2 channel",
+      "source": "MDM",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Mobile exfiltration",
+      "techniques": [
+       "T1639",
+       "T1646"
+      ],
+      "recommended_action": "block_ip"
+     },
+     {
+      "title": "Impact: SMS control, data manipulation, DoS, traffic gen",
+      "source": "MDM",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Mobile impact",
+      "techniques": [
+       "T1582",
+       "T1641",
+       "T1464",
+       "T1642",
+       "T1643",
+       "T1471",
+       "T1662",
+       "T1640"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "SS7 redirect + device cloud backups pulled",
+      "source": "MDM",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Network effects / remote service",
+      "techniques": [
+       "T1449",
+       "T1470"
+      ],
+      "recommended_action": "disable_user"
+     },
+     {
+      "title": "Privesc + remote service exploitation",
+      "source": "MDM",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Mobile privilege escalation",
+      "techniques": [
+       "T1404",
+       "T1626",
+       "T1428"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Carrier backup sync on field device",
+      "source": "MDM",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Documented backup profile",
+      "techniques": [],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 mobile defense evasion, C2 and network effects",
+    "themes": [
+     "resilience"
+    ],
+    "cause": "External (adversary tooling)",
+    "impact": [
+     "Operational",
+     "Financial"
+    ],
+    "basis": "Internal field-ops archetype; catalog mobile Defense Evasion (17 top-level, mobile-only tactic), Network Effects (T1449 SS7) and Remote Service Effects."
+   },
+   "rationale": "Internal field-ops archetype; catalog mobile Defense Evasion (17 top-level, mobile-only tactic), Network Effects (T1449 SS7) and Remote Service Effects.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.312,
+    "bec_monday": 0.188,
+    "insider_exfil": 0.286,
+    "cloud_key_leak": 0.2
+   },
+   "max_jaccard_vs_existing": 0.312
+  },
+  {
+   "proposal_id": "PROP-0012",
+   "status": "draft",
+   "origin": "orx-mobile",
+   "target_tactics": [
+    "Collection",
+    "Credential Access",
+    "Execution",
+    "Initial Access",
+    "Persistence"
+   ],
+   "seed_techniques": [
+    "T1429",
+    "T1461",
+    "T1517",
+    "T1532",
+    "T1533",
+    "T1603",
+    "T1623",
+    "T1636",
+    "T1638",
+    "T1676"
+   ],
+   "seed_technique_count": 10,
+   "suggested_scenario": {
+    "id": "mobile_residual_sweep",
+    "name": "Mobile fleet residual sweep \u2014 notifications, archives, scheduling",
+    "company": "Cinder Labs",
+    "profile": "60 staff \u00b7 B2B SaaS \u00b7 BYOD iOS/Android, MDM",
+    "threat_level": "GUARDED",
+    "alerts": [
+     {
+      "title": "Notifications + stored app data + local system data accessed",
+      "source": "MDM",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Collection: notifications/app data",
+      "techniques": [
+       "T1517",
+       "T1533",
+       "T1636",
+       "T1429"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Archive + linked devices abuse",
+      "source": "MDM",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Collection: archive / linked devices",
+      "techniques": [
+       "T1532",
+       "T1676"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Adversary-in-the-Middle on device proxy",
+      "source": "MDM",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Mobile AiTM",
+      "techniques": [
+       "T1638"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Scheduled task + command interpreter on device",
+      "source": "MDM",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Mobile execution / scheduling",
+      "techniques": [
+       "T1603",
+       "T1623"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Lockscreen bypass",
+      "source": "MDM",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "User setting",
+      "techniques": [
+       "T1461"
+      ],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 residual mobile coverage sweep",
+    "themes": [],
+    "cause": "External (residual app behavior)",
+    "impact": [
+     "Operational"
+    ],
+    "basis": "Coverage-completeness sweep: remaining mobile top-level techniques (T1517, T1429, T1532, T1533, T1636, T1638, T1676, T1603, T1623, T1461) + their sub-techniques."
+   },
+   "rationale": "Coverage-completeness sweep: remaining mobile top-level techniques (T1517, T1429, T1532, T1533, T1636, T1638, T1676, T1603, T1623, T1461) + their sub-techniques.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.5,
+    "bec_monday": 0.625,
+    "insider_exfil": 0.5,
+    "cloud_key_leak": 0.5
+   },
+   "max_jaccard_vs_existing": 0.625
+  },
+  {
+   "proposal_id": "PROP-0013",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Collection",
+    "Credential Access"
+   ],
+   "seed_techniques": [
+    "T1005",
+    "T1025",
+    "T1039",
+    "T1056",
+    "T1119",
+    "T1123",
+    "T1125",
+    "T1560",
+    "T1602"
+   ],
+   "seed_technique_count": 9,
+   "suggested_scenario": {
+    "id": "collection_surveillance_week",
+    "name": "Collection week \u2014 capture and staging everywhere",
+    "company": "Halcyon Studio",
+    "profile": "140 staff \u00b7 creative agency \u00b7 DLP, EDR, M365, macOS fleet",
+    "threat_level": "GUARDED",
+    "alerts": [
+     {
+      "title": "Local system data staged by unknown process",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Data from local/removable/network sources",
+      "techniques": [
+       "T1005",
+       "T1025",
+       "T1039"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Input capture + clipboard on creative fleet",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Input and clipboard capture",
+      "techniques": [
+       "T1056",
+       "T1115"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Screen + audio + video capture burst",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Multimedia capture",
+      "techniques": [
+       "T1113",
+       "T1123",
+       "T1125"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Automated collection job on shared drive",
+      "source": "DLP \u00b7 Netskope",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Automated collection + archive",
+      "techniques": [
+       "T1119",
+       "T1560"
+      ],
+      "recommended_action": "block_ip"
+     },
+     {
+      "title": "Browser session hijacked from public wifi",
+      "source": "CASB",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Browser session hijacking",
+      "techniques": [
+       "T1185"
+      ],
+      "recommended_action": "reset_credentials"
+     },
+     {
+      "title": "Config repo polled on edge devices",
+      "source": "NMS",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Backup job",
+      "techniques": [
+       "T1602"
+      ],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 collection and staging activity",
+    "themes": [],
+    "cause": "External (collection tooling)",
+    "impact": [
+     "Operational"
+    ],
+    "basis": "Internal collection/staging archetype; catalog Collection tactic (16 top-level)."
+   },
+   "rationale": "Internal collection/staging archetype; catalog Collection tactic (16 top-level).",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.2,
+    "bec_monday": 0.25,
+    "insider_exfil": 0.125,
+    "cloud_key_leak": 0.286
+   },
+   "max_jaccard_vs_existing": 0.286
+  },
+  {
+   "proposal_id": "PROP-0014",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Command and Control"
+   ],
+   "seed_techniques": [
+    "T1026",
+    "T1090",
+    "T1104",
+    "T1568",
+    "T1572",
+    "T1573"
+   ],
+   "seed_technique_count": 6,
+   "suggested_scenario": {
+    "id": "c2_proxy_tunnel",
+    "name": "C2 through proxies and tunnels",
+    "company": "Northwind Freight",
+    "profile": "420 staff \u00b7 freight & customs \u00b7 NetFlow, EDR, Okta",
+    "threat_level": "ELEVATED",
+    "alerts": [
+     {
+      "title": "Beacon through SOCKS proxy chain",
+      "source": "NetFlow",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Proxy C2 + protocol tunneling",
+      "techniques": [
+       "T1090",
+       "T1572"
+      ],
+      "recommended_action": "block_ip"
+     },
+     {
+      "title": "Encrypted channel over 443 to rare cert",
+      "source": "NetFlow",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Encrypted C2 channel",
+      "techniques": [
+       "T1573"
+      ],
+      "recommended_action": "block_ip"
+     },
+     {
+      "title": "Dynamic DNS resolution burst",
+      "source": "DNS",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Dynamic resolution",
+      "techniques": [
+       "T1568"
+      ],
+      "recommended_action": "block_ip"
+     },
+     {
+      "title": "Multi-stage channel: dropper then second stage",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Multi-stage + multiband channels",
+      "techniques": [
+       "T1104",
+       "T1026"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Branch office proxy telemetry burst",
+      "source": "NetFlow",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Documented branch rollout",
+      "techniques": [],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 proxied and tunneled C2",
+    "themes": [],
+    "cause": "External (C2 tooling)",
+    "impact": [
+     "Operational"
+    ],
+    "basis": "Internal C2 archetype; catalog C2 proxy/tunnel techniques."
+   },
+   "rationale": "Internal C2 archetype; catalog C2 proxy/tunnel techniques.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.1,
+    "bec_monday": 0.0,
+    "insider_exfil": 0.0,
+    "cloud_key_leak": 0.0
+   },
+   "max_jaccard_vs_existing": 0.1
+  },
+  {
+   "proposal_id": "PROP-0015",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Command and Control"
+   ],
+   "seed_techniques": [
+    "T1001",
+    "T1008",
+    "T1043",
+    "T1092",
+    "T1095",
+    "T1102",
+    "T1105",
+    "T1132",
+    "T1571",
+    "T1665"
+   ],
+   "seed_technique_count": 10,
+   "suggested_scenario": {
+    "id": "c2_odd_channels",
+    "name": "C2 on unusual channels \u2014 USB, ICMP, web services, BITS",
+    "company": "Northwind Freight",
+    "profile": "420 staff \u00b7 freight & customs \u00b7 NetFlow, EDR, DLP",
+    "threat_level": "ELEVATED",
+    "alerts": [
+     {
+      "title": "C2 obfuscated over commonly used port 80",
+      "source": "NetFlow",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Obfuscated C2 on common port",
+      "techniques": [
+       "T1001",
+       "T1043",
+       "T1132"
+      ],
+      "recommended_action": "block_ip"
+     },
+     {
+      "title": "Fallback channels: primary C2 blocked, secondary fires",
+      "source": "NetFlow",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Fallback C2 channels",
+      "techniques": [
+       "T1008"
+      ],
+      "recommended_action": "block_ip"
+     },
+     {
+      "title": "USB stick carries C2 between air-gapped hosts",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "C2 through removable media",
+      "techniques": [
+       "T1092"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "ICMP tunnel to web-service C2",
+      "source": "NetFlow",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Non-application-layer + web service C2",
+      "techniques": [
+       "T1095",
+       "T1102"
+      ],
+      "recommended_action": "block_ip"
+     },
+     {
+      "title": "Tool download from paste site",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Ingress tool transfer",
+      "techniques": [
+       "T1105"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Beacon on non-standard port 8443",
+      "source": "NetFlow",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Backup agent",
+      "techniques": [
+       "T1571"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Hidden infrastructure via cloud storage",
+      "source": "NetFlow",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Hide C2 infrastructure",
+      "techniques": [
+       "T1665"
+      ],
+      "recommended_action": "block_ip"
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 non-standard C2 channels",
+    "themes": [],
+    "cause": "External (C2 tooling)",
+    "impact": [
+     "Operational"
+    ],
+    "basis": "Internal C2 archetype; catalog C2 techniques beyond web protocols."
+   },
+   "rationale": "Internal C2 archetype; catalog C2 techniques beyond web protocols.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.1,
+    "bec_monday": 0.0,
+    "insider_exfil": 0.0,
+    "cloud_key_leak": 0.0
+   },
+   "max_jaccard_vs_existing": 0.1
+  },
+  {
+   "proposal_id": "PROP-0016",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Collection",
+    "Credential Access"
+   ],
+   "seed_techniques": [
+    "T1111",
+    "T1557",
+    "T1558",
+    "T1649",
+    "T1697"
+   ],
+   "seed_technique_count": 5,
+   "suggested_scenario": {
+    "id": "kerberos_token_theft",
+    "name": "Kerberos, tokens and certificate forgery",
+    "company": "Meridian Health",
+    "profile": "2,300 staff \u00b7 clinic network \u00b7 AD, Okta, Epic, EDR",
+    "threat_level": "HIGH",
+    "alerts": [
+     {
+      "title": "Kerberoast: 14 SPN tickets requested",
+      "source": "DC audit",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Kerberos ticket theft/forge",
+      "techniques": [
+       "T1558"
+      ],
+      "recommended_action": "reset_credentials"
+     },
+     {
+      "title": "Auth certificate forged for service",
+      "source": "DC audit",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Certificate forgery",
+      "techniques": [
+       "T1649"
+      ],
+      "recommended_action": "reset_credentials"
+     },
+     {
+      "title": "App-specific passwords stolen from vault",
+      "source": "IdP \u00b7 Okta",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "App-specific password theft",
+      "techniques": [
+       "T1697"
+      ],
+      "recommended_action": "reset_credentials"
+     },
+     {
+      "title": "Adversary-in-the-Middle on LDAP",
+      "source": "NDR",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "LDAP AiTM",
+      "techniques": [
+       "T1557"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "MFA interception proxy on field laptop",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "false_positive",
+      "attack_type": "Device sync tool",
+      "techniques": [
+       "T1111"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Token theft via vendor session",
+      "source": "IdP \u00b7 Okta",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "App access token / session cookie theft",
+      "techniques": [
+       "T1528",
+       "T1539",
+       "T1606",
+       "T1550"
+      ],
+      "recommended_action": "reset_credentials"
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 credential and token theft",
+    "themes": [],
+    "cause": "External (identity tooling)",
+    "impact": [
+     "Operational",
+     "Reputational"
+    ],
+    "basis": "Internal identity archetype; catalog Credential Access token/kerberos techniques."
+   },
+   "rationale": "Internal identity archetype; catalog Credential Access token/kerberos techniques.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.2,
+    "bec_monday": 0.25,
+    "insider_exfil": 0.125,
+    "cloud_key_leak": 0.286
+   },
+   "max_jaccard_vs_existing": 0.286
+  },
+  {
+   "proposal_id": "PROP-0017",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Credential Access",
+    "Discovery"
+   ],
+   "seed_techniques": [
+    "T1040",
+    "T1110",
+    "T1187",
+    "T1212",
+    "T1555"
+   ],
+   "seed_technique_count": 5,
+   "suggested_scenario": {
+    "id": "dumping_bruteforce",
+    "name": "Credential dumping and brute force",
+    "company": "Meridian Health",
+    "profile": "2,300 staff \u00b7 clinic network \u00b7 AD, EDR, NDR",
+    "threat_level": "HIGH",
+    "alerts": [
+     {
+      "title": "Network sniffing captures cleartext creds",
+      "source": "NDR",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Network sniffing",
+      "techniques": [
+       "T1040"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Brute force on SMB + RDP",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Brute force",
+      "techniques": [
+       "T1110"
+      ],
+      "recommended_action": "disable_user"
+     },
+     {
+      "title": "Forced authentication via UNC path",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Forced authentication",
+      "techniques": [
+       "T1187"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Exploit for credential access in service",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Exploitation for credential access",
+      "techniques": [
+       "T1212"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Unsecured credentials in script + cloud CLI",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Unsecured credentials",
+      "techniques": [
+       "T1552"
+      ],
+      "recommended_action": "rotate_access_key"
+     },
+     {
+      "title": "Password store dumped",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Password store access",
+      "techniques": [
+       "T1555"
+      ],
+      "recommended_action": "reset_credentials"
+     },
+     {
+      "title": "Quarterly password reset campaign",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "HR campaign",
+      "techniques": [],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 credential dumping and brute force",
+    "themes": [],
+    "cause": "External (dumping tooling)",
+    "impact": [
+     "Operational"
+    ],
+    "basis": "Internal dumping archetype; catalog Credential Access dumping/brute techniques."
+   },
+   "rationale": "Internal dumping archetype; catalog Credential Access dumping/brute techniques.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.091,
+    "bec_monday": 0.111,
+    "insider_exfil": 0.0,
+    "cloud_key_leak": 0.125
+   },
+   "max_jaccard_vs_existing": 0.125
+  },
+  {
+   "proposal_id": "PROP-0018",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Defense Impairment"
+   ],
+   "seed_techniques": [
+    "T1207",
+    "T1222",
+    "T1553",
+    "T1578",
+    "T1599",
+    "T1600",
+    "T1601",
+    "T1647",
+    "T1666",
+    "T1686",
+    "T1687",
+    "T1688"
+   ],
+   "seed_technique_count": 14,
+   "suggested_scenario": {
+    "id": "defense_impairment_blindfold",
+    "name": "Blinding the SOC \u2014 defense impairment sweep",
+    "company": "Cinder Labs",
+    "profile": "60 staff \u00b7 B2B SaaS \u00b7 AWS, k8s, macOS fleet, edge devices",
+    "threat_level": "HIGH",
+    "alerts": [
+     {
+      "title": "Rogue domain controller on VLAN",
+      "source": "AD audit",
+      "severity": "critical",
+      "ground_truth": "true_positive",
+      "attack_type": "Rogue DC",
+      "techniques": [
+       "T1207"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "File permissions modified on share",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Permission modification",
+      "techniques": [
+       "T1222"
+      ],
+      "recommended_action": "restore_service"
+     },
+     {
+      "title": "Trust controls subverted: SmartScreen bypass",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Trust subversion",
+      "techniques": [
+       "T1553"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Cloud compute infra modified \u2014 firewall rule removed",
+      "source": "CloudTrail",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Cloud infra + hierarchy modification",
+      "techniques": [
+       "T1578",
+       "T1666"
+      ],
+      "recommended_action": "verify_health"
+     },
+     {
+      "title": "Network boundary bridged: dual-homed host",
+      "source": "NMS",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Boundary bridging",
+      "techniques": [
+       "T1599"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Weakened encryption on edge + system image modified",
+      "source": "NMS",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Weakened encryption / system image",
+      "techniques": [
+       "T1600",
+       "T1601"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "macOS plist + firewall modified",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "macOS plist / firewall",
+      "techniques": [
+       "T1647",
+       "T1686"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Exploit for defense impairment; safe mode; downgrade; history off",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Impairment variants",
+      "techniques": [
+       "T1687",
+       "T1688",
+       "T1689",
+       "T1690"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "EDR maintenance window \u2014 agents paused",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Maintenance window",
+      "techniques": [],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 defenses disabled or weakened before action",
+    "themes": [
+     "resilience"
+    ],
+    "cause": "External (adversary tradecraft)",
+    "impact": [
+     "Operational",
+     "Regulatory"
+    ],
+    "basis": "Internal defense-impairment archetype; catalog Defense Impairment tactic (18 top-level)."
+   },
+   "rationale": "Internal defense-impairment archetype; catalog Defense Impairment tactic (18 top-level).",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.1,
+    "bec_monday": 0.0,
+    "insider_exfil": 0.0,
+    "cloud_key_leak": 0.0
+   },
+   "max_jaccard_vs_existing": 0.1
+  },
+  {
+   "proposal_id": "PROP-0019",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Discovery"
+   ],
+   "seed_techniques": [
+    "T1007",
+    "T1010",
+    "T1012",
+    "T1033",
+    "T1057",
+    "T1082",
+    "T1083",
+    "T1120",
+    "T1124",
+    "T1135",
+    "T1217",
+    "T1652"
+   ],
+   "seed_technique_count": 14,
+   "suggested_scenario": {
+    "id": "discovery_endpoint_sweep",
+    "name": "Endpoint discovery sweep on the trading desk",
+    "company": "Trustpoint Securities",
+    "profile": "1,200 staff \u00b7 broker-dealer \u00b7 trading fleet, EDR, GPO",
+    "threat_level": "GUARDED",
+    "alerts": [
+     {
+      "title": "Process + service discovery burst on trading desk",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Process/service discovery",
+      "techniques": [
+       "T1007",
+       "T1057"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "System info + registry + owner discovery",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "System/registry/owner discovery",
+      "techniques": [
+       "T1082",
+       "T1012",
+       "T1033"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "File/dir + network share discovery",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "File/share discovery",
+      "techniques": [
+       "T1083",
+       "T1135"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Peripheral + time + window discovery",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Inventory script",
+      "techniques": [
+       "T1120",
+       "T1124",
+       "T1010"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Browser info + driver discovery",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "low",
+      "ground_truth": "true_positive",
+      "attack_type": "Browser/driver discovery",
+      "techniques": [
+       "T1217",
+       "T1652"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "VM discovery + local storage discovery",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "VM/storage discovery",
+      "techniques": [
+       "T1673",
+       "T1680"
+      ],
+      "recommended_action": "isolate_host"
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 endpoint discovery / reconnaissance on host",
+    "themes": [],
+    "cause": "External (discovery tooling)",
+    "impact": [
+     "Operational"
+    ],
+    "basis": "Internal discovery archetype; catalog Discovery tactic (31 top-level, was uncovered)."
+   },
+   "rationale": "Internal discovery archetype; catalog Discovery tactic (31 top-level, was uncovered).",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.0,
+    "bec_monday": 0.0,
+    "insider_exfil": 0.0,
+    "cloud_key_leak": 0.0
+   },
+   "max_jaccard_vs_existing": 0.0
+  },
+  {
+   "proposal_id": "PROP-0020",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Discovery"
+   ],
+   "seed_techniques": [
+    "T1016",
+    "T1018",
+    "T1046",
+    "T1049",
+    "T1069",
+    "T1087",
+    "T1482",
+    "T1518",
+    "T1526",
+    "T1538",
+    "T1580",
+    "T1613"
+   ],
+   "seed_technique_count": 15,
+   "suggested_scenario": {
+    "id": "discovery_infra_cloud",
+    "name": "Infrastructure and cloud discovery across the estate",
+    "company": "Trustpoint Securities",
+    "profile": "1,200 staff \u00b7 broker-dealer \u00b7 AD, AWS, k8s, IdP",
+    "threat_level": "ELEVATED",
+    "alerts": [
+     {
+      "title": "Network config + connections + remote system discovery",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Network discovery",
+      "techniques": [
+       "T1016",
+       "T1049",
+       "T1018"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Network service scan on segment",
+      "source": "NMS",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Service discovery scan",
+      "techniques": [
+       "T1046"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Account + permission group discovery across domains",
+      "source": "IdP \u00b7 Okta / AD",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Account/group discovery",
+      "techniques": [
+       "T1087",
+       "T1069"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Domain trust + password policy discovery",
+      "source": "AD audit",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Trust/policy discovery",
+      "techniques": [
+       "T1482"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Cloud service + dashboard + infra discovery",
+      "source": "Cloud audit",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Cloud service discovery",
+      "techniques": [
+       "T1526",
+       "T1538",
+       "T1580"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Container + storage object discovery",
+      "source": "k8s / S3 audit",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Container/storage discovery",
+      "techniques": [
+       "T1613",
+       "T1619"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Location + software + log enumeration",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Compliance agent",
+      "techniques": [
+       "T1614",
+       "T1518",
+       "T1654"
+      ],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 infra/cloud discovery / enumeration",
+    "themes": [
+     "third party"
+    ],
+    "cause": "External (enumeration tooling)",
+    "impact": [
+     "Operational"
+    ],
+    "basis": "Internal discovery archetype; catalog Discovery tactic infra/cloud subset."
+   },
+   "rationale": "Internal discovery archetype; catalog Discovery tactic infra/cloud subset.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.0,
+    "bec_monday": 0.0,
+    "insider_exfil": 0.0,
+    "cloud_key_leak": 0.0
+   },
+   "max_jaccard_vs_existing": 0.0
+  },
+  {
+   "proposal_id": "PROP-0021",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Execution"
+   ],
+   "seed_techniques": [
+    "T1609",
+    "T1610",
+    "T1648",
+    "T1651",
+    "T1674",
+    "T1675"
+   ],
+   "seed_technique_count": 6,
+   "suggested_scenario": {
+    "id": "containers_serverless_exec",
+    "name": "Container and serverless execution anomalies",
+    "company": "Cinder Labs",
+    "profile": "60 staff \u00b7 B2B SaaS \u00b7 k8s, AWS, ESXi, RPA",
+    "threat_level": "HIGH",
+    "alerts": [
+     {
+      "title": "Container deployed from unknown registry",
+      "source": "k8s audit",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Deploy container",
+      "techniques": [
+       "T1610"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Container admin command exec",
+      "source": "k8s audit",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Container admin command",
+      "techniques": [
+       "T1609"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Serverless function invoked unexpectedly",
+      "source": "Cloud audit",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Serverless execution",
+      "techniques": [
+       "T1648"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Cloud admin command from console",
+      "source": "CloudTrail",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Cloud administration command",
+      "techniques": [
+       "T1651"
+      ],
+      "recommended_action": "disable_user"
+     },
+     {
+      "title": "ESXi admin command via vSphere",
+      "source": "vSphere audit",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "ESXi administration command",
+      "techniques": [
+       "T1675"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Input injection into automation UI",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "false_positive",
+      "attack_type": "RPA tool",
+      "techniques": [
+       "T1674"
+      ],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 execution on containers, serverless and hypervisors",
+    "themes": [],
+    "cause": "External (execution tooling)",
+    "impact": [
+     "Operational"
+    ],
+    "basis": "Internal cloud-native archetype; catalog Execution container/serverless/hypervisor subset."
+   },
+   "rationale": "Internal cloud-native archetype; catalog Execution container/serverless/hypervisor subset.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.1,
+    "bec_monday": 0.125,
+    "insider_exfil": 0.143,
+    "cloud_key_leak": 0.0
+   },
+   "max_jaccard_vs_existing": 0.143
+  },
+  {
+   "proposal_id": "PROP-0022",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Execution",
+    "Persistence",
+    "Privilege Escalation"
+   ],
+   "seed_techniques": [
+    "T1047",
+    "T1053",
+    "T1059",
+    "T1061",
+    "T1106",
+    "T1129",
+    "T1153",
+    "T1203",
+    "T1559",
+    "T1569"
+   ],
+   "seed_technique_count": 10,
+   "suggested_scenario": {
+    "id": "scripting_services_exec",
+    "name": "Scripting and service execution chain",
+    "company": "Northwind Freight",
+    "profile": "420 staff \u00b7 freight & customs \u00b7 Windows fleet, EDR",
+    "threat_level": "ELEVATED",
+    "alerts": [
+     {
+      "title": "WMI exec from remote host",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "WMI execution",
+      "techniques": [
+       "T1047"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Scheduled task created by unknown user",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Scheduled task/job",
+      "techniques": [
+       "T1053"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Multi-interpreter chain: cmd to powershell to python",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Command and scripting interpreter",
+      "techniques": [
+       "T1059"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "GUI app launched payload",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "low",
+      "ground_truth": "true_positive",
+      "attack_type": "GUI execution",
+      "techniques": [
+       "T1061"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Native API + shared modules abuse",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Native API / shared modules",
+      "techniques": [
+       "T1106",
+       "T1129"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Source execution + IPC",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Source / IPC execution",
+      "techniques": [
+       "T1153",
+       "T1559"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Exploitation for client execution in browser",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Client execution exploit",
+      "techniques": [
+       "T1203"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "System services abuse \u2014 service binary swap",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "System services",
+      "techniques": [
+       "T1569"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Ops script by scheduled job",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Documented ops job",
+      "techniques": [],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 script/service execution",
+    "themes": [],
+    "cause": "External (execution tooling)",
+    "impact": [
+     "Operational"
+    ],
+    "basis": "Internal execution archetype; catalog Execution scripting/services subset."
+   },
+   "rationale": "Internal execution archetype; catalog Execution scripting/services subset.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.3,
+    "bec_monday": 0.375,
+    "insider_exfil": 0.429,
+    "cloud_key_leak": 0.25
+   },
+   "max_jaccard_vs_existing": 0.429
+  },
+  {
+   "proposal_id": "PROP-0023",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Execution",
+    "Exfiltration",
+    "Reconnaissance",
+    "Resource Development",
+    "Stealth"
+   ],
+   "seed_techniques": [
+    "T1682",
+    "T1683",
+    "T1696",
+    "T1698",
+    "T1699",
+    "T1700"
+   ],
+   "seed_technique_count": 6,
+   "suggested_scenario": {
+    "id": "agentic_ai_workspace",
+    "name": "Agentic AI workspace \u2014 prompt injection and AI exfiltration",
+    "company": "Volare Bank",
+    "profile": "4,000 staff \u00b7 retail bank \u00b7 AI assistant, M365 Copilot-class, CASB",
+    "threat_level": "ELEVATED",
+    "alerts": [
+     {
+      "title": "Direct prompt injection via shared doc into AI assistant",
+      "source": "AI gateway",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Direct prompt injection",
+      "techniques": [
+       "T1699"
+      ],
+      "recommended_action": "quarantine_email"
+     },
+     {
+      "title": "Indirect prompt injection via email thread",
+      "source": "AI gateway",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Indirect prompt injection",
+      "techniques": [
+       "T1698"
+      ],
+      "recommended_action": "quarantine_email"
+     },
+     {
+      "title": "AI assistant exfiltrates context to external model",
+      "source": "AI gateway",
+      "severity": "critical",
+      "ground_truth": "true_positive",
+      "attack_type": "AI-enabled exfiltration",
+      "techniques": [
+       "T1700"
+      ],
+      "recommended_action": "block_ip"
+     },
+     {
+      "title": "Public AI service queried with internal data",
+      "source": "CASB",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Query public AI services",
+      "techniques": [
+       "T1682"
+      ],
+      "recommended_action": "block_ip"
+     },
+     {
+      "title": "AI-generated content posted to intranet",
+      "source": "CMS audit",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Marketing bot, documented",
+      "techniques": [
+       "T1683"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Anti-automation evasion blocks scraper",
+      "source": "WAF",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Rate limit config",
+      "techniques": [
+       "T1696"
+      ],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 AI-enabled execution, exfiltration and content generation",
+    "themes": [
+     "AI"
+    ],
+    "cause": "External (prompt-borne) + Process (AI adoption)",
+    "impact": [
+     "Operational",
+     "Reputational"
+    ],
+    "basis": "ORX 2026 guidance: AI as a flagged driver across external fraud, model, conduct and data management; catalog v20.1 AI-era techniques T1698/T1699/T1700/T1682/T1683/T1696."
+   },
+   "rationale": "ORX 2026 guidance: AI as a flagged driver across external fraud, model, conduct and data management; catalog v20.1 AI-era techniques T1698/T1699/T1700/T1682/T1683/T1696.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.154,
+    "bec_monday": 0.3,
+    "insider_exfil": 0.333,
+    "cloud_key_leak": 0.091
+   },
+   "max_jaccard_vs_existing": 0.333
+  },
+  {
+   "proposal_id": "PROP-0024",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Exfiltration"
+   ],
+   "seed_techniques": [
+    "T1011",
+    "T1020",
+    "T1029",
+    "T1030",
+    "T1041"
+   ],
+   "seed_technique_count": 5,
+   "suggested_scenario": {
+    "id": "exfil_channels",
+    "name": "Exfiltration channel variety",
+    "company": "Meridian Health",
+    "profile": "2,300 staff \u00b7 clinic network \u00b7 DLP, NetFlow, EDR",
+    "threat_level": "ELEVATED",
+    "alerts": [
+     {
+      "title": "Exfiltration over other network medium",
+      "source": "DLP \u00b7 Netskope",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Exfil over other medium",
+      "techniques": [
+       "T1011"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Automated exfil job nightly",
+      "source": "DLP \u00b7 Netskope",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Automated + scheduled exfil",
+      "techniques": [
+       "T1020",
+       "T1029"
+      ],
+      "recommended_action": "block_ip"
+     },
+     {
+      "title": "Transfer size limited to evade DLP",
+      "source": "DLP \u00b7 Netskope",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Transfer size limits",
+      "techniques": [
+       "T1030"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Exfil over existing C2 channel",
+      "source": "NetFlow",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Exfil over C2",
+      "techniques": [
+       "T1041"
+      ],
+      "recommended_action": "block_ip"
+     },
+     {
+      "title": "Backup replication to clinic cloud",
+      "source": "DLP \u00b7 Netskope",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Documented replication",
+      "techniques": [],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 exfiltration over varied channels",
+    "themes": [],
+    "cause": "External (exfil tooling)",
+    "impact": [
+     "Operational",
+     "Reputational"
+    ],
+    "basis": "Internal exfil archetype; catalog Exfiltration tactic."
+   },
+   "rationale": "Internal exfil archetype; catalog Exfiltration tactic.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.0,
+    "bec_monday": 0.0,
+    "insider_exfil": 0.143,
+    "cloud_key_leak": 0.0
+   },
+   "max_jaccard_vs_existing": 0.143
+  },
+  {
+   "proposal_id": "PROP-0025",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Impact"
+   ],
+   "seed_techniques": [
+    "T1485",
+    "T1491",
+    "T1495",
+    "T1561"
+   ],
+   "seed_technique_count": 4,
+   "suggested_scenario": {
+    "id": "impact_destruction_day",
+    "name": "Impact day \u2014 destruction, defacement, firmware, wipe",
+    "company": "Heartland Pipelines",
+    "profile": "1,400 staff \u00b7 fuel pipelines \u00b7 OT, edge devices, M365",
+    "threat_level": "ELEVATED",
+    "alerts": [
+     {
+      "title": "Data destruction on share after intrusion",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "critical",
+      "ground_truth": "true_positive",
+      "attack_type": "Data destruction",
+      "techniques": [
+       "T1485"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Defacement on public portal",
+      "source": "WAF",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Defacement",
+      "techniques": [
+       "T1491"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Firmware corruption on edge devices",
+      "source": "NMS",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Firmware corruption",
+      "techniques": [
+       "T1495"
+      ],
+      "recommended_action": "restore_service"
+     },
+     {
+      "title": "System shutdown/reboot loop",
+      "source": "NMS",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Shutdown/reboot",
+      "techniques": [
+       "T1529"
+      ],
+      "recommended_action": "restore_service"
+     },
+     {
+      "title": "Disk wipe on 3 endpoints",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "critical",
+      "ground_truth": "true_positive",
+      "attack_type": "Disk wipe",
+      "techniques": [
+       "T1561"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Planned maintenance reboot window",
+      "source": "NMS",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Maintenance",
+      "techniques": [],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Business Disruption & System Failures",
+    "l2": "System failure \u2014 destructive impact events",
+    "themes": [
+     "resilience"
+    ],
+    "cause": "External (destructive payload)",
+    "impact": [
+     "Operational",
+     "Financial"
+    ],
+    "basis": "Internal impact archetype; catalog Impact tactic (destruction/defacement/firmware subset)."
+   },
+   "rationale": "Internal impact archetype; catalog Impact tactic (destruction/defacement/firmware subset).",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.1,
+    "bec_monday": 0.0,
+    "insider_exfil": 0.0,
+    "cloud_key_leak": 0.143
+   },
+   "max_jaccard_vs_existing": 0.143
+  },
+  {
+   "proposal_id": "PROP-0026",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Command and Control",
+    "Initial Access"
+   ],
+   "seed_techniques": [
+    "T1189",
+    "T1190",
+    "T1200",
+    "T1659",
+    "T1669"
+   ],
+   "seed_technique_count": 5,
+   "suggested_scenario": {
+    "id": "front_door_week",
+    "name": "Front door week \u2014 every initial access vector at once",
+    "company": "Marketrow Grocers",
+    "profile": "25,000 staff \u00b7 grocery retail \u00b7 stores, e-commerce, M365",
+    "threat_level": "ELEVATED",
+    "alerts": [
+     {
+      "title": "Drive-by compromise via vendor ad iframe",
+      "source": "Proxy",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Drive-by compromise",
+      "techniques": [
+       "T1189"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Exploit public-facing app (log4j-class)",
+      "source": "WAF",
+      "severity": "critical",
+      "ground_truth": "true_positive",
+      "attack_type": "Exploit public-facing application",
+      "techniques": [
+       "T1190"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Unknown USB hardware added to register",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Store equipment",
+      "techniques": [
+       "T1200"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Content injection into CMS page",
+      "source": "WAF",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Content injection",
+      "techniques": [
+       "T1659"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Wi-Fi network impersonation at store",
+      "source": "NMS",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Wi-Fi network vector",
+      "techniques": [
+       "T1669"
+      ],
+      "recommended_action": "isolate_host"
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 initial access across vectors",
+    "themes": [],
+    "cause": "External (multiple vectors)",
+    "impact": [
+     "Operational",
+     "Customer"
+    ],
+    "basis": "Internal initial-access archetype; catalog Initial Access tactic (non-phishing vectors)."
+   },
+   "rationale": "Internal initial-access archetype; catalog Initial Access tactic (non-phishing vectors).",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.2,
+    "bec_monday": 0.111,
+    "insider_exfil": 0.125,
+    "cloud_key_leak": 0.125
+   },
+   "max_jaccard_vs_existing": 0.2
+  },
+  {
+   "proposal_id": "PROP-0027",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Execution",
+    "Initial Access",
+    "Lateral Movement"
+   ],
+   "seed_techniques": [
+    "T1021",
+    "T1051",
+    "T1080",
+    "T1091",
+    "T1175",
+    "T1210",
+    "T1534",
+    "T1563",
+    "T1570"
+   ],
+   "seed_technique_count": 9,
+   "suggested_scenario": {
+    "id": "lateral_movement_chain",
+    "name": "Lateral movement chain \u2014 the full tour",
+    "company": "Northwind Freight",
+    "profile": "420 staff \u00b7 freight & customs \u00b7 Windows fleet, EDR, shares",
+    "threat_level": "HIGH",
+    "alerts": [
+     {
+      "title": "RDP + SMB remote services chain",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Remote services + tool transfer",
+      "techniques": [
+       "T1021",
+       "T1570"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Session hijacking on RDP/VNC",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Remote service session hijacking",
+      "techniques": [
+       "T1563"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Exploitation of remote service (PrintNightmare-class)",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "critical",
+      "ground_truth": "true_positive",
+      "attack_type": "Exploitation of remote services",
+      "techniques": [
+       "T1210"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "DCOM/COM exec from workstation",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "COM/DCOM execution",
+      "techniques": [
+       "T1175"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Shared webroot planted",
+      "source": "IIS audit",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Shared webroot",
+      "techniques": [
+       "T1051"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Tainted shared content + internal spearphishing",
+      "source": "DLP / Email GW",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Taint shared content + internal spearphishing",
+      "techniques": [
+       "T1080",
+       "T1534"
+      ],
+      "recommended_action": "quarantine_email"
+     },
+     {
+      "title": "Replication via removable media + alternate auth material",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Removable media + alt auth",
+      "techniques": [
+       "T1091",
+       "T1550"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "IT helpdesk remote session",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Helpdesk tool",
+      "techniques": [],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 lateral movement across the estate",
+    "themes": [],
+    "cause": "External (lateral tooling)",
+    "impact": [
+     "Operational"
+    ],
+    "basis": "Internal lateral-movement archetype; catalog Lateral Movement tactic (was uncovered, 10 top-level)."
+   },
+   "rationale": "Internal lateral-movement archetype; catalog Lateral Movement tactic (was uncovered, 10 top-level).",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.182,
+    "bec_monday": 0.222,
+    "insider_exfil": 0.25,
+    "cloud_key_leak": 0.111
+   },
+   "max_jaccard_vs_existing": 0.25
+  },
+  {
+   "proposal_id": "PROP-0028",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Persistence",
+    "Privilege Escalation"
+   ],
+   "seed_techniques": [
+    "T1034",
+    "T1037",
+    "T1062",
+    "T1137",
+    "T1176",
+    "T1547"
+   ],
+   "seed_technique_count": 6,
+   "suggested_scenario": {
+    "id": "persistence_autostart_boot",
+    "name": "Persistence \u2014 autostart, boot and Office startup",
+    "company": "Meridian Health",
+    "profile": "2,300 staff \u00b7 clinic network \u00b7 Windows/macOS fleet, EDR",
+    "threat_level": "ELEVATED",
+    "alerts": [
+     {
+      "title": "Path interception: DLL search order hijack",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Path interception",
+      "techniques": [
+       "T1034"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Boot/logon init scripts added",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Boot/logon init scripts",
+      "techniques": [
+       "T1037"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Hypervisor-layer persistence",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Hypervisor persistence",
+      "techniques": [
+       "T1062"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Browser/OS extension software persistence",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Software extensions",
+      "techniques": [
+       "T1176"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Autostart execution: registry run keys + launch agents",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Boot/logon autostart",
+      "techniques": [
+       "T1547"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Office startup template persistence",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Office application startup",
+      "techniques": [
+       "T1137"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "IT baseline autostart entry",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Baseline entry",
+      "techniques": [],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 boot/autostart persistence",
+    "themes": [],
+    "cause": "External (persistence tooling)",
+    "impact": [
+     "Operational"
+    ],
+    "basis": "Internal persistence archetype; catalog Persistence autostart/boot subset."
+   },
+   "rationale": "Internal persistence archetype; catalog Persistence autostart/boot subset.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.2,
+    "bec_monday": 0.25,
+    "insider_exfil": 0.286,
+    "cloud_key_leak": 0.286
+   },
+   "max_jaccard_vs_existing": 0.286
+  },
+  {
+   "proposal_id": "PROP-0029",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Persistence",
+    "Privilege Escalation"
+   ],
+   "seed_techniques": [
+    "T1505",
+    "T1525",
+    "T1543",
+    "T1653",
+    "T1668",
+    "T1671"
+   ],
+   "seed_technique_count": 6,
+   "suggested_scenario": {
+    "id": "persistence_services_accounts_cloud",
+    "name": "Persistence \u2014 services, images and cloud integrations",
+    "company": "Halcyon Studio",
+    "profile": "140 staff \u00b7 creative agency \u00b7 k8s, AWS, M365, EDR",
+    "threat_level": "ELEVATED",
+    "alerts": [
+     {
+      "title": "Server software component: web shell in IIS module",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Server software component",
+      "techniques": [
+       "T1505"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Internal image implanted in IaaS",
+      "source": "Cloud audit",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Implant internal image",
+      "techniques": [
+       "T1525"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "System process created/modified \u2014 service",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Create/modify system process",
+      "techniques": [
+       "T1543"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Power settings modified to keep device awake",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "User preference",
+      "techniques": [
+       "T1653"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Exclusive control: single-session lockout",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Exclusive control",
+      "techniques": [
+       "T1668"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Cloud application integration: OAuth app on tenant",
+      "source": "Workspace Audit",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Cloud application integration",
+      "techniques": [
+       "T1671"
+      ],
+      "recommended_action": "reset_credentials"
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 service/image/cloud persistence",
+    "themes": [
+     "third party"
+    ],
+    "cause": "External (persistence tooling)",
+    "impact": [
+     "Operational"
+    ],
+    "basis": "Internal persistence archetype; catalog Persistence services/image/cloud subset."
+   },
+   "rationale": "Internal persistence archetype; catalog Persistence services/image/cloud subset.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.2,
+    "bec_monday": 0.25,
+    "insider_exfil": 0.286,
+    "cloud_key_leak": 0.286
+   },
+   "max_jaccard_vs_existing": 0.286
+  },
+  {
+   "proposal_id": "PROP-0030",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Persistence",
+    "Privilege Escalation"
+   ],
+   "seed_techniques": [
+    "T1068",
+    "T1546",
+    "T1548",
+    "T1611"
+   ],
+   "seed_technique_count": 4,
+   "suggested_scenario": {
+    "id": "privesc_escalation",
+    "name": "Privilege escalation \u2014 event-triggered, elevation, escape",
+    "company": "Cinder Labs",
+    "profile": "60 staff \u00b7 B2B SaaS \u00b7 k8s, Windows/Linux/macOS fleet",
+    "threat_level": "HIGH",
+    "alerts": [
+     {
+      "title": "Exploitation for privilege escalation (kernel/service)",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Exploitation for privesc",
+      "techniques": [
+       "T1068"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Event triggered execution: 14 mechanism types",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Event triggered execution",
+      "techniques": [
+       "T1546"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Elevation control abuse: sudo/su + token",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Abuse elevation control",
+      "techniques": [
+       "T1548"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Escape to host from container",
+      "source": "k8s audit",
+      "severity": "critical",
+      "ground_truth": "true_positive",
+      "attack_type": "Escape to host",
+      "techniques": [
+       "T1611"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Admin elevation by change ticket",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Change ticket",
+      "techniques": [],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 privilege escalation to host/admin",
+    "themes": [],
+    "cause": "External (escalation tooling)",
+    "impact": [
+     "Operational"
+    ],
+    "basis": "Internal privesc archetype; catalog Privilege Escalation tactic (4 top-level + 84 sub-techniques)."
+   },
+   "rationale": "Internal privesc archetype; catalog Privilege Escalation tactic (4 top-level + 84 sub-techniques).",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.2,
+    "bec_monday": 0.25,
+    "insider_exfil": 0.286,
+    "cloud_key_leak": 0.286
+   },
+   "max_jaccard_vs_existing": 0.286
+  },
+  {
+   "proposal_id": "PROP-0031",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Reconnaissance"
+   ],
+   "seed_techniques": [
+    "T1589",
+    "T1590",
+    "T1591",
+    "T1592",
+    "T1593",
+    "T1594",
+    "T1596",
+    "T1597",
+    "T1598",
+    "T1681"
+   ],
+   "seed_technique_count": 10,
+   "suggested_scenario": {
+    "id": "recon_phase",
+    "name": "Recon phase \u2014 the attacker before the first alert",
+    "company": "Trustpoint Securities",
+    "profile": "1,200 staff \u00b7 broker-dealer \u00b7 external intel sensors, DNS, cert transparency",
+    "threat_level": "GUARDED",
+    "alerts": [
+     {
+      "title": "Victim identity + org info gathered (LinkedIn scrape)",
+      "source": "External intel",
+      "severity": "low",
+      "ground_truth": "true_positive",
+      "attack_type": "Gather victim identity/org info",
+      "techniques": [
+       "T1589",
+       "T1591"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Network info gathered: DNS/zone/IP ranges",
+      "source": "External intel",
+      "severity": "low",
+      "ground_truth": "true_positive",
+      "attack_type": "Gather victim network/host info",
+      "techniques": [
+       "T1590",
+       "T1592"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Search open websites/domains + victim-owned sites",
+      "source": "External intel",
+      "severity": "low",
+      "ground_truth": "true_positive",
+      "attack_type": "Search websites/domains",
+      "techniques": [
+       "T1593",
+       "T1594"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Open technical databases queried (cert transparency, pastebin)",
+      "source": "External intel",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Search open technical databases",
+      "techniques": [
+       "T1596",
+       "T1597"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Phishing for information: vendor questionnaire",
+      "source": "Email Gateway",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Phishing for information",
+      "techniques": [
+       "T1598"
+      ],
+      "recommended_action": "quarantine_email"
+     },
+     {
+      "title": "Threat vendor data queried about us",
+      "source": "External intel",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Industry report",
+      "techniques": [
+       "T1681"
+      ],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 reconnaissance / pre-attack information gathering",
+    "themes": [
+     "geopolitics"
+    ],
+    "cause": "External (attacker recon)",
+    "impact": [
+     "Operational"
+    ],
+    "basis": "ORX 2026 guidance geopolitics worked examples (state-sponsored cyber attacks); catalog Reconnaissance tactic (12 top-level, all PRE platform, was uncovered)."
+   },
+   "rationale": "ORX 2026 guidance geopolitics worked examples (state-sponsored cyber attacks); catalog Reconnaissance tactic (12 top-level, all PRE platform, was uncovered).",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.0,
+    "bec_monday": 0.0,
+    "insider_exfil": 0.0,
+    "cloud_key_leak": 0.0
+   },
+   "max_jaccard_vs_existing": 0.0
+  },
+  {
+   "proposal_id": "PROP-0032",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Resource Development"
+   ],
+   "seed_techniques": [
+    "T1583",
+    "T1584",
+    "T1586",
+    "T1587",
+    "T1588",
+    "T1608",
+    "T1650"
+   ],
+   "seed_technique_count": 7,
+   "suggested_scenario": {
+    "id": "resource_dev_infrastructure",
+    "name": "Resource development \u2014 attacker infrastructure build",
+    "company": "Volare Bank",
+    "profile": "4,000 staff \u00b7 retail bank \u00b7 external intel, threat feeds",
+    "threat_level": "GUARDED",
+    "alerts": [
+     {
+      "title": "New infrastructure acquired \u2014 domain + ASN",
+      "source": "External intel",
+      "severity": "low",
+      "ground_truth": "true_positive",
+      "attack_type": "Acquire infrastructure",
+      "techniques": [
+       "T1583"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Compromised infrastructure repurposed",
+      "source": "External intel",
+      "severity": "low",
+      "ground_truth": "true_positive",
+      "attack_type": "Compromise infrastructure",
+      "techniques": [
+       "T1584"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Compromised account used for phishing",
+      "source": "External intel",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Compromise accounts",
+      "techniques": [
+       "T1586"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Capabilities developed \u2014 malware/exploit",
+      "source": "External intel",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Develop capabilities",
+      "techniques": [
+       "T1587"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Capabilities obtained \u2014 exploit kit market",
+      "source": "External intel",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Obtain capabilities",
+      "techniques": [
+       "T1588"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Capabilities staged on attacker infra",
+      "source": "External intel",
+      "severity": "low",
+      "ground_truth": "true_positive",
+      "attack_type": "Stage capabilities",
+      "techniques": [
+       "T1608"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Access acquired: account market listing",
+      "source": "External intel",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Recruiting page",
+      "techniques": [
+       "T1650"
+      ],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 resource development / infrastructure build-up",
+    "themes": [
+     "geopolitics"
+    ],
+    "cause": "External (attacker prep)",
+    "impact": [
+     "Operational"
+    ],
+    "basis": "Internal resource-dev archetype; catalog Resource Development tactic (9 top-level, PRE)."
+   },
+   "rationale": "Internal resource-dev archetype; catalog Resource Development tactic (9 top-level, PRE).",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.0,
+    "bec_monday": 0.125,
+    "insider_exfil": 0.0,
+    "cloud_key_leak": 0.0
+   },
+   "max_jaccard_vs_existing": 0.125
+  },
+  {
+   "proposal_id": "PROP-0033",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Execution",
+    "Persistence",
+    "Stealth"
+   ],
+   "seed_techniques": [
+    "T1064",
+    "T1127",
+    "T1140",
+    "T1197",
+    "T1202",
+    "T1216",
+    "T1220",
+    "T1221",
+    "T1620"
+   ],
+   "seed_technique_count": 9,
+   "suggested_scenario": {
+    "id": "stealth_proxy_execution",
+    "name": "Stealth \u2014 proxy execution and script hosts",
+    "company": "Northwind Freight",
+    "profile": "420 staff \u00b7 freight & customs \u00b7 Windows fleet, EDR",
+    "threat_level": "ELEVATED",
+    "alerts": [
+     {
+      "title": "System script proxy execution (mshta/rundll32 class)",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "System script proxy",
+      "techniques": [
+       "T1216",
+       "T1202"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "XSL script processing + template injection",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "XSL + template injection",
+      "techniques": [
+       "T1220",
+       "T1221"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Trusted developer utility proxy execution",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Trusted developer utilities",
+      "techniques": [
+       "T1127"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "BITS job downloads payload",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "BITS jobs",
+      "techniques": [
+       "T1197"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Scripting + reflective code loading",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Scripting + reflective loading",
+      "techniques": [
+       "T1064",
+       "T1620"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Deobfuscation at runtime",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Runtime deobfuscation",
+      "techniques": [
+       "T1140"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "AV scan proxy activity",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "AV scan",
+      "techniques": [],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 stealth via proxy execution",
+    "themes": [],
+    "cause": "External (evasion tooling)",
+    "impact": [
+     "Operational"
+    ],
+    "basis": "Internal stealth archetype; catalog Stealth tactic proxy-execution subset (v20.1 renamed enterprise Defense Evasion to 'Stealth')."
+   },
+   "rationale": "Internal stealth archetype; catalog Stealth tactic proxy-execution subset (v20.1 renamed enterprise Defense Evasion to 'Stealth').",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.3,
+    "bec_monday": 0.375,
+    "insider_exfil": 0.429,
+    "cloud_key_leak": 0.25
+   },
+   "max_jaccard_vs_existing": 0.429
+  },
+  {
+   "proposal_id": "PROP-0034",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Command and Control",
+    "Discovery",
+    "Persistence",
+    "Stealth"
+   ],
+   "seed_techniques": [
+    "T1006",
+    "T1014",
+    "T1027",
+    "T1036",
+    "T1149",
+    "T1205",
+    "T1211",
+    "T1480",
+    "T1497",
+    "T1535",
+    "T1542",
+    "T1622"
+   ],
+   "seed_technique_count": 15,
+   "suggested_scenario": {
+    "id": "stealth_hide_masquerade",
+    "name": "Stealth \u2014 hide, masquerade and evade analysis",
+    "company": "Marketrow Grocers",
+    "profile": "25,000 staff \u00b7 grocery retail \u00b7 Windows fleet, EDR, cloud",
+    "threat_level": "ELEVATED",
+    "alerts": [
+     {
+      "title": "Masquerading: filename + location spoofing",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Masquerading",
+      "techniques": [
+       "T1036"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Hide artifacts: hidden files/windows/alternate data streams",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Hide artifacts",
+      "techniques": [
+       "T1564"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Indicator removal: log clearing + timestomp",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Indicator removal",
+      "techniques": [
+       "T1070"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Obfuscated files + runtime decode class",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Obfuscated files",
+      "techniques": [
+       "T1027"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Virtualization/sandbox evasion + debugger evasion",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Sandbox/debugger evasion",
+      "techniques": [
+       "T1497",
+       "T1622"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Delay execution + selective exclusion",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Backup window",
+      "techniques": [
+       "T1678",
+       "T1679"
+      ],
+      "recommended_action": null
+     },
+     {
+      "title": "Pre-OS boot + rootkit + direct volume access",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "critical",
+      "ground_truth": "true_positive",
+      "attack_type": "Pre-OS boot / rootkit / volume",
+      "techniques": [
+       "T1542",
+       "T1014",
+       "T1006"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "LC_MAIN hijacking (macOS) + execution guardrails",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "LC_MAIN + guardrails",
+      "techniques": [
+       "T1149",
+       "T1480"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Traffic signaling + exploitation for stealth",
+      "source": "NetFlow / EDR",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Traffic signaling / stealth exploit",
+      "techniques": [
+       "T1205",
+       "T1211"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Unused/unsupported cloud region + social engineering",
+      "source": "Cloud / Email",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Cloud region + social engineering",
+      "techniques": [
+       "T1535",
+       "T1684"
+      ],
+      "recommended_action": "isolate_host"
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 stealth via hiding, masquerading, analysis evasion",
+    "themes": [],
+    "cause": "External (evasion tooling)",
+    "impact": [
+     "Operational"
+    ],
+    "basis": "Internal stealth archetype; catalog Stealth tactic hide/masquerade subset."
+   },
+   "rationale": "Internal stealth archetype; catalog Stealth tactic hide/masquerade subset.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.273,
+    "bec_monday": 0.2,
+    "insider_exfil": 0.222,
+    "cloud_key_leak": 0.222
+   },
+   "max_jaccard_vs_existing": 0.273
+  },
+  {
+   "proposal_id": "PROP-0035",
+   "status": "draft",
+   "origin": "internal",
+   "target_tactics": [
+    "Execution",
+    "Persistence",
+    "Privilege Escalation",
+    "Stealth"
+   ],
+   "seed_techniques": [
+    "T1055",
+    "T1108",
+    "T1134",
+    "T1574"
+   ],
+   "seed_technique_count": 4,
+   "suggested_scenario": {
+    "id": "stealth_injection_tokens",
+    "name": "Stealth \u2014 process injection and token manipulation",
+    "company": "Halcyon Studio",
+    "profile": "140 staff \u00b7 creative agency \u00b7 Windows fleet, EDR, Okta",
+    "threat_level": "HIGH",
+    "alerts": [
+     {
+      "title": "Process injection across 12 hosts",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "high",
+      "ground_truth": "true_positive",
+      "attack_type": "Process injection",
+      "techniques": [
+       "T1055"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Hijack execution flow: DLL/PATH",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Hijack execution flow",
+      "techniques": [
+       "T1574"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Access token manipulation: impersonation",
+      "source": "EDR \u00b7 CrowdStrike",
+      "severity": "medium",
+      "ground_truth": "true_positive",
+      "attack_type": "Access token manipulation",
+      "techniques": [
+       "T1134"
+      ],
+      "recommended_action": "isolate_host"
+     },
+     {
+      "title": "Redundant access: backup auth path",
+      "source": "IdP \u00b7 Okta",
+      "severity": "low",
+      "ground_truth": "false_positive",
+      "attack_type": "Documented DR path",
+      "techniques": [
+       "T1108"
+      ],
+      "recommended_action": null
+     }
+    ]
+   },
+   "orx": {
+    "l1": "Information Security (incl. cyber)",
+    "l2": "Cyber \u2014 stealth via injection and access tokens",
+    "themes": [],
+    "cause": "External (injection tooling)",
+    "impact": [
+     "Operational"
+    ],
+    "basis": "Internal stealth archetype; catalog Stealth tactic injection/token subset."
+   },
+   "rationale": "Internal stealth archetype; catalog Stealth tactic injection/token subset.",
+   "jaccard_vs_existing": {
+    "ransomware_tuesday": 0.4,
+    "bec_monday": 0.5,
+    "insider_exfil": 0.571,
+    "cloud_key_leak": 0.375
+   },
+   "max_jaccard_vs_existing": 0.571
+  }
+ ]
+}

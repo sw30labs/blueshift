@@ -55,6 +55,9 @@ Add an optional **Neo4j coverage graph** projected from existing data:
   `app/runbooks/runbook.yaml`, `app/knowledge/knowledge.yaml`
 - Implementation plan: [`docs/plans/0009-neo4j-coverage-graph-plan.md`](../plans/0009-neo4j-coverage-graph-plan.md)
   (graph schema, projection contract, Cypher analytics, fallback, milestones P0–P6, expected outputs on current data).
+  Coverage analysis run 2026-12-20 (Hermes, unattended): [`docs/plans/0009-coverage-analysis-v1.md`](../plans/0009-coverage-analysis-v1.md) —
+  100% coverage (855/855 techniques, 18/18 tactics) via 35 draft proposals in `data/graph_proposals.json`,
+  grounded in the ORX Event Type Taxonomy (Dec 2026) + verified ORX News loss events and internal archetypes.
   Refinement over the decision sketch: outcomes are projected case-level (`Case -[:RESOLVED_AS]-> Outcome` from persisted
   runs) with an alert-level "latest outcome" convenience edge; blind-spot reporting splits tactic scope
   enterprise vs mobile (several uncovered tactics, e.g. Defense Evasion / Network Effects / Remote Service Effects,

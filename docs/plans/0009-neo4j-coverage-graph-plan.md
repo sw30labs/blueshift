@@ -1,6 +1,7 @@
 # Ultra Plan — Neo4j Scenario Coverage Graph (ADR-0009)
 
-- **Status:** Plan, ready to execute
+- **Status:** Plan, ready to execute · Rev 2 — reviewed against initial commit `594e3a6` (cancel-persist fix, `CasePublic.requested_action/target`, live DB now holds 38 draft KB entries); all analytics baselines re-verified unchanged
+- **Analysis run (2026-12-20, Hermes unattended):** [0009-coverage-analysis-v1.md](0009-coverage-analysis-v1.md) — 100% coverage achieved (855/855 techniques, 18/18 tactics, 238/238 + 90/90 top-level); **35 draft proposals** in `data/graph_proposals.json` (PROP-0001…0035), ORX-grounded (orx.org taxonomy + verified 2025–2026 loss events) + internal archetypes; 0 residual
 - **Date:** 2026-12-20
 - **Roadmap:** Next — v2.2 · [ROADMAP.md](../ROADMAP.md) · [ADR-0009](../adr/0009-neo4j-scenario-coverage-graph.md)
 - **Scope:** project scenarios, alerts, ATT&CK techniques/tactics, playbooks, outcomes, runs and FIELD NOTES cases into Neo4j; compute hot spots and blind spots via Cypher; propose gap-filling scenarios; keep the simulator running when Neo4j is down.
@@ -23,8 +24,8 @@ Verified baseline numbers the implementation must reproduce (see §13):
 | Tactics covered / uncovered | 12 / 6 (see §8.3 for the source split) |
 | Hot-spot leaders | T1078 Valid Accounts (all 4 scenarios, 4 alerts); T1204.002 (3 scenarios) |
 | Scenario tactic-pair Jaccard | 0.50–0.70 → the corpus is one over-represented cluster |
-| FIELD NOTES | 10 curated notes; all note techniques currently covered by some alert/IOC |
-| Runs in SQLite | 7 (`data/blueshift.db`) |
+| FIELD NOTES | 10 curated notes + 38 draft case entries from 7 runs → 48 `KBEntry` nodes projected; all curated-note techniques currently covered by some alert/IOC |
+| Runs in SQLite | 7 (`data/blueshift.db`) — 4 shift + 3 eval, all `done`; `run()` now also persists `cancelled`/`error` runs |
 | Neo4j on this machine | **not installed** (no docker binary; brew available; 7687/7474 closed; no Python driver yet) |
 
 ---
@@ -63,7 +64,7 @@ Verified baseline numbers the implementation must reproduce (see §13):
 | Playbooks | `app/runbooks/runbook.yaml` (`select_playbook()`, `effective_playbook()`) | 5 playbooks, `match` criteria, `priority`, `allowed_actions`; selection is deterministic keyword/source/entity-type + priority |
 | ATT&CK catalog | `app/mitre/attack_v20.json` (`app.mitre.TECHNIQUES`) | 855 techniques: `id, name, tactics, source, is_subtechnique, parent, platforms, url` |
 | FIELD NOTES | `app/knowledge/knowledge.yaml` (10 curated `KnowledgeNote`) + SQLite `kb_entries` (auto-ingested drafts, `mitre_json`, `outcome`, `playbook_id`, status) | lessons, technique refs, outcomes |
-| Runs | SQLite `runs` table (`data/blueshift.db`), `cases_json` (`CasePublic`) | per-case `outcome` (`true_positive` \| `false_positive` \| `containment_denied`), `triage_correct`, `playbook_id`, `mitre`, `deviations`, `approval`, `kb_refs`; run `metrics_json` |
+| Runs | SQLite `runs` table (`data/blueshift.db`), `cases_json` (`CasePublic`) | per-case `outcome` (`true_positive` \| `false_positive` \| `containment_denied`, **or null for unclosed cases**), `triage_correct`, `playbook_id`, `mitre`, `deviations`, `approval`, `requested_action`/`requested_target` (new in `594e3a6`), `kb_refs`; run `metrics_json`; run `status` ∈ done/cancelled/error (cancelled runs persist since `594e3a6`) |
 
 ### 2.2 Existing conventions to follow
 - Env config: `BLUESHIFT_*` vars in `.env` / `.env.example` (e.g. `BLUESHIFT_DB`, `BLUESHIFT_SCENARIOS_FILE`).
@@ -198,8 +199,8 @@ CREATE INDEX tech_source        IF NOT EXISTS FOR (n:Technique) ON (n.source);
 | `Tactic` | `name` | sources (list, e.g. `["enterprise","mobile"]`) | derived from catalog |
 | `Playbook` | `id` | name, priority, allowed_actions, match_keywords | runbook.yaml |
 | `Outcome` | `value` | — | `true_positive`, `false_positive`, `containment_denied` |
-| `Run` | `run_id` | created_at, kind, status, model, sla_attainment, triage_accuracy, runbook_adherence | runs table (compact metrics only) |
-| `Case` | `(run_id, id)` | alert_id, title, severity, outcome, triage_correct, playbook_id, ground_truth, sla_state, mttr_min, n_deviations, n_actions, approval_status | runs.cases_json |
+| `Run` | `run_id` | created_at, kind (`shift`/`eval`/`bruteforce`), status (`done`/`cancelled`/`error`), model, sla_attainment, triage_accuracy, runbook_adherence | runs table (compact metrics only) |
+| `Case` | `(run_id, id)` | alert_id, title, severity, outcome (**nullable** — unclosed cases in cancelled/error runs get no `RESOLVED_AS` edge), triage_correct, playbook_id, ground_truth, sla_state, mttr_min, n_deviations, n_actions, approval_status, requested_action, requested_target | runs.cases_json |
 | `KBEntry` | `id` | kind, title, status, scenario_id, playbook_id, severity, entity_type, outcome, summary (≤200 chars) | knowledge.yaml + kb_entries |
 | `Meta` | `key` | graph_version, built_at, batch | projection bookkeeping |
 
@@ -410,6 +411,7 @@ Deterministic first (v1), LLM drafting optional (P4b, flag-gated):
 
 5. **Output:** `data/graph_proposals.json` (list, append-with-review: existing non-`accepted` proposals are replaced, `accepted` ones kept) + `GET /api/graph/proposals`. Optional `--llm` pass reuses the configured LLM endpoint (`BLUESHIFT_LLM_URL`) with a new `prompts.yaml` entry `graph_propose` to draft names/briefs/evidence text; LLM output only fills prose fields, never the tactic/technique selection.
 6. **Human loop:** reviewer edits `scenarios.yaml`; next rebuild changes the graph; proposal flips to `accepted`/`rejected` via `scripts/graph.py propose --review PROP-0001 --status accepted` (writes the proposals file only).
+7. **Current state (2026-12-20):** `data/graph_proposals.json` is populated — 35 drafts (PROP-0001…0035) from the Hermes coverage-analysis run ([report](0009-coverage-analysis-v1.md)); generator + claim-ledger logic in `scripts/coverage_analysis.py` (port to `projection.py` at P1). 100% coverage verified: 855/855 techniques, 18/18 tactics.
 
 ---
 
@@ -464,7 +466,9 @@ Implementer's diff checklist after P2 (values verified against the repo on 2026-
 
 ```text
 rebuild stats: scenarios=4 alerts=21 techniques=855 tactics=18 playbooks=5
-               iocs≈24 entities≈30 kb_entries≥10 runs=7 cases=7×5(closed where finished)
+               iocs≈24 entities≈30 kb_entries=48 (10 notes + 38 case drafts) runs=7 (4 shift + 3 eval, all done)
+               cases: 38 projected (outcome nullable on unclosed ones); draft counts per run vary (5–6) —
+               matches the "Dedupe / consolidate repeated cases" roadmap item, projection keeps them as-is
 selects distribution: bec_phishing=6 cloud_key_leak=5 insider_exfil=5 ransomware=4 default=1
 uses edges: 23 distinct technique ids referenced (21 ent + 2 mobile); alerts with mitre=[] keep no USES edge
 hotspots H1: T1078 (4 scenarios/4 alerts) #1; T1204.002 (3 scenarios) #2
