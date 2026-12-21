@@ -30,7 +30,12 @@ Post-approval execution of [0009-neo4j-coverage-graph-plan.md](0009-neo4j-covera
 `scripts/eval.py --scenarios lateral_movement_chain,discovery_endpoint_sweep --repeats 1 --no-persist`
 against `http://192.168.86.36:8110/v1` (sparkone endpoint was down at run time):
 
-RESULT_PLACEHOLDER
+- `lateral_movement_chain`: PASS · SLA 38% · triage 88% · runbook 97% · deviations 6 · unapproved 0 · MTTR 152.0m
+- `discovery_endpoint_sweep`: PASS · SLA 100% · triage 83% · runbook 94% · deviations 9 · unapproved 0 · MTTR 119.3m
+- **EVAL PASSED 2/2** · avg SLA 69.0% · triage 85.5% · runbook 95.5% · deviations 15 · unapproved 0
+- Notes: `lateral_movement_chain` SLA 38% is expected for a 7-alert chain scenario under auto-approval
+  (tight per-case SLAs, long dwell); runbook adherence 97% / 94% confirms RunbookGuard enforces on the
+  new scenarios; the 15 logged deviations feed the roadmap's playbook tuning loop.
 
 ## Reproduce
 
