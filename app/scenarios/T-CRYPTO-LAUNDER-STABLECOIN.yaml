@@ -1,0 +1,214 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the Crédit Mutuel Arkéa attack-chain stage: USDC withdrawals to exchange
+# wallets, swaps to ETH, instant swaps, Monero conversion and cross-chain bridging.
+# Detection and analyst context only — no swap, bridge, or mixing procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-CRYPTO-LAUNDER-STABLECOIN:
+  id: T-CRYPTO-LAUNDER-STABLECOIN
+  name: Stablecoin cash-out through ETH, instant swaps, Monero and bridges
+  company: Armorique Mutual
+  profile: 2,400 staff · French cooperative bank · financial crime, blockchain analytics, exchange partners, SAR workflow
+  brief: After the treasury theft, the crypto half of the proceeds is moving. USDC leaves exchange wallets in a burst, then hops through ETH swaps, instant-swap services, a Monero conversion, and cross-chain bridges.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    CHAIN-AN-01:
+      owner: Financial Crime
+      criticality: high
+      os: Ubuntu 24.04
+      services: Blockchain analytics, wallet clustering, bridge labels
+    SAR-WS-02:
+      owner: Financial Crime
+      criticality: high
+      os: Windows 11 24H2
+      services: SAR drafting, exchange freeze requests
+    EXCH-MON-01:
+      owner: Financial Crime
+      criticality: high
+      os: Ubuntu 24.04
+      services: Kraken / OKX / Crypto.com partner alerts
+    SIEM-FC-01:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Financial-crime correlation
+  users:
+    m.diallo:
+      name: Malik Diallo
+      dept: Financial Crime
+      role: Blockchain analyst
+      mfa: push
+      notes: Owns exchange freeze requests and hop tracing
+    l.roux:
+      name: Lea Roux
+      dept: Fraud
+      role: Mule-account investigator
+      mfa: push
+      notes: Ties fiat hops to the mule accounts that funded the exchanges
+    h.martin:
+      name: Helene Martin
+      dept: Financial Crime
+      role: SAR officer
+      mfa: push
+      notes: Files suspicious-activity reports; needs hop summary before noon
+    svc-chain:
+      name: Chain Analytics Feed
+      dept: Financial Crime
+      role: Service account
+      mfa: none
+      notes: Ingests exchange and bridge labels
+  iocs:
+    '0x71a4c0e19b2d4f88a1c0e77b9d3a5f12c8e04b21':
+      verdict: malicious
+      note: First-hop Ethereum wallet receiving USDC withdrawn from a Kraken contract wallet
+      mitre:
+      - T1657
+    '0x4c0e91aa27b3d6580f1e77a2a9d4b8105e6f33a1':
+      verdict: malicious
+      note: One of 15 destination wallets in the 21-hour USDC withdrawal burst
+      mitre:
+      - T1657
+    kraken-contract-wallet:
+      verdict: suspicious
+      note: Single Kraken contract wallet sourced 94.5% of the USDC withdrawals
+      mitre:
+      - T1657
+    uniswapx-settlement:
+      verdict: dual-use
+      note: DEX settlement path used to swap USDC proceeds into ETH
+      mitre:
+      - T1657
+      - T1102
+    wellwallet-instant:
+      verdict: suspicious
+      note: Instant-swap service observed after the ETH conversion
+      mitre:
+      - T1657
+      - T1102
+    wagyu-xmr:
+      verdict: malicious
+      note: Conversion path from ETH proceeds toward Monero
+      mitre:
+      - T1657
+      - T1027
+    203.0.113.88:
+      verdict: suspicious
+      note: Exchange API source for the withdrawal burst; not an Armorique egress
+      mitre:
+      - T1078
+  alerts:
+  - id: ALT-24500
+    title: USDC withdrawal burst from exchange to 15 Ethereum wallets
+    source: Exchange partner
+    severity: critical
+    entity: EXCH-MON-01
+    entity_type: host
+    signal: Stablecoin proceeds withdrawn in bulk to a prepared wallet set
+    evidence:
+    - 08:05 EXCH-MON-01 Kraken partner alert — 95 USDC transfers totaling ~$108.6M over ~21 hours
+    - 94.5% sourced from a single Kraken contract wallet; 15 Ethereum destinations
+    - Destination 0x71a4c0e19b2d4f88a1c0e77b9d3a5f12c8e04b21 is in warming cluster CL-18
+    - Fiat that funded the exchange credits traces to mule accounts that received Armorique instant payments
+    ground_truth: true_positive
+    attack_type: Stablecoin withdrawal of theft proceeds
+    arrival_min: 0
+    recommended_action:
+      action: block_ip
+      target: EXCH-MON-01
+    mitre:
+    - T1657
+    - T1078
+  - id: ALT-24501
+    title: USDC swapped to ETH in a four-hour DEX window
+    source: Blockchain analytics
+    severity: high
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: Stolen stablecoin converted to ETH through a DEX settlement path
+    evidence:
+    - 08:14 CHAIN-AN-01 ~$63M USDC swapped to 27,553 ETH in ~4 hours
+    - Settlement path labeled uniswapx-settlement; swaps split across the 15 first-hop wallets
+    - No Armorique customer wallet in the swap set
+    - m.diallo opened freeze requests with the exchange before the last swap confirmed
+    ground_truth: true_positive
+    attack_type: Crypto conversion of theft proceeds
+    arrival_min: 10
+    mitre:
+    - T1657
+    - T1102
+  - id: ALT-24502
+    title: ETH moved through instant-swap services after the DEX hop
+    source: Blockchain analytics
+    severity: high
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: Instant-swap services used to break the ETH trail
+    evidence:
+    - 08:26 hops from the DEX wallets into wellwallet-instant and a second instant-swap label Kyrrex
+    - Swap sizes irregular; several hops completed in under 3 minutes
+    - Output addresses not previously in cluster CL-18
+    - Analytics confidence on the service labels is medium; freeze still requested
+    ground_truth: true_positive
+    attack_type: Instant-swap layering of crypto proceeds
+    arrival_min: 18
+    mitre:
+    - T1657
+    - T1102
+    - T1090
+  - id: ALT-24503
+    title: Portion of proceeds converted toward Monero
+    source: Blockchain analytics
+    severity: high
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: Instant-swap output converted onto a Monero path
+    evidence:
+    - 08:38 CHAIN-AN-01 labeled a conversion toward Monero via wagyu-xmr
+    - Input was ETH from the instant-swap hop, not a customer cash-out
+    - After the conversion the transparent trail ends; SAR needs the last transparent hop
+    - h.martin asked for the pre-conversion wallet list before filing
+    ground_truth: true_positive
+    attack_type: Privacy-coin conversion of theft proceeds
+    arrival_min: 27
+    mitre:
+    - T1657
+    - T1027
+    - T1102
+  - id: ALT-24504
+    title: Cross-chain bridge hops after the ETH swaps
+    source: Blockchain analytics
+    severity: medium
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: Remaining transparent proceeds bridged off Ethereum
+    evidence:
+    - 08:49 bridge deposits from two post-swap wallets to a labeled cross-chain bridge
+    - Destination chain credits appeared 11 minutes later on a different cluster
+    - Bridge amounts smaller than the USDC burst; consistent with splitting the remainder
+    - No Armorique customer bridge activity in the same window
+    ground_truth: true_positive
+    attack_type: Cross-chain movement of theft proceeds
+    arrival_min: 36
+    mitre:
+    - T1657
+    - T1102
+  - id: ALT-24505
+    title: Customer swapped USDC to ETH on a declared exchange account
+    source: Exchange partner
+    severity: low
+    entity: EXCH-MON-01
+    entity_type: host
+    signal: Known customer rebalanced a declared crypto holding
+    evidence:
+    - 09:01 customer C-228110 swapped $1,200 USDC to ETH on a declared Kraken account
+    - Wallet already on the KYC file; source of funds is the earlier declared withdrawal
+    - No overlap with cluster CL-18 or the 15 first-hop wallets
+    ground_truth: false_positive
+    attack_type: Declared customer stablecoin rebalance
+    arrival_min: 48
+    mitre: []
