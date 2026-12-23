@@ -1,0 +1,198 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the Crédit Mutuel Arkéa attack-chain stage: money-service-business
+# laundering of the fiat half through Western Union by a separate crew.
+# Detection and analyst context only — no cash-out or structuring procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-MSB-FIAT-LAUNDER:
+  id: T-MSB-FIAT-LAUNDER
+  name: Money-service-business laundering of the fiat half
+  company: Armorique Mutual
+  profile: 2,400 staff · French cooperative bank · financial crime, MSB partner alerts, correspondent monitoring, SAR workflow
+  brief: The euro half of the theft did not follow the crypto path. Correspondent and MSB alerts show cash-out through Western Union, handled by a crew that does not overlap the wallet cluster.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    FRAUD-WS-06:
+      owner: Fraud
+      criticality: high
+      os: Windows 11 24H2
+      services: Mule-account casework, MSB alerts
+    MSB-MON-01:
+      owner: Financial Crime
+      criticality: high
+      os: Ubuntu 24.04
+      services: Western Union partner feed, payout clustering
+    SAR-WS-02:
+      owner: Financial Crime
+      criticality: high
+      os: Windows 11 24H2
+      services: SAR drafting
+    SIEM-FC-01:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Financial-crime correlation
+  users:
+    l.roux:
+      name: Lea Roux
+      dept: Fraud
+      role: Mule-account investigator
+      mfa: push
+      notes: Ties MSB payouts back to mule accounts
+    h.martin:
+      name: Helene Martin
+      dept: Financial Crime
+      role: SAR officer
+      mfa: push
+      notes: Files the fiat-half SAR separately from the crypto hop report
+    n.costa:
+      name: Nuno Costa
+      dept: Financial Crime
+      role: MSB analyst
+      mfa: push
+      notes: Reviews Western Union partner alerts and payout geography
+    svc-msb:
+      name: MSB Partner Feed
+      dept: Financial Crime
+      role: Service account
+      mfa: none
+      notes: Ingests Western Union send and payout events
+  iocs:
+    FR76 1880 6000 0100 0000 7781 220:
+      verdict: suspicious
+      note: Mule account that received Armorique instant payments and later funded MSB sends
+      mitre:
+      - T1657
+      - T1585
+    WU-MTCN-8841209931:
+      verdict: suspicious
+      note: Western Union control number in the first payout cluster after the theft
+      mitre:
+      - T1657
+    WU-MTCN-8841209948:
+      verdict: suspicious
+      note: Second control number; payout city differs, sender identity matches the mule cluster
+      mitre:
+      - T1657
+    198.51.100.42:
+      verdict: suspicious
+      note: MSB agent terminal range with repeated payouts to the same collector set
+      mitre:
+      - T1657
+      - T1583
+    westernunion.example:
+      verdict: benign
+      note: Known MSB partner domain on the financial-crime allowlist
+      mitre: []
+  alerts:
+  - id: ALT-24600
+    title: Mule accounts funded Western Union sends after instant-payment credits
+    source: MSB partner
+    severity: critical
+    entity: MSB-MON-01
+    entity_type: host
+    signal: Fiat proceeds moved from mule accounts into money-service-business sends
+    evidence:
+    - 08:08 MSB-MON-01 Western Union partner feed — sends funded from FR76 1880 6000 0100 0000 7781 220
+    - Credits into that IBAN were Armorique SEPA Instant payments from the treasury burst
+    - Send volume on the fiat half estimated near €100M across the crew window
+    - Wallet cluster CL-18 does not appear in this path
+    ground_truth: true_positive
+    attack_type: MSB cash-out of theft proceeds
+    arrival_min: 0
+    recommended_action:
+      action: block_ip
+      target: MSB-MON-01
+    mitre:
+    - T1657
+    - T1585
+  - id: ALT-24601
+    title: Payout cluster at Western Union agents with repeated collectors
+    source: MSB partner
+    severity: high
+    entity: MSB-MON-01
+    entity_type: host
+    signal: Cash pickups concentrated on a small collector set across several cities
+    evidence:
+    - 08:17 WU-MTCN-8841209931 and WU-MTCN-8841209948 paid out to collectors sharing two phone numbers
+    - Agent terminal range 198.51.100.42 handled 11 payouts in 90 minutes
+    - Collector names do not match the mule-account holders
+    - n.costa tagged the pattern as a separate cash-out crew
+    ground_truth: true_positive
+    attack_type: MSB payout clustering
+    arrival_min: 9
+    mitre:
+    - T1657
+    - T1583
+    - T1585
+  - id: ALT-24602
+    title: Separate crew — no overlap with crypto wallet cluster
+    source: Financial-crime SIEM
+    severity: high
+    entity: SIEM-FC-01
+    entity_type: host
+    signal: Fiat MSB path and crypto path share the theft origin but not the operators
+    evidence:
+    - 08:25 SIEM-FC-01 join — mule IBANs fund both exchange deposits and Western Union sends
+    - Device fingerprints on MSB sends do not match the wallet-warming cluster
+    - Crypto hops continue in parallel; this crew stays on the fiat rail
+    - h.martin opened a second SAR track for the MSB half
+    ground_truth: true_positive
+    attack_type: Split laundering crew on the fiat half
+    arrival_min: 17
+    mitre:
+    - T1657
+    - T1585
+  - id: ALT-24603
+    title: Structured MSB sends below partner review thresholds
+    source: MSB partner
+    severity: medium
+    entity: MSB-MON-01
+    entity_type: host
+    signal: Repeated Western Union sends sized under the partner's automatic review line
+    evidence:
+    - 08:36 40 sends from the mule cluster, each just under the partner review threshold
+    - Same sender identity file used across three agent locations
+    - Aggregate still maps to the treasury theft window
+    - Partner asked Armorique whether the funding IBANs are in the incident set — they are
+    ground_truth: true_positive
+    attack_type: Structured MSB sends of theft proceeds
+    arrival_min: 26
+    mitre:
+    - T1657
+    - T1030
+  - id: ALT-24604
+    title: Customer sent a Western Union transfer to family abroad
+    source: MSB partner
+    severity: low
+    entity: MSB-MON-01
+    entity_type: host
+    signal: Retail customer used Western Union for a declared family remittance
+    evidence:
+    - 08:50 customer C-190044 sent €280 to a family beneficiary used twice last year
+    - Funding account is the customer's salary account; no mule IBAN
+    - Amount and corridor match the customer's prior remittances
+    ground_truth: false_positive
+    attack_type: Legitimate family remittance
+    arrival_min: 38
+    mitre: []
+  - id: ALT-24605
+    title: Correspondent asked Armorique to confirm a returned MSB funding debit
+    source: Fraud intel
+    severity: low
+    entity: FRAUD-WS-06
+    entity_type: host
+    signal: Receiving bank returned an MSB funding debit after a customer dispute
+    evidence:
+    - 09:03 correspondent return on a €90 Western Union funding debit
+    - Customer C-190044 disputed a duplicate; bank reversed the second debit
+    - No link to the mule cluster or the treasury theft
+    ground_truth: false_positive
+    attack_type: Customer dispute on a retail MSB debit
+    arrival_min: 47
+    mitre: []

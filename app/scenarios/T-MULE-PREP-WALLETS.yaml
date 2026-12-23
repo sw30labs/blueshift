@@ -1,0 +1,205 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the Crédit Mutuel Arkéa attack-chain prep stage: genuine accounts at other
+# banks opened under false identities, and crypto wallets warmed before the theft.
+# Detection and analyst context only — no account-opening or wallet-warming procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-MULE-PREP-WALLETS:
+  id: T-MULE-PREP-WALLETS
+  name: False-identity mule accounts and warmed crypto wallets
+  company: Armorique Mutual
+  profile: 2,400 staff · French cooperative bank · KYC, fraud intel, blockchain analytics, correspondent monitoring
+  brief: Fraud intel flags a cluster of newly opened accounts at other European banks and a set of crypto wallets that have been receiving small exchange withdrawals for months. None of the accounts belong to Armorique customers. The pattern looks like preparation, not a live theft.
+  threat_level: ELEVATED
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    FRAUD-WS-06:
+      owner: Fraud
+      criticality: high
+      os: Windows 11 24H2
+      services: Mule-account casework, correspondent alerts
+    KYC-APP-02:
+      owner: Compliance
+      criticality: high
+      os: Ubuntu 24.04
+      services: Customer onboarding, identity proofing
+    CHAIN-AN-01:
+      owner: Financial Crime
+      criticality: high
+      os: Ubuntu 24.04
+      services: Blockchain analytics, wallet clustering
+    SIEM-FC-01:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Financial-crime correlation
+  users:
+    l.roux:
+      name: Lea Roux
+      dept: Fraud
+      role: Mule-account investigator
+      mfa: push
+      notes: Handles inbound correspondent mule alerts
+    m.diallo:
+      name: Malik Diallo
+      dept: Financial Crime
+      role: Blockchain analyst
+      mfa: push
+      notes: Reviews wallet-warming clusters from exchange partners
+    a.morel:
+      name: Aline Morel
+      dept: Compliance
+      role: KYC operations lead
+      mfa: push
+      notes: Owns identity-proofing exceptions
+    svc-chain:
+      name: Chain Analytics Feed
+      dept: Financial Crime
+      role: Service account
+      mfa: none
+      notes: Pulls exchange withdrawal labels; no payment authority
+  iocs:
+    FR76 1880 6000 0100 0000 7781 220:
+      verdict: suspicious
+      note: Account at another EU bank opened 11 days ago under a thin identity file
+      mitre:
+      - T1585
+      - T1657
+    BE68 5390 0754 7034:
+      verdict: suspicious
+      note: Belgian account in the same identity cluster; device fingerprint shared with three others
+      mitre:
+      - T1585
+    '0x71a4c0e19b2d4f88a1c0e77b9d3a5f12c8e04b21':
+      verdict: suspicious
+      note: Ethereum wallet first funded by small Kraken withdrawals in May; 14 similar wallets in cluster
+      mitre:
+      - T1583
+      - T1657
+    '0x90bb12d4e7c1a308f6d55a91c0e4b2781a6f33d0':
+      verdict: suspicious
+      note: Second wallet in the warming cluster; Crypto.com withdrawals since spring
+      mitre:
+      - T1583
+    kraken.example:
+      verdict: benign
+      note: Known exchange domain used by the analytics feed
+      mitre: []
+  alerts:
+  - id: ALT-24400
+    title: Correspondent alert — newly opened accounts with thin identity files
+    source: Fraud intel
+    severity: high
+    entity: FRAUD-WS-06
+    entity_type: host
+    signal: Genuine accounts at other European banks opened under false or synthetic identities
+    evidence:
+    - 08:10 correspondent feed listed 7 accounts opened Jul–Oct at three EU banks
+    - Identity files reuse the same proof-of-address template with different names
+    - Device fingerprint DFP-19A2 seen on 4 of the 7 openings
+    - None of the holders are Armorique Mutual customers; accounts later received instant credits
+    ground_truth: true_positive
+    attack_type: False-identity mule account preparation
+    arrival_min: 0
+    recommended_action:
+      action: block_ip
+      target: FRAUD-WS-06
+    mitre:
+    - T1585
+    - T1586
+    - T1657
+  - id: ALT-24401
+    title: Shared device and mailbox pattern across mule openings
+    source: Fraud intel
+    severity: medium
+    entity: KYC-APP-02
+    entity_type: host
+    signal: Account-establishment infrastructure reused across supposedly unrelated holders
+    evidence:
+    - 08:18 KYC graph — 7 holders share 2 recovery mailboxes and 1 handset IMEI
+    - Openings clustered on weekday evenings; first funding delayed 9–20 days
+    - One holder name matches a beneficiary string later seen on a treasury payment
+    - a.morel confirmed Armorique onboarding would have failed the same proofing pack
+    ground_truth: true_positive
+    attack_type: Established mule accounts with shared infrastructure
+    arrival_min: 9
+    mitre:
+    - T1585
+    - T1585.002
+    - T1583
+  - id: ALT-24402
+    title: Crypto wallets warmed by repeated small exchange withdrawals
+    source: Blockchain analytics
+    severity: high
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: Cluster of wallets receiving small Kraken and Crypto.com withdrawals over months
+    evidence:
+    - 08:24 CHAIN-AN-01 cluster CL-18 — 18 wallets, 12 active since spring
+    - 132 withdrawals from Kraken and Crypto.com between May and October, each under €2,000
+    - Wallets then sat idle; no Armorique customer deposit addresses in the cluster
+    - m.diallo tagged the cluster as warming, not customer cash-out
+    ground_truth: true_positive
+    attack_type: Crypto wallet preparation ahead of theft
+    arrival_min: 16
+    mitre:
+    - T1583
+    - T1583.006
+    - T1657
+  - id: ALT-24403
+    title: Warmed wallets later receive funds from mule-account cash-out
+    source: Blockchain analytics
+    severity: critical
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: Prep-stage wallets are the first hop after fiat leaves the mule accounts
+    evidence:
+    - 08:37 exchange partner reports fiat from FR76 1880 6000 0100 0000 7781 220 converted and withdrawn
+    - Destination 0x71a4c0e19b2d4f88a1c0e77b9d3a5f12c8e04b21 is in cluster CL-18
+    - Same wallet had only small warming withdrawals until this credit
+    - Links the false-identity accounts to the warmed wallet set
+    ground_truth: true_positive
+    attack_type: Prep infrastructure used for theft proceeds
+    arrival_min: 25
+    recommended_action:
+      action: block_ip
+      target: CHAIN-AN-01
+    mitre:
+    - T1657
+    - T1583
+    - T1585
+  - id: ALT-24404
+    title: Customer opened a second current account after relocation
+    source: KYC workflow
+    severity: low
+    entity: KYC-APP-02
+    entity_type: host
+    signal: Existing Armorique customer opened an additional account with updated address
+    evidence:
+    - 08:48 existing customer C-441902 opened a second current account after moving to Lyon
+    - Identity proofing passed; device fingerprint matches the customer's phone on file
+    - No shared mailbox with the mule cluster
+    - Branch confirmed the relocation documents
+    ground_truth: false_positive
+    attack_type: Legitimate additional account opening
+    arrival_min: 36
+    mitre: []
+  - id: ALT-24405
+    title: Retail customer withdrew to a personal exchange wallet
+    source: Blockchain analytics
+    severity: low
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: Known customer cashed out savings to a self-hosted wallet already on file
+    evidence:
+    - 08:55 customer C-228110 withdrew €800 to wallet 0x11aa... already declared in KYC
+    - Wallet age 3 years; no overlap with cluster CL-18
+    - Source of funds is salary credits; no mule-account hop
+    ground_truth: false_positive
+    attack_type: Declared customer crypto withdrawal
+    arrival_min: 44
+    mitre: []

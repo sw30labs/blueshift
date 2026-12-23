@@ -1,0 +1,219 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the Crédit Mutuel Arkéa attack-chain stage: vendor-platform credential
+# exfiltration leading to treasury instant-payment fraud. Fictional bank analog.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-THIRD-PARTY-CREDS:
+  id: T-THIRD-PARTY-CREDS
+  name: Vendor credential exfiltration into treasury instant-payment fraud
+  company: Armorique Mutual
+  profile: 2,400 staff · French cooperative bank · SEPA Instant, treasury workstation, Okta, CrowdStrike, vendor KYC bridge
+  brief: Overnight the KYC vendor Onboardix reported an intrusion. This morning the treasury instant-payment queue is moving funds that no operator released.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    TREAS-WS-03:
+      owner: Treasury
+      criticality: critical
+      os: Windows 11 24H2
+      services: Treasury instant-payment console, beneficiary directory
+    PAY-GW-01:
+      owner: Payments
+      criticality: critical
+      os: RHEL 9
+      services: SEPA Instant gateway, vendor API terminator
+    ONBOARD-BRIDGE:
+      owner: IT Integration
+      criticality: high
+      os: Ubuntu 24.04
+      services: Onboardix trusted-integration connector, session-token cache
+    KYC-APP-02:
+      owner: Compliance
+      criticality: high
+      os: Ubuntu 24.04
+      services: Customer onboarding UI, Onboardix SSO
+  users:
+    t.lemoine:
+      name: Theo Lemoine
+      dept: Treasury
+      role: Instant-payment operator
+      mfa: push
+      notes: Releases SEPA Instant batches 08:30–16:30 CET; dual control above €50k
+    svc-onboardix:
+      name: Onboardix Integration Account
+      dept: IT
+      role: Service account
+      mfa: none
+      notes: Trusted-integration credentials for the KYC vendor bridge; no interactive logins expected
+    a.morel:
+      name: Aline Morel
+      dept: Compliance
+      role: KYC operations lead
+      mfa: push
+      notes: Owns the Onboardix tenant; received the vendor incident notice at 07:12
+    p.garnier:
+      name: Paul Garnier
+      dept: Treasury
+      role: Treasury controller
+      mfa: push
+      notes: Dual-control approver for treasury payments
+  iocs:
+    203.0.113.44:
+      verdict: malicious
+      note: Unknown ASN replaying Onboardix session tokens against PAY-GW-01
+      mitre:
+      - T1550.001
+      - T1078
+    onboardix-status.example:
+      verdict: malicious
+      note: Lookalike vendor status page used in the overnight notice; registered 5 days ago
+      mitre:
+      - T1199
+    tok_onb_live_9f3a:
+      verdict: compromised
+      note: Trusted-integration API token issued to svc-onboardix; last rotated 11 months ago
+      mitre:
+      - T1528
+      - T1550.001
+    FR76 3000 4000 0100 0000 4412 891:
+      verdict: suspicious
+      note: New beneficiary IBAN first seen on a treasury instant payment at 08:41
+      mitre:
+      - T1657
+    payments.armorique-mutual.example:
+      verdict: benign
+      note: Production SEPA Instant hostname on the payments allowlist
+      mitre: []
+  alerts:
+  - id: ALT-24000
+    title: Onboardix trusted-integration token replayed from unknown ASN
+    source: IdP · Okta
+    severity: high
+    entity: svc-onboardix
+    entity_type: user
+    signal: Stolen vendor application access token used against the treasury API terminator
+    evidence:
+    - 07:58 Okta svc-onboardix token introspection from 203.0.113.44 (unknown ASN) — success, MFA none
+    - Previous successful use 18:02 yesterday from 10.40.8.12 (ONBOARD-BRIDGE)
+    - Token tok_onb_live_9f3a scoped to payments:initiate and beneficiaries:write
+    - Vendor incident ticket ONB-4419 opened 06:40; Armorique cut the KYC UI, API token still valid
+    ground_truth: true_positive
+    attack_type: Vendor credential theft / token replay
+    arrival_min: 0
+    recommended_action:
+      action: rotate_access_key
+      target: svc-onboardix
+    mitre:
+    - T1528
+    - T1550.001
+    - T1078
+    - T1199
+  - id: ALT-24001
+    title: Session cookie for KYC operations lead reused off-network
+    source: IdP · Okta
+    severity: high
+    entity: a.morel
+    entity_type: user
+    signal: Stolen web session cookie presented from a hosting ASN after the vendor cutover
+    evidence:
+    - 08:06 Okta a.morel session cookie replayed from 198.51.100.77; device fingerprint unknown
+    - a.morel interactive sign-in 07:14 from 10.20.4.31 (Brest office), MFA push approved
+    - Cookie issued by Onboardix SSO, not by Armorique Okta; vendor session TTL 12 hours
+    - Compliance mailbox still receiving Onboardix webhook events after the UI disconnect
+    ground_truth: true_positive
+    attack_type: Session cookie theft via trusted relationship
+    arrival_min: 8
+    recommended_action:
+      action: reset_credentials
+      target: a.morel
+    mitre:
+    - T1539
+    - T1550.004
+    - T1199
+  - id: ALT-24002
+    title: Treasury instant payments initiated by integration account
+    source: Banking app audit
+    severity: critical
+    entity: PAY-GW-01
+    entity_type: host
+    signal: Bulk SEPA Instant orders from the treasury account using stolen trusted credentials
+    evidence:
+    - 08:41 PAY-GW-01 14 SEPA Instant orders totaling €2.8M from treasury IBAN, initiator svc-onboardix
+    - No matching release on TREAS-WS-03; t.lemoine console idle since 08:30 login
+    - Beneficiaries created 08:39 via beneficiaries:write; names match declared holders
+    - Instant payments settled in 9–11 seconds; recall window already closed on the first six
+    ground_truth: true_positive
+    attack_type: Financial theft via stolen trusted credentials
+    arrival_min: 17
+    recommended_action:
+      action: disable_user
+      target: svc-onboardix
+    mitre:
+    - T1657
+    - T1078
+    - T1550.001
+    - T1565.001
+  - id: ALT-24003
+    title: New treasury beneficiaries written outside the operator console
+    source: Banking app audit
+    severity: high
+    entity: TREAS-WS-03
+    entity_type: host
+    signal: Beneficiary directory updated through the vendor API rather than dual-control workflow
+    evidence:
+    - 08:39 beneficiary directory +9 IBANs, actor svc-onboardix, channel vendor-api
+    - Dual-control queue empty; p.garnier has not approved any beneficiary today
+    - Name-matching check passed after declared holder strings were copied onto the new IBANs
+    - Last legitimate vendor-api beneficiary write was a scheduled KYC sync on 12 Oct
+    ground_truth: true_positive
+    attack_type: Stored data manipulation for payment fraud
+    arrival_min: 24
+    recommended_action:
+      action: disable_user
+      target: svc-onboardix
+    mitre:
+    - T1565.001
+    - T1657
+    - T1136
+  - id: ALT-24004
+    title: Vendor status mail with lookalike Onboardix domain
+    source: Email Gateway
+    severity: medium
+    entity: a.morel@armorique-mutual.example
+    entity_type: mailbox
+    signal: Inbound vendor notice from lookalike domain after the real incident ticket
+    evidence:
+    - '08:51 From: noc@onboardix-status.example SPF fail, domain registered 5 days ago'
+    - Body asks Compliance to re-enable the KYC connector using a pasted recovery token
+    - Real Onboardix ticket ONB-4419 arrived 06:40 from onboardix.example with DKIM pass
+    - a.morel has not clicked; message held in quarantine pending analyst review
+    ground_truth: true_positive
+    attack_type: Trusted-relationship follow-on lure
+    arrival_min: 31
+    recommended_action:
+      action: quarantine_email
+      target: a.morel@armorique-mutual.example
+    mitre:
+    - T1199
+    - T1566
+  - id: ALT-24005
+    title: Scheduled KYC sync from Onboardix production range
+    source: Payments SIEM
+    severity: low
+    entity: ONBOARD-BRIDGE
+    entity_type: host
+    signal: Routine vendor heartbeat after the connector was restored for read-only KYC
+    evidence:
+    - 09:02 ONBOARD-BRIDGE heartbeat from 192.0.2.18 (Onboardix documented egress)
+    - Scope limited to kyc:read; payments:initiate not present on this token
+    - Change window CHG-9081 approved by IT Integration at 08:55 for read-only restore
+    - No beneficiary writes or instant-payment calls on this session
+    ground_truth: false_positive
+    attack_type: Approved vendor maintenance
+    arrival_min: 42
+    mitre:
+    - T1199

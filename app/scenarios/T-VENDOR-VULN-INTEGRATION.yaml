@@ -1,0 +1,215 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the Crédit Mutuel Arkéa attack-chain stage: exploited vulnerability in a
+# connected vendor platform, with the integration cut before anyone knows credentials
+# were stolen. Fictional bank analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-VENDOR-VULN-INTEGRATION:
+  id: T-VENDOR-VULN-INTEGRATION
+  name: Vendor platform vulnerability with integration cut before credential theft is known
+  company: Armorique Capital
+  profile: 180 staff · private-equity arm of a cooperative bank · vendor KYC/onboarding, Okta, CrowdStrike, M365
+  brief: Onboardix, the KYC vendor wired into Armorique Capital onboarding, reports a platform vulnerability. The SOC cuts the connector. Nobody can yet say whether trusted credentials left with the attacker.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    ONBOARD-BRIDGE:
+      owner: IT Integration
+      criticality: high
+      os: Ubuntu 24.04
+      services: Onboardix trusted-integration connector, API key vault reference
+    KYC-APP-02:
+      owner: Compliance
+      criticality: high
+      os: Ubuntu 24.04
+      services: PE investor onboarding, Onboardix SSO
+    PE-WS-11:
+      owner: Investments
+      criticality: medium
+      os: Windows 11 24H2
+      services: Deal workspace, investor KYC review
+    VAULT-INT-01:
+      owner: IT
+      criticality: critical
+      os: HashiCorp Vault
+      services: Vendor API keys, session-token cache secrets
+  users:
+    a.morel:
+      name: Aline Morel
+      dept: Compliance
+      role: KYC operations lead
+      mfa: push
+      notes: Tenant owner for Onboardix; received the vendor advisory at 07:12
+    svc-onboardix:
+      name: Onboardix Integration Account
+      dept: IT
+      role: Service account
+      mfa: none
+      notes: Holds trusted-integration credentials for investor onboarding; rotation overdue
+    j.caron:
+      name: Julie Caron
+      dept: IT Integration
+      role: Integration engineer
+      mfa: push
+      notes: Cut the Onboardix connector at 07:41 on SOC request
+    d.nguyen:
+      name: David Nguyen
+      dept: Investments
+      role: Associate
+      mfa: push
+      notes: Reviews investor KYC packs in Onboardix weekly
+  iocs:
+    198.51.100.19:
+      verdict: malicious
+      note: Source of anomalous Onboardix admin API calls in the vendor advisory timeline
+      mitre:
+      - T1190
+      - T1199
+    onboardix.example:
+      verdict: benign
+      note: Production KYC vendor domain; still trusted after the connector cut
+      mitre:
+      - T1199
+    key_onb_int_44c1:
+      verdict: compromised
+      note: Long-lived integration API key referenced by ONBOARD-BRIDGE; last seen in vendor audit export
+      mitre:
+      - T1552
+      - T1528
+    status.onboardix-help.example:
+      verdict: suspicious
+      note: Unofficial status hostname cited in a forwarded advisory; not on the vendor allowlist
+      mitre:
+      - T1199
+    10.40.8.12:
+      verdict: benign
+      note: ONBOARD-BRIDGE internal address
+      mitre: []
+  alerts:
+  - id: ALT-24100
+    title: Vendor advisory — public-facing Onboardix application exploited
+    source: Vendor notice
+    severity: high
+    entity: KYC-APP-02
+    entity_type: host
+    signal: Connected KYC platform reports exploitation of a public-facing application
+    evidence:
+    - 07:12 Onboardix advisory ONB-4419 — public-facing onboarding app exploited overnight
+    - Armorique Capital tenant listed among connected customers; PE investor files in scope at the vendor
+    - Advisory does not say whether session tokens, API keys, or trusted-integration credentials were taken
+    - Last successful Armorique sync 06:55 from ONBOARD-BRIDGE; no local exploit telemetry on KYC-APP-02
+    ground_truth: true_positive
+    attack_type: Third-party platform exploitation
+    arrival_min: 0
+    recommended_action:
+      action: reset_credentials
+      target: svc-onboardix
+    mitre:
+    - T1190
+    - T1199
+    - T1195.002
+  - id: ALT-24101
+    title: Integration connector cut while API key remains valid
+    source: Change audit
+    severity: high
+    entity: ONBOARD-BRIDGE
+    entity_type: host
+    signal: Trusted relationship disabled at the UI while stored vendor credentials stay active
+    evidence:
+    - 07:41 j.caron disabled the Onboardix connector; investor onboarding UI returns 503
+    - VAULT-INT-01 still holds key_onb_int_44c1; no rotation ticket opened
+    - Okta still accepts tokens minted for svc-onboardix until explicit revoke
+    - 'SOC note on INC-2207: connection cut, credential theft not confirmed'
+    ground_truth: true_positive
+    attack_type: Incomplete containment of trusted integration
+    arrival_min: 9
+    recommended_action:
+      action: rotate_access_key
+      target: svc-onboardix
+    mitre:
+    - T1199
+    - T1552
+    - T1078
+  - id: ALT-24102
+    title: Vendor audit export shows integration key used after Armorique cutover
+    source: Vendor notice
+    severity: critical
+    entity: svc-onboardix
+    entity_type: user
+    signal: Trusted-integration credential used from outside Armorique after the connector was cut
+    evidence:
+    - 08:04 Onboardix audit excerpt — key_onb_int_44c1 authenticated at 07:49 from 198.51.100.19
+    - Call listed scopes payments-adjacent profile export and token mint; Armorique UI was already down
+    - 198.51.100.19 is not in Onboardix documented egress and not in Armorique NAT ranges
+    - Confirms authentication elements were usable after the cut; local logs never saw the call
+    ground_truth: true_positive
+    attack_type: Stolen vendor integration credentials
+    arrival_min: 18
+    recommended_action:
+      action: rotate_access_key
+      target: svc-onboardix
+    mitre:
+    - T1528
+    - T1078.004
+    - T1199
+    - T1550.001
+  - id: ALT-24103
+    title: Session tokens for KYC reviewers still unrevoked
+    source: IdP · Okta
+    severity: high
+    entity: a.morel
+    entity_type: user
+    signal: Vendor-issued session cookies remain valid after the integration cut
+    evidence:
+    - 08:11 Okta still lists two Onboardix SSO sessions for a.morel issued 06:48 and 07:02
+    - Vendor session TTL 12 hours; Armorique cut did not trigger vendor-side revoke
+    - d.nguyen session from PE-WS-11 also still listed; last activity 07:05
+    - Helpdesk has no runbook step to revoke vendor sessions independently of Okta
+    ground_truth: true_positive
+    attack_type: Unrevoked vendor session material
+    arrival_min: 27
+    recommended_action:
+      action: reset_credentials
+      target: a.morel
+    mitre:
+    - T1539
+    - T1550.004
+    - T1199
+  - id: ALT-24104
+    title: Forwarded advisory points analysts at unofficial status host
+    source: Email Gateway
+    severity: medium
+    entity: j.caron@armorique-capital.example
+    entity_type: mailbox
+    signal: Internal forward of the vendor advisory rewritten with an unofficial status URL
+    evidence:
+    - '08:22 From: j.caron@armorique-capital.example — internal forward of ONB-4419'
+    - Body link rewritten to status.onboardix-help.example; original advisory cited status.onboardix.example
+    - j.caron says she pasted the vendor mail into chat and a colleague forwarded it back
+    - URL reputation unknown; no credential prompt observed on proxy logs
+    ground_truth: false_positive
+    attack_type: Noisy internal forward of vendor notice
+    arrival_min: 36
+    mitre:
+    - T1199
+  - id: ALT-24105
+    title: Investor KYC pack download from PE workspace during vendor outage
+    source: DLP · Netskope
+    severity: medium
+    entity: PE-WS-11
+    entity_type: host
+    signal: Associate downloaded cached KYC packs after the vendor UI went offline
+    evidence:
+    - 08:34 d.nguyen downloaded 6 cached investor KYC PDFs from the deal workspace
+    - Files already present locally from yesterday's review; no Onboardix API call
+    - Manager ticket INV-1182 asked for offline review while the connector is down
+    - DLP tagged investor identifiers; destination is the encrypted deal share
+    ground_truth: false_positive
+    attack_type: Approved offline KYC review
+    arrival_min: 44
+    mitre:
+    - T1213
