@@ -1,0 +1,213 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the Crédit Mutuel Arkéa attack-chain stage: fake beneficiary IBANs with
+# holder-matched names to pass sender-to-beneficiary name-matching checks.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-IBAN-NAME-MATCH:
+  id: T-IBAN-NAME-MATCH
+  name: Fake beneficiary IBANs with holder-matched names
+  company: Armorique Mutual
+  profile: 2,400 staff · French cooperative bank · SEPA Instant, VoP name-matching, treasury console, M365
+  brief: Verification-of-Payee is green on a cluster of new beneficiary IBANs. The names match declared holders. The IBANs themselves were never issued by the receiving bank.
+  threat_level: ELEVATED
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    TREAS-WS-03:
+      owner: Treasury
+      criticality: critical
+      os: Windows 11 24H2
+      services: Treasury payment console, beneficiary directory
+    VOP-SVC-01:
+      owner: Payments
+      criticality: high
+      os: RHEL 9
+      services: Verification of Payee name-matching, IBAN directory cache
+    PAY-GW-01:
+      owner: Payments
+      criticality: critical
+      os: RHEL 9
+      services: SEPA Instant gateway
+    CORE-BANK-01:
+      owner: IT
+      criticality: critical
+      os: Mainframe
+      services: Core banking, customer master
+  users:
+    t.lemoine:
+      name: Theo Lemoine
+      dept: Treasury
+      role: Instant-payment operator
+      mfa: push
+      notes: Adds beneficiaries for supplier and fund payments
+    p.garnier:
+      name: Paul Garnier
+      dept: Treasury
+      role: Treasury controller
+      mfa: push
+      notes: Dual-control approver; relies on VoP match as a release signal
+    s.bernard:
+      name: Sophie Bernard
+      dept: Payments
+      role: VoP operations analyst
+      mfa: push
+      notes: Owns name-matching exceptions and receiving-bank directory updates
+    svc-vop:
+      name: VoP Directory Sync
+      dept: Payments
+      role: Service account
+      mfa: none
+      notes: Nightly pull of receiving-bank account-holder directory
+  iocs:
+    FR76 3000 4000 0100 0000 4412 891:
+      verdict: suspicious
+      note: IBAN presented as Fortune-range retail account; receiving bank reports never issued
+      mitre:
+      - T1657
+      - T1565.001
+    FR76 3000 4000 0100 0000 4412 904:
+      verdict: suspicious
+      note: Sibling IBAN in the same unused range; holder string copied from a real supplier
+      mitre:
+      - T1657
+      - T1036.005
+    vop-directory.armorique-mutual.example:
+      verdict: benign
+      note: Internal VoP cache hostname
+      mitre: []
+    203.0.113.61:
+      verdict: malicious
+      note: Host that submitted the first batch of holder-matched beneficiary creates
+      mitre:
+      - T1565.001
+      - T1078
+    FR76 1290 7000 0100 0000 2201 447:
+      verdict: benign
+      note: Long-standing supplier IBAN; VoP match expected
+      mitre: []
+  alerts:
+  - id: ALT-24200
+    title: New beneficiary IBANs pass VoP with copied holder names
+    source: Banking app audit
+    severity: high
+    entity: VOP-SVC-01
+    entity_type: host
+    signal: Sender-to-beneficiary name-matching passed on IBANs the receiving bank does not recognise
+    evidence:
+    - 08:18 VOP-SVC-01 nine new IBANs returned MATCH; holder strings identical to declared suppliers
+    - Receiving-bank directory lookup for FR76 3000 4000 0100 0000 4412 891 — account never issued
+    - VoP compared the submitted name to the submitted name; IBAN existence was not a hard fail
+    - t.lemoine did not create these beneficiaries on TREAS-WS-03
+    ground_truth: true_positive
+    attack_type: Name-matching bypass with fake beneficiary IBANs
+    arrival_min: 0
+    recommended_action:
+      action: isolate_host
+      target: VOP-SVC-01
+    mitre:
+    - T1657
+    - T1565.001
+    - T1036.005
+  - id: ALT-24201
+    title: Beneficiary creates sourced from integration host, not treasury console
+    source: Banking app audit
+    severity: high
+    entity: PAY-GW-01
+    entity_type: host
+    signal: Beneficiary directory written by a non-operator channel using valid payment credentials
+    evidence:
+    - 08:16 PAY-GW-01 beneficiaries:write from 203.0.113.61, actor token scoped to treasury
+    - Channel vendor-api; TREAS-WS-03 audit shows no matching UI action
+    - Nine IBANs added in 40 seconds; dual-control queue not invoked
+    - Holder names taken from CORE-BANK-01 supplier master, including punctuation
+    ground_truth: true_positive
+    attack_type: Stored data manipulation of beneficiary records
+    arrival_min: 8
+    recommended_action:
+      action: reset_credentials
+      target: PAY-GW-01
+    mitre:
+    - T1565.001
+    - T1078
+    - T1136
+    - T1657
+  - id: ALT-24202
+    title: VoP cache served stale holder records for unused IBAN range
+    source: Payments SIEM
+    severity: medium
+    entity: VOP-SVC-01
+    entity_type: host
+    signal: Name-matching cache treated an unused IBAN range as known after a directory anomaly
+    evidence:
+    - 08:19 svc-vop cache hit for FR76 3000 4000 0100 0000 4412 904 with holder 'Atelier Nord SAS'
+    - Nightly directory pull at 02:10 did not contain that IBAN; cache insert at 08:15
+    - Insert actor not svc-vop; source process on VOP-SVC-01 unidentified
+    - s.bernard confirms Atelier Nord SAS is a real supplier with a different IBAN on file
+    ground_truth: true_positive
+    attack_type: Runtime data manipulation of name-matching cache
+    arrival_min: 15
+    recommended_action:
+      action: isolate_host
+      target: VOP-SVC-01
+    mitre:
+    - T1565.003
+    - T1565.001
+    - T1036.005
+  - id: ALT-24203
+    title: Instant payment queued to holder-matched fake IBAN
+    source: Banking app
+    severity: critical
+    entity: TREAS-WS-03
+    entity_type: host
+    signal: Treasury payment released after VoP MATCH was treated as beneficiary proof
+    evidence:
+    - 08:27 SEPA Instant €186,400 to FR76 3000 4000 0100 0000 4412 891, VoP MATCH
+    - p.garnier approved on the MATCH flag; receiving bank later returned AC01 unknown account
+    - Funds had already moved to a correspondent before the reject; recall requested
+    - Same holder string appears on the real Atelier Nord IBAN used last quarter
+    ground_truth: true_positive
+    attack_type: Financial theft after name-matching bypass
+    arrival_min: 23
+    recommended_action:
+      action: disable_user
+      target: p.garnier
+    mitre:
+    - T1657
+    - T1565.001
+    - T1036.005
+  - id: ALT-24204
+    title: Supplier asked to confirm a new IBAN with matching legal name
+    source: Email Gateway
+    severity: medium
+    entity: t.lemoine@armorique-mutual.example
+    entity_type: mailbox
+    signal: Treasury received a supplier IBAN-change request whose legal name matches the master record
+    evidence:
+    - '08:36 From: ap@atelier-nord.example DKIM pass, known supplier domain'
+    - Request attaches a bank letter for FR76 1290 7000 0100 0000 2201 447 — the IBAN already on file
+    - Letter confirms the existing account; no new IBAN proposed
+    - t.lemoine opened a ticket to file the confirmation; no directory change
+    ground_truth: false_positive
+    attack_type: Routine supplier bank-letter confirmation
+    arrival_min: 34
+    mitre:
+    - T1657
+  - id: ALT-24205
+    title: VoP NO_MATCH on a newly onboarded retail customer
+    source: Payments SIEM
+    severity: low
+    entity: VOP-SVC-01
+    entity_type: host
+    signal: Name-matching correctly failed for a retail payment with a mistyped holder name
+    evidence:
+    - 08:49 retail SEPA Instant €42.10, submitted name 'M. Dupont', directory name 'Marie Dupont'
+    - VoP returned NO_MATCH; payment held for customer confirmation
+    - IBAN exists at the receiving bank; customer corrected the name and released
+    - No treasury account involved
+    ground_truth: false_positive
+    attack_type: Expected VoP mismatch on retail payment
+    arrival_min: 46
+    mitre: []

@@ -1,0 +1,205 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the Crédit Mutuel Arkéa attack-chain stage: bulk instant payment orders
+# from a treasury account that clear in seconds with minimal controls.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-INSTANT-PAYMENT-BULK:
+  id: T-INSTANT-PAYMENT-BULK
+  name: Bulk instant payments from treasury with minimal controls
+  company: Armorique Mutual
+  profile: 2,400 staff · French cooperative bank · SEPA Instant, treasury account, core banking, Okta
+  brief: The treasury instant-payment rail is releasing a burst of orders. Each one clears in seconds. Dual control and velocity limits that apply to wires do not apply here.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    TREAS-WS-03:
+      owner: Treasury
+      criticality: critical
+      os: Windows 11 24H2
+      services: Treasury instant-payment console
+    PAY-GW-01:
+      owner: Payments
+      criticality: critical
+      os: RHEL 9
+      services: SEPA Instant gateway, velocity engine
+    CORE-BANK-01:
+      owner: IT
+      criticality: critical
+      os: Mainframe
+      services: Treasury nostro, payment posting
+    SIEM-PAY-01:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Payments correlation, recall tracker
+  users:
+    t.lemoine:
+      name: Theo Lemoine
+      dept: Treasury
+      role: Instant-payment operator
+      mfa: push
+      notes: Can submit SEPA Instant up to the rail limit; wires still need dual control
+    p.garnier:
+      name: Paul Garnier
+      dept: Treasury
+      role: Treasury controller
+      mfa: push
+      notes: Dual-control approver for wires; not in the instant-payment path
+    svc-instant:
+      name: Instant Payment Service
+      dept: Payments
+      role: Service account
+      mfa: none
+      notes: Posts settled instant payments to core; expected high volume at open
+    n.petit:
+      name: Nora Petit
+      dept: Payments
+      role: Payments duty officer
+      mfa: push
+      notes: Can halt the SEPA Instant gateway; on shift from 07:30
+  iocs:
+    FR76 1880 6000 0100 0000 7781 220:
+      verdict: suspicious
+      note: First beneficiary in the 08:41 burst; account opened at another EU bank 11 days ago
+      mitre:
+      - T1657
+    FR76 1880 6000 0100 0000 7781 237:
+      verdict: suspicious
+      note: Second beneficiary in the same burst; same opening branch, different holder string
+      mitre:
+      - T1657
+    203.0.113.44:
+      verdict: malicious
+      note: Source of the API session that submitted the burst
+      mitre:
+      - T1078
+      - T1657
+    sepa-instant.armorique-mutual.example:
+      verdict: benign
+      note: Production instant-payment hostname
+      mitre: []
+    FR76 1290 7000 0100 0000 1000 001:
+      verdict: benign
+      note: Armorique Mutual treasury IBAN
+      mitre: []
+  alerts:
+  - id: ALT-24300
+    title: Burst of SEPA Instant orders from treasury account
+    source: Banking app
+    severity: critical
+    entity: PAY-GW-01
+    entity_type: host
+    signal: Bulk instant payments from the treasury nostro clearing in seconds
+    evidence:
+    - 08:41 PAY-GW-01 18 SEPA Instant orders from FR76 1290 7000 0100 0000 1000 001 in 96 seconds
+    - Each order settled in 8–12 seconds; total €4.6M before the duty officer saw the queue
+    - Wire dual-control flag not evaluated; instant-payment path has no second approver
+    - t.lemoine console shows no submitted batch; session on PAY-GW-01 is API, not UI
+    ground_truth: true_positive
+    attack_type: Bulk instant-payment financial theft
+    arrival_min: 0
+    recommended_action:
+      action: disable_user
+      target: svc-instant
+    mitre:
+    - T1657
+    - T1078
+    - T1565.001
+  - id: ALT-24301
+    title: Instant-payment velocity limit not applied to treasury channel
+    source: Payments SIEM
+    severity: high
+    entity: SIEM-PAY-01
+    entity_type: host
+    signal: Velocity engine exempted the treasury channel; retail limits did not fire
+    evidence:
+    - 08:42 velocity engine logged EXEMPT treasury-channel for 18 orders
+    - Retail rule would have held after €50k or 5 payments in 10 minutes
+    - Exemption added 14 months ago for month-end fund settlements; never reviewed
+    - n.petit confirmed she cannot see treasury instant payments on the retail halt screen
+    ground_truth: true_positive
+    attack_type: Control gap enabling bulk instant payments
+    arrival_min: 6
+    recommended_action:
+      action: isolate_host
+      target: PAY-GW-01
+    mitre:
+    - T1657
+    - T1565
+  - id: ALT-24302
+    title: Treasury instant payments posted with no operator login
+    source: IdP · Okta
+    severity: high
+    entity: t.lemoine
+    entity_type: user
+    signal: Payment initiation used a valid treasury-scoped credential without the operator session
+    evidence:
+    - 08:41 Okta t.lemoine interactive session idle on TREAS-WS-03 since 08:31
+    - PAY-GW-01 accepted a bearer token issued to svc-instant with payments:initiate
+    - svc-instant is meant to post settlements, not originate customer-facing orders
+    - Token last rotated 9 months ago; source 203.0.113.44 not in payments NAT
+    ground_truth: true_positive
+    attack_type: Valid account abuse on instant-payment rail
+    arrival_min: 12
+    recommended_action:
+      action: rotate_access_key
+      target: svc-instant
+    mitre:
+    - T1078
+    - T1550.001
+    - T1657
+  - id: ALT-24303
+    title: Recall requests arrive after instant settlement
+    source: Banking app
+    severity: high
+    entity: CORE-BANK-01
+    entity_type: host
+    signal: Funds already posted to receiving banks before treasury noticed the burst
+    evidence:
+    - 08:44 CORE-BANK-01 18 settlements posted; nostro down €4.6M
+    - Recall requested 08:46; 11 receiving banks replied funds already withdrawn
+    - Instant rail SLA is 10 seconds; investigation window is after the money has moved
+    - p.garnier learned of the burst from the nostro blotter, not from an approval queue
+    ground_truth: true_positive
+    attack_type: Financial theft with closed recall window
+    arrival_min: 19
+    recommended_action:
+      action: isolate_host
+      target: PAY-GW-01
+    mitre:
+    - T1657
+  - id: ALT-24304
+    title: Month-end fund settlement batch on treasury instant rail
+    source: Banking app
+    severity: medium
+    entity: TREAS-WS-03
+    entity_type: host
+    signal: Scheduled treasury instant payments to known fund administrators
+    evidence:
+    - 09:05 t.lemoine submitted 6 SEPA Instant orders totaling €1.1M to known fund IBANs
+    - Beneficiaries on file more than 2 years; VoP MATCH; change ticket TRS-5520
+    - p.garnier approved the batch in the treasury workbook even though the rail does not require it
+    - Volume matches the last four month-end cycles
+    ground_truth: false_positive
+    attack_type: Scheduled treasury fund settlement
+    arrival_min: 28
+    mitre: []
+  - id: ALT-24305
+    title: Retail instant-payment retry after customer timeout
+    source: Payments SIEM
+    severity: low
+    entity: PAY-GW-01
+    entity_type: host
+    signal: Customer retried a €25 instant payment after a mobile timeout
+    evidence:
+    - 09:12 retail customer retried €25 to a saved payee; first attempt timed out at 09:11
+    - Duplicate detection held the second order; customer confirmed only one debit
+    - No treasury account involved
+    ground_truth: false_positive
+    attack_type: Customer retry on retail instant payment
+    arrival_min: 37
+    mitre: []
