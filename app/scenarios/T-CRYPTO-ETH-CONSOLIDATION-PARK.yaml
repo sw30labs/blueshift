@@ -1,0 +1,232 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the 22 December 2026 Paribu hot-wallet heist, Stage 5: native-asset
+# consolidation into fresh ETH parking wallets, plus unrelated address-poisoning
+# dust that landed on the victim hot wallet during triage. About 73% of the gross
+# loss sat unmoved as ETH awaiting a CEX, bridge, or mixer off-ramp. Fictional
+# exchange analog. Detection and analyst context only — no mixing, bridging, or
+# cash-out procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-CRYPTO-ETH-CONSOLIDATION-PARK:
+  id: T-CRYPTO-ETH-CONSOLIDATION-PARK
+  name: Native-ETH consolidation, parking, and address-poisoning triage noise
+  company: Kervan Digital Markets
+  profile: 1,140 staff · Turkish-region crypto exchange · 16-chain withdrawal fabric, Kervan Custody policy engine, blockchain analytics, mixer/CEX watchlists, Okta, CrowdStrike
+  brief: Liquidation is largely done. Drain proceeds have consolidated into 17 fresh Ethereum wallets holding native ETH — about 73% of the ~$13.6M gross loss — and those wallets have not moved. During the same triage window, unrelated lookalike bots sent 0.000001 USDT dust to the victim hot wallet, which is flooding the case queue with address-poisoning noise.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    CHAIN-AN-02:
+      owner: Financial Crime
+      criticality: high
+      os: Ubuntu 24.04
+      services: Blockchain analytics, parking-wallet watch, mixer and CEX labels
+    HOT-WALLET-ETH:
+      owner: Custody
+      criticality: critical
+      os: Kervan Custody HSM-backed hot wallet
+      services: Ethereum withdrawal signing, inbound dust monitoring
+    WATCH-OFFRAMP-01:
+      owner: Financial Crime
+      criticality: high
+      os: Ubuntu 24.04
+      services: CEX deposit watch, THORChain and Tornado Cash watchlists
+    SIEM-FC-02:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Financial-crime correlation, dust-alert suppression
+    SAR-WS-03:
+      owner: Financial Crime
+      criticality: high
+      os: Windows 11 24H2
+      services: SAR drafting, partner freeze requests
+  users:
+    a.demir:
+      name: Aylin Demir
+      dept: Financial Crime
+      role: Blockchain analyst
+      mfa: push
+      notes: Owns the 17-wallet parking watch
+    n.ozkan:
+      name: Nalan Ozkan
+      dept: Financial Crime
+      role: Issuer-freeze officer
+      mfa: push
+      notes: Freeze window for remaining stablecoin hops has largely closed
+    s.kaya:
+      name: Selin Kaya
+      dept: Security
+      role: SOC duty officer
+      mfa: push
+      notes: Triage lead; dust alerts are crowding the queue
+    h.yildiz:
+      name: Hande Yildiz
+      dept: Financial Crime
+      role: SAR officer
+      mfa: push
+      notes: Needs the parking-wallet list before filing
+    svc-chain:
+      name: Chain Analytics Feed
+      dept: Financial Crime
+      role: Service account
+      mfa: none
+      notes: Ingests CEX, bridge, and mixer labels
+  iocs:
+    '0x71a4c0e19b2d4f88a1c0e77b9d3a5f12c8e04e21':
+      verdict: malicious
+      note: One of 17 fresh native-ETH parking wallets; received consolidated drain proceeds and sat idle
+      mitre:
+      - T1657
+      - T1074
+    '0x90bb12d4e7c1a308f6d55a91c0e4b2781a6f33e0':
+      verdict: malicious
+      note: Second parking wallet in the 17-wallet set; no outbound ETH since consolidation
+      mitre:
+      - T1657
+      - T1074
+    '0xb307e6c58d1f2a74a7c6e33b5d9f1a68c4e60a99':
+      verdict: malicious
+      note: Instant-swap payout wallet that forwarded ETH into the parking set
+      mitre:
+      - T1657
+      - T1074
+    '0x91c4a0e27b3d5f18a6c0e77b9d3a5f12c8e04d01':
+      verdict: compromised
+      note: Synthetic Kervan hot-wallet stand-in; received 0.000001 USDT address-poisoning dust during triage
+      mitre:
+      - T1036
+    '0xee01aa77c3d54e90b2f18a6c4d7e9b01f3a25c44':
+      verdict: suspicious
+      note: Lookalike address-poisoning bot; vanity prefix mimics a prior Kervan counterparty
+      mitre:
+      - T1036
+    thorchain-watch:
+      verdict: dual-use
+      note: Cross-chain swap venue on the off-ramp watchlist; no parking-wallet deposit observed yet
+      mitre:
+      - T1657
+      - T1090
+    tornado-watch:
+      verdict: suspicious
+      note: Mixer watchlist label; parked ETH has not entered a mixer as of this shift
+      mitre:
+      - T1657
+      - T1070
+    198.51.100.12:
+      verdict: benign
+      note: Documented Kervan market-maker egress used for inventory consolidation
+      mitre: []
+  alerts:
+  - id: ALT-26300
+    title: Drain proceeds consolidated into 17 fresh native-ETH parking wallets
+    source: Blockchain analytics
+    severity: critical
+    entity: CHAIN-AN-02
+    entity_type: host
+    signal: Multi-chain proceeds landed as ETH in a new wallet set and stopped moving
+    evidence:
+    - 08:38 CHAIN-AN-02 cluster PK-17 — 17 fresh Ethereum wallets received consolidated native ETH
+    - Holdings equal ~73% of the ~$13.6M gross loss; example wallets 0x71a4c0e19b2d4f88a1c0e77b9d3a5f12c8e04e21 and 0x90bb12d4e7c1a308f6d55a91c0e4b2781a6f33e0
+    - None of the 17 wallets had prior history; none had sent ETH by the time the watch opened
+    - Source hops include the instant-swap payout wallet 0xb307e6c58d1f2a74a7c6e33b5d9f1a68c4e60a99
+    ground_truth: true_positive
+    attack_type: Native-asset consolidation of theft proceeds
+    arrival_min: 0
+    recommended_action:
+      action: block_ip
+      target: CHAIN-AN-02
+    mitre:
+    - T1657
+    - T1074
+    - T1074.001
+  - id: ALT-26301
+    title: Parking wallets idle while off-ramp watchlists stay quiet
+    source: Off-ramp watch
+    severity: high
+    entity: WATCH-OFFRAMP-01
+    entity_type: host
+    signal: Consolidated ETH has not yet moved to a CEX, bridge, or mixer
+    evidence:
+    - 08:46 WATCH-OFFRAMP-01 — no PK-17 deposit to monitored CEX hot wallets
+    - thorchain-watch and tornado-watch show no inbound from the 17 parking wallets
+    - a.demir asked partner exchanges to flag the 17 addresses for freeze-on-deposit
+    - h.yildiz needs the parking list and last transparent hop before filing
+    ground_truth: true_positive
+    attack_type: Parked theft proceeds awaiting off-ramp
+    arrival_min: 9
+    mitre:
+    - T1657
+    - T1074
+  - id: ALT-26302
+    title: Intermediate wallets emptied into the parking set after liquidation
+    source: Blockchain analytics
+    severity: high
+    entity: CHAIN-AN-02
+    entity_type: host
+    signal: First-hop and swap wallets forwarded remaining ETH into the 17-wallet park
+    evidence:
+    - 08:33–08:38 receiving and swap wallets forwarded residual ETH; several first-hop balances went to dust
+    - Consolidation completed after the stablecoin liquidation window
+    - Pattern is collection and staging, not customer cash-out
+    - Gross-loss remainder still sits on unread chains and unread Kervan wallets
+    ground_truth: true_positive
+    attack_type: Staging of converted proceeds into parking wallets
+    arrival_min: 16
+    mitre:
+    - T1074
+    - T1657
+  - id: ALT-26303
+    title: Address-poisoning dust of 0.000001 USDT sent to the victim hot wallet
+    source: Blockchain analytics
+    severity: medium
+    entity: HOT-WALLET-ETH
+    entity_type: host
+    signal: Unrelated lookalike bot sent a dust USDT transfer to the hot wallet during incident triage
+    evidence:
+    - 08:51 HOT-WALLET-ETH received 0.000001 USDT from 0xee01aa77c3d54e90b2f18a6c4d7e9b01f3a25c44
+    - Sender vanity prefix mimics a prior Kervan counterparty; classic address-poisoning dust
+    - Transfer is inbound dust, not an outflow; custody policy engine did not treat it as a withdrawal
+    - s.kaya confirmed the bot is unrelated to cluster PK-17 and to the 39 drain transfers
+    ground_truth: false_positive
+    attack_type: Unrelated address-poisoning dust during triage
+    arrival_min: 24
+    mitre:
+    - T1036
+  - id: ALT-26304
+    title: Second dust burst of lookalike transfers against the hot wallet
+    source: SIEM · financial crime
+    severity: low
+    entity: SIEM-FC-02
+    entity_type: host
+    signal: Additional 0.000001 USDT dust from lookalike senders crowding the case queue
+    evidence:
+    - 08:57 SIEM-FC-02 correlated 11 inbound 0.000001 USDT transfers to HOT-WALLET-ETH
+    - Senders share the address-poisoning vanity pattern; none received drain funds
+    - No signing request, no policy-engine withdrawal, no overlap with PK-17
+    - Dust suppression rule DUST-USDT-1E6 is approved for this hot wallet
+    ground_truth: false_positive
+    attack_type: Address-poisoning noise unrelated to the drain
+    arrival_min: 31
+    mitre:
+    - T1036
+  - id: ALT-26305
+    title: Market maker consolidated ETH inventory into a known treasury wallet
+    source: Blockchain analytics
+    severity: low
+    entity: CHAIN-AN-02
+    entity_type: host
+    signal: Contracted market maker moved ETH between allowlisted inventory wallets
+    evidence:
+    - 09:04 market maker MM-04 consolidated 86 ETH into treasury wallet 0x55cc21d0e8a34b79c1f6d2a80e5b9c37d4a16f28
+    - Source IP 198.51.100.12 matches documented MM egress; both wallets are on the allowlist
+    - No hop from PK-17, GS-41, or the drain receiving set
+    - a.demir confirmed the move is the daily inventory sweep
+    ground_truth: false_positive
+    attack_type: Approved market-maker inventory consolidation
+    arrival_min: 42
+    mitre: []
