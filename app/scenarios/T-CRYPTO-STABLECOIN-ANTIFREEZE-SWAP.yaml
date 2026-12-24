@@ -1,0 +1,230 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the 22 December 2026 Paribu hot-wallet heist, Stage 4: sub-minute
+# liquidation of freezeable stablecoins and cross-chain swapping. Stolen USDT/USDT0
+# left receiving wallets in 23–108 seconds, faster than a typical issuer freeze,
+# and moved into native ETH through DEX and bridge/swap paths. Illiquid tokens
+# were dumped into thin pools. Fictional exchange analog. Detection and analyst
+# context only — no swap, bridge, or liquidation procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-CRYPTO-STABLECOIN-ANTIFREEZE-SWAP:
+  id: T-CRYPTO-STABLECOIN-ANTIFREEZE-SWAP
+  name: Sub-minute stablecoin liquidation and cross-chain swap of drain proceeds
+  company: Kervan Digital Markets
+  profile: 1,140 staff · Turkish-region crypto exchange · 16-chain withdrawal fabric, Kervan Custody policy engine, issuer-freeze desk, blockchain analytics, Okta, CrowdStrike
+  brief: The drain has stopped, but freezeable stablecoins are already leaving the receiving wallets. First USDT hops cleared in under half a minute. Bridge and instant-swap paths paid out native ETH, and illiquid tokens were dumped into thin pools hard enough that a cross-chain bridge posted a precautionary pause. Issuer freeze tickets are still being drafted.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    CHAIN-AN-02:
+      owner: Financial Crime
+      criticality: high
+      os: Ubuntu 24.04
+      services: Blockchain analytics, DEX and bridge labels, slippage watch
+    FREEZE-DESK-01:
+      owner: Financial Crime
+      criticality: high
+      os: Windows 11 24H2
+      services: Stablecoin issuer freeze requests, exchange partner tickets
+    BRIDGE-WATCH-01:
+      owner: Financial Crime
+      criticality: high
+      os: Ubuntu 24.04
+      services: Cross-chain bridge monitoring, pause notices
+    SIEM-FC-02:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Financial-crime correlation
+    CUSTODY-POL-01:
+      owner: Custody
+      criticality: critical
+      os: Ubuntu 24.04
+      services: Rule-based withdrawal policy engine
+  users:
+    a.demir:
+      name: Aylin Demir
+      dept: Financial Crime
+      role: Blockchain analyst
+      mfa: push
+      notes: Tracing first-hop wallets from the drain
+    n.ozkan:
+      name: Nalan Ozkan
+      dept: Financial Crime
+      role: Issuer-freeze officer
+      mfa: push
+      notes: Files USDT/USDT0 freeze requests; median issuer ack is several minutes
+    e.yilmaz:
+      name: Emre Yilmaz
+      dept: Custody
+      role: Hot-wallet operations lead
+      mfa: fido2
+      notes: Confirmed policy engine halt; inventorying remaining hot-wallet balances
+    svc-chain:
+      name: Chain Analytics Feed
+      dept: Financial Crime
+      role: Service account
+      mfa: none
+      notes: Ingests DEX, bridge, and instant-swap labels
+  iocs:
+    '0x6d44b1c03e5a7f29b2d1f88c0e4a6b13d9f15b44':
+      verdict: malicious
+      note: First receiving wallet; moved the $700K USDT probe onward 25 seconds after arrival
+      mitre:
+      - T1657
+      - T1070
+    '0x8e15c4a36b9d0e52e5a4c11f3b7d9e46a2c48e77':
+      verdict: malicious
+      note: Receiving wallet that swapped a 996,000 USDT tranche into ETH
+      mitre:
+      - T1657
+      - T1567
+    '0xb307e6c58d1f2a74a7c6e33b5d9f1a68c4e60a99':
+      verdict: malicious
+      note: Bridge-path wallet that received an instant-swap payout of ~1,994 ETH
+      mitre:
+      - T1657
+      - T1090
+    '0xc418f7d69e2a3b85b8d7f44c6e0a2b79d5f71b00':
+      verdict: malicious
+      note: Wallet that dumped illiquid drain tokens into a thin pool at ~99% slippage
+      mitre:
+      - T1657
+      - T1567
+    dex-settlement-kervan:
+      verdict: dual-use
+      note: DEX settlement path used to convert stolen USDT into ETH
+      mitre:
+      - T1657
+      - T1567
+    swaprelay-instant:
+      verdict: suspicious
+      note: Instant-swap service observed on the ETH payout after the bridge hop
+      mitre:
+      - T1657
+      - T1090
+    bridge-l2-hub:
+      verdict: dual-use
+      note: Cross-chain bridge contract path used between receiving wallets and the ETH payout
+      mitre:
+      - T1090
+      - T1567
+    203.0.113.91:
+      verdict: suspicious
+      note: RFC 5737 stand-in for a swap-aggregator API source seen during the liquidation window
+      mitre:
+      - T1567
+  alerts:
+  - id: ALT-26200
+    title: First USDT hop left the receiving wallet in 25 seconds
+    source: Blockchain analytics
+    severity: critical
+    entity: CHAIN-AN-02
+    entity_type: host
+    signal: Freezeable stablecoin moved onward faster than the issuer-freeze desk can file
+    evidence:
+    - 08:10:25 wallet 0x6d44b1c03e5a7f29b2d1f88c0e4a6b13d9f15b44 forwarded the $700K USDT probe 25 seconds after receipt
+    - n.ozkan's freeze ticket was still in draft; issuer median acknowledgement is several minutes
+    - Hop destination is not a Kervan wallet and not a known customer cash-out
+    - Same receiving wallet had been gas-funded during the Stage 1 seed window
+    ground_truth: true_positive
+    attack_type: Sub-minute stablecoin hop ahead of issuer freeze
+    arrival_min: 0
+    recommended_action:
+      action: block_ip
+      target: CHAIN-AN-02
+    mitre:
+    - T1657
+    - T1070
+    - T1567
+  - id: ALT-26201
+    title: USDT and USDT0 exited receiving wallets in 23–108 seconds
+    source: Blockchain analytics
+    severity: critical
+    entity: FREEZE-DESK-01
+    entity_type: host
+    signal: Multiple freezeable stablecoin balances left first-hop wallets inside two minutes
+    evidence:
+    - 08:11–08:18 FREEZE-DESK-01 watch — USDT/USDT0 dwell on receiving wallets ranged from 23 to 108 seconds
+    - Four 996,000 USDT tranches were already in DEX settlement path dex-settlement-kervan
+    - n.ozkan filed freeze requests against the first-hop set; several balances had already moved
+    - No Kervan customer wallet appears in the hop set
+    ground_truth: true_positive
+    attack_type: Anti-freeze liquidation of stolen stablecoins
+    arrival_min: 7
+    mitre:
+    - T1657
+    - T1070
+    - T1567
+  - id: ALT-26202
+    title: Bridge hop and instant-swap payout of ~1,994 ETH
+    source: Blockchain analytics
+    severity: high
+    entity: BRIDGE-WATCH-01
+    entity_type: host
+    signal: Stolen value crossed a bridge path and returned as native ETH through an instant-swap service
+    evidence:
+    - 08:21 BRIDGE-WATCH-01 bridge-l2-hub credit, then swaprelay-instant payout of ~1,994 ETH to 0xb307e6c58d1f2a74a7c6e33b5d9f1a68c4e60a99
+    - Input side traces to the USDT liquidation set, not a customer bridge withdrawal
+    - Swap-aggregator API source 203.0.113.91 is outside Kervan egress
+    - Native ETH cannot be frozen by a stablecoin issuer; freeze desk flagged the hop as cash-out preparation
+    ground_truth: true_positive
+    attack_type: Cross-chain swap of drain proceeds into ETH
+    arrival_min: 14
+    mitre:
+    - T1657
+    - T1090
+    - T1567
+  - id: ALT-26203
+    title: Illiquid drain tokens dumped into a thin pool at ~99% slippage
+    source: Blockchain analytics
+    severity: high
+    entity: CHAIN-AN-02
+    entity_type: host
+    signal: Low-liquidity tokens sold with extreme slippage; a bridge posted a precautionary pause
+    evidence:
+    - 08:27 wallet 0xc418f7d69e2a3b85b8d7f44c6e0a2b79d5f71b00 sold illiquid drain tokens into a thin pool; realized slippage ~99%
+    - Same window — CHZ-like bridged tokens moved toward Base and were sold; dollar value is a minority of the $13.6M loss
+    - 08:29 a cross-chain bridge posted a precautionary pause citing abnormal flow
+    - Dump pattern is inconsistent with customer execution; Kervan retail flow does not accept 99% slippage
+    ground_truth: true_positive
+    attack_type: Illiquid-token dump and bridge-pause trigger
+    arrival_min: 22
+    mitre:
+    - T1657
+    - T1567
+    - T1090
+  - id: ALT-26204
+    title: Customer swapped USDT to ETH on a declared exchange account
+    source: Exchange partner
+    severity: low
+    entity: CHAIN-AN-02
+    entity_type: host
+    signal: Known customer rebalanced a declared stablecoin holding
+    evidence:
+    - 08:44 customer C-551908 swapped $1,800 USDT to ETH on a declared Kervan account
+    - Wallet already on the KYC file; source of funds is an earlier declared withdrawal
+    - Slippage 0.12%; no overlap with the drain receiving set or swaprelay-instant payout wallet
+    ground_truth: false_positive
+    attack_type: Declared customer stablecoin rebalance
+    arrival_min: 38
+    mitre: []
+  - id: ALT-26205
+    title: Market-maker inventory swap through the same DEX settlement path
+    source: Blockchain analytics
+    severity: low
+    entity: CHAIN-AN-02
+    entity_type: host
+    signal: Contracted market maker rotated USDT inventory through dex-settlement-kervan
+    evidence:
+    - 08:51 market maker MM-04 swapped $220K USDT to ETH; wallet 0x55cc21d0e8a34b79c1f6d2a80e5b9c37d4a16f28 is on the MM allowlist
+    - Slippage 0.08%; tickets match the daily inventory band
+    - a.demir confirmed MM-04 is not in cluster GS-41 and did not receive drain funds
+    ground_truth: false_positive
+    attack_type: Approved market-maker inventory swap
+    arrival_min: 46
+    mitre: []

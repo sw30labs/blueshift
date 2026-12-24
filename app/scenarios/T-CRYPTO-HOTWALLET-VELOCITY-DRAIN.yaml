@@ -1,0 +1,248 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the 22 December 2026 Paribu hot-wallet heist, Stages 2–3: hot-wallet
+# signing abuse and a threshold-structured multi-chain drain. Ordinary signed
+# transfers left the hot wallet with no smart-contract exploit. A ~$700K probe
+# was followed by a ~5-minute pause, then a 96-second burst of repeating
+# sub-threshold tranches until the custody policy engine blocked further requests.
+# Fictional exchange analog. Detection and analyst context only — no signing,
+# API, or withdrawal-automation procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-CRYPTO-HOTWALLET-VELOCITY-DRAIN:
+  id: T-CRYPTO-HOTWALLET-VELOCITY-DRAIN
+  name: Hot-wallet signing abuse and threshold-structured multi-chain drain
+  company: Kervan Digital Markets
+  profile: 1,140 staff · Turkish-region crypto exchange · 16-chain withdrawal fabric, Kervan Custody policy engine, hot/warm/cold wallets, blockchain analytics, Okta, CrowdStrike
+  brief: A single ~$700K USDT withdrawal left the Arbitrum hot wallet, then the queue went quiet for about five minutes. A 96-second burst followed — repeating ~$996K USDT and 618 ETH tranches across 13+ EVM networks — until Kervan Custody blocked further requests before signing. Loss across 39 signed transfers in 12 minutes is about $13.6M. No contract exploit is in view; the transfers look like ordinary authorized withdrawals.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    HOT-WALLET-ARB:
+      owner: Custody
+      criticality: critical
+      os: Kervan Custody HSM-backed hot wallet
+      services: Arbitrum USDT and ETH withdrawal signing
+    HOT-WALLET-ETH:
+      owner: Custody
+      criticality: critical
+      os: Kervan Custody HSM-backed hot wallet
+      services: Ethereum withdrawal signing, customer cash-out
+    WITHDRAW-API-01:
+      owner: Custody
+      criticality: critical
+      os: Ubuntu 24.04
+      services: Withdrawal API, signing-authorization gateway
+    CUSTODY-POL-01:
+      owner: Custody
+      criticality: critical
+      os: Ubuntu 24.04
+      services: Rule-based withdrawal policy engine, per-asset thresholds
+    SIGN-HSM-01:
+      owner: Custody
+      criticality: critical
+      os: Thales Luna HSM cluster
+      services: Hot-wallet transaction signing
+    CHAIN-AN-02:
+      owner: Financial Crime
+      criticality: high
+      os: Ubuntu 24.04
+      services: Blockchain analytics, multi-chain outflow watch
+  users:
+    e.yilmaz:
+      name: Emre Yilmaz
+      dept: Custody
+      role: Hot-wallet operations lead
+      mfa: fido2
+      notes: On-call for withdrawal-policy exceptions
+    a.demir:
+      name: Aylin Demir
+      dept: Financial Crime
+      role: Blockchain analyst
+      mfa: push
+      notes: Watching the earlier gas-hub cluster GS-41
+    s.kaya:
+      name: Selin Kaya
+      dept: Security
+      role: SOC duty officer
+      mfa: push
+      notes: Owns Sev-1 custody incidents
+    svc-sign-hot:
+      name: Hot Wallet Signing Service
+      dept: Custody
+      role: Service account
+      mfa: none
+      notes: API credential authorized to request HSM signatures for customer withdrawals
+    m.arslan:
+      name: Mert Arslan
+      dept: Security
+      role: CISO
+      mfa: fido2
+      notes: On-call executive for custody Sev-1
+  iocs:
+    '0x91c4a0e27b3d5f18a6c0e77b9d3a5f12c8e04d01':
+      verdict: compromised
+      note: Synthetic Kervan Arbitrum/EVM hot-wallet stand-in; source of the 39 signed transfers
+      mitre:
+      - T1657
+      - T1078
+    '0x6d44b1c03e5a7f29b2d1f88c0e4a6b13d9f15b44':
+      verdict: malicious
+      note: First receiving wallet; took the ~$700K USDT probe on Arbitrum
+      mitre:
+      - T1657
+      - T1030
+    '0x8e15c4a36b9d0e52e5a4c11f3b7d9e46a2c48e77':
+      verdict: malicious
+      note: Destination of one of four repeating 996,000 USDT tranches
+      mitre:
+      - T1657
+      - T1030
+    '0x1d26d5b47c0e1f63f6b5d22a4c8e0f57b3d59f88':
+      verdict: malicious
+      note: Destination of one of two repeating 618 ETH tranches
+      mitre:
+      - T1657
+      - T1020
+    198.51.100.77:
+      verdict: malicious
+      note: RFC 5737 stand-in for the withdrawal-API source that requested the signed burst
+      mitre:
+      - T1078
+      - T1528
+    kid-hot-withdraw-9c2e:
+      verdict: compromised
+      note: Synthetic withdrawal-API credential id last rotated 11 months ago
+      mitre:
+      - T1528
+      - T1550
+    192.0.2.18:
+      verdict: benign
+      note: Documented Kervan custody egress for scheduled customer-withdrawal batches
+      mitre: []
+  alerts:
+  - id: ALT-26100
+    title: Probe withdrawal of ~$700K USDT from the Arbitrum hot wallet
+    source: Custody · withdrawal monitor
+    severity: high
+    entity: HOT-WALLET-ARB
+    entity_type: host
+    signal: Single large stablecoin outflow to a wallet that received gas from cluster GS-41
+    evidence:
+    - 08:10 HOT-WALLET-ARB signed 700,000 USDT to 0x6d44b1c03e5a7f29b2d1f88c0e4a6b13d9f15b44
+    - Destination was gas-funded ~68 minutes earlier; not a KYC customer wallet
+    - Transfer used ordinary hot-wallet signing; no contract call, no unexpected spender
+    - Request authenticated as svc-sign-hot from 198.51.100.77, not documented custody egress
+    ground_truth: true_positive
+    attack_type: Probe withdrawal from a compromised hot wallet
+    arrival_min: 0
+    recommended_action:
+      action: disable_user
+      target: svc-sign-hot
+    mitre:
+    - T1078
+    - T1657
+    - T1030
+  - id: ALT-26101
+    title: Five-minute pause after the probe, then signing resumed
+    source: Custody · withdrawal monitor
+    severity: high
+    entity: CUSTODY-POL-01
+    entity_type: host
+    signal: Quiet window after a single large outflow, then a new signing burst
+    evidence:
+    - 08:10–08:15 no further HOT-WALLET-ARB outflows after the $700K USDT probe
+    - Policy engine logged the probe as within the per-transfer stablecoin ceiling
+    - 08:15 signing requests resumed against WITHDRAW-API-01 using kid-hot-withdraw-9c2e
+    - a.demir asked custody to hold further signing; the hold was not yet applied
+    ground_truth: true_positive
+    attack_type: Pause-and-resume hot-wallet drain
+    arrival_min: 6
+    recommended_action:
+      action: rotate_access_key
+      target: svc-sign-hot
+    mitre:
+    - T1078
+    - T1528
+    - T1550
+  - id: ALT-26102
+    title: 96-second multi-chain burst of repeating sub-threshold tranches
+    source: Blockchain analytics
+    severity: critical
+    entity: CHAIN-AN-02
+    entity_type: host
+    signal: Repeating USDT and ETH amounts left hot wallets across many EVM networks at once
+    evidence:
+    - 08:15:04–08:16:40 CHAIN-AN-02 recorded a 96-second burst; 16 of the visible thefts landed in that window
+    - Four transfers of 996,000 USDT and two transfers of 618 ETH; amounts sit just under a presumed $1M ceiling
+    - Outflows spanned 13+ EVM networks including Ethereum, Arbitrum, Base, and BNB Chain
+    - Destinations overlap the earlier gas-seeded set; none are customer withdrawal addresses
+    ground_truth: true_positive
+    attack_type: Threshold-structured multi-chain hot-wallet drain
+    arrival_min: 12
+    recommended_action:
+      action: disable_user
+      target: svc-sign-hot
+    mitre:
+    - T1657
+    - T1020
+    - T1030
+    - T1565
+  - id: ALT-26103
+    title: Custody policy engine blocked further requests before signing
+    source: Kervan Custody
+    severity: critical
+    entity: CUSTODY-POL-01
+    entity_type: host
+    signal: Rule-based policy rejected subsequent withdrawal requests after 39 signed transfers
+    evidence:
+    - 08:22 CUSTODY-POL-01 rejected the next WITHDRAW-API-01 requests; no further HSM signatures issued
+    - CEO-facing tally — 39 signed transfers in 12 minutes, ~$13.6M, 16 blockchains
+    - Rejected requests cited velocity and cumulative-outflow rules, not a contract revert
+    - Unused gas-seeded wallets on Polygon and Optimism never received a drain transfer
+    ground_truth: true_positive
+    attack_type: Policy-halted hot-wallet drain
+    arrival_min: 18
+    recommended_action:
+      action: reset_credentials
+      target: WITHDRAW-API-01
+    mitre:
+    - T1657
+    - T1078
+    - T1565
+  - id: ALT-26104
+    title: Scheduled customer withdrawal batch from documented custody egress
+    source: Custody · withdrawal monitor
+    severity: low
+    entity: WITHDRAW-API-01
+    entity_type: host
+    signal: Ordinary batched customer withdrawals signed from the known custody range
+    evidence:
+    - 08:40 WITHDRAW-API-01 processed 28 customer withdrawals totaling $41K from 192.0.2.18
+    - Destinations match KYC withdrawal addresses; amounts follow the retail distribution
+    - Batch job WD-BATCH-0840 is on the custody calendar; e.yilmaz confirmed it is expected
+    - No destination overlaps cluster GS-41 or the 996,000 USDT tranche wallets
+    ground_truth: false_positive
+    attack_type: Approved customer withdrawal batch
+    arrival_min: 36
+    mitre:
+    - T1078
+  - id: ALT-26105
+    title: Internal hot-to-warm rebalance of 400 ETH
+    source: Kervan Custody
+    severity: low
+    entity: HOT-WALLET-ETH
+    entity_type: host
+    signal: Documented inventory move between Kervan-controlled wallets
+    evidence:
+    - 08:52 HOT-WALLET-ETH signed 400 ETH to WARM-WALLET-ETH-02, both on the custody inventory
+    - Dual control — e.yilmaz and a second custody officer approved REBAL-ETH-2212
+    - Policy engine tagged the transfer as internal; customer withdrawal counters unchanged
+    - Destination is not in the gas-seeded or drain receiving sets
+    ground_truth: false_positive
+    attack_type: Approved internal wallet rebalance
+    arrival_min: 48
+    mitre: []
