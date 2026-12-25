@@ -1,0 +1,200 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the 25 December 2026 Coinbase Christmas Day platform-bug corporate-cash
+# incident, Stage 1: zero-intrusion platform business-logic / accounting flaw draining
+# corporate treasury cash during a holiday low-staffing window, with clean IAM/EDR
+# telemetry and no customer account takeover. Fictional exchange analog. Detection
+# and analyst context only — no exploit, payload, or reproduction procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-PLATFORM-LOGIC-TREASURY-DRAIN:
+  id: T-PLATFORM-LOGIC-TREASURY-DRAIN
+  name: Holiday platform-logic flaw draining corporate treasury cash
+  company: Northline Exchange
+  profile: 3,800 staff · US crypto exchange · corporate treasury ledger, withdrawal engine, Okta, CrowdStrike, blockchain analytics
+  brief: Christmas morning, with a skeleton treasury desk. Corporate-cash reconciliation is off by tens of millions while Okta, CrowdStrike, and customer-account monitors stay quiet. The withdrawal engine is posting corporate-ledger debits outside the change window. Customer balances look intact. The working theory is a platform business-logic flaw, not an intrusion.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    LEDGER-CORP-01:
+      owner: Treasury
+      criticality: critical
+      os: Ubuntu 24.04
+      services: Corporate cash ledger, omnibus vs corporate segregation
+    RECON-WS-04:
+      owner: Treasury
+      criticality: high
+      os: Windows 11 24H2
+      services: Holiday treasury reconciliation, nostro and on-chain inventory
+    WITHDRAW-ENG-01:
+      owner: Platform
+      criticality: critical
+      os: Ubuntu 24.04
+      services: Withdrawal engine, corporate-cash posting, change-window controls
+    IDP-OKTA-01:
+      owner: Identity
+      criticality: high
+      os: Okta
+      services: SSO, privileged session inventory, MFA
+    CIRCUIT-BRK-01:
+      owner: Platform
+      criticality: critical
+      os: Ubuntu 24.04
+      services: Emergency withdrawal circuit breaker, patch verification
+  users:
+    r.chen:
+      name: Rui Chen
+      dept: Treasury
+      role: Holiday recon lead
+      mfa: push
+      notes: Skeleton-crew owner of Christmas corporate-cash reconciliation
+    p.okonkwo:
+      name: Priya Okonkwo
+      dept: Treasury
+      role: Corporate treasury controller
+      mfa: fido2
+      notes: Dual-control approver for corporate liquidity moves
+    s.patel:
+      name: Sana Patel
+      dept: Security
+      role: SOC duty officer
+      mfa: push
+      notes: On-call for Sev-1; correlating ledger alerts with IAM and EDR
+    m.alvarez:
+      name: Mateo Alvarez
+      dept: Platform
+      role: Withdrawal-engine operator
+      mfa: fido2
+      notes: Owns change-window exceptions and the emergency circuit breaker
+    svc-ledger:
+      name: Corporate Ledger Poster
+      dept: Treasury
+      role: Service account
+      mfa: none
+      notes: Posts corporate-cash movements; no interactive logins expected
+  iocs:
+    ledger-corp-drift:
+      verdict: suspicious
+      note: Corporate-cash ledger posted unexplained debits while customer omnibus totals stayed flat
+      mitre:
+      - T1565
+      - T1657
+    withdraw-eng-holiday:
+      verdict: suspicious
+      note: Withdrawal engine executed corporate-cash postings outside the documented change window
+      mitre:
+      - T1190
+      - T1657
+    203.0.113.41:
+      verdict: suspicious
+      note: RFC 5737 stand-in for the platform API source that submitted the holiday corporate postings
+      mitre:
+      - T1190
+    192.0.2.27:
+      verdict: benign
+      note: Documented Northline treasury egress used for the scheduled holiday liquidity rebalance
+      mitre: []
+    okta-holiday-quiet:
+      verdict: benign
+      note: Okta session inventory showed no anomalous privileged logins during the ledger drift
+      mitre: []
+  alerts:
+  - id: ALT-27000
+    title: Corporate treasury reconciliation mismatch on the holiday desk
+    source: Treasury · reconciliation
+    severity: critical
+    entity: RECON-WS-04
+    entity_type: host
+    signal: Corporate-cash recon is off by tens of millions while customer omnibus totals still match
+    evidence:
+    - 08:04 RECON-WS-04 holiday pack — corporate cash short ~$80M versus the prior close; customer omnibus USDC and wrapped-BTC totals unchanged
+    - r.chen opened INC-4419; dual-control partner p.okonkwo is off-shift until 10:00
+    - On-chain inventory shows corporate hot-wallet USDC and nlBTC lower; customer deposit addresses are not in the debit set
+    - No failed recon ticket from the prior business day; last clean close was 24 Dec 17:10
+    ground_truth: true_positive
+    attack_type: Corporate treasury reconciliation break
+    arrival_min: 0
+    recommended_action:
+      action: isolate_host
+      target: WITHDRAW-ENG-01
+    mitre:
+    - T1657
+    - T1565
+  - id: ALT-27001
+    title: Corporate-cash ledger drift with zero IAM or SSO anomalies
+    source: SIEM · identity
+    severity: high
+    entity: LEDGER-CORP-01
+    entity_type: host
+    signal: Ledger postings moved corporate cash while Okta and CrowdStrike stayed quiet
+    evidence:
+    - 08:11 LEDGER-CORP-01 posted 14 corporate-cash debits totaling the recon gap; poster identity is svc-ledger
+    - IDP-OKTA-01 — no new privileged sessions, no MFA fatigue, no impossible-travel for treasury or platform staff
+    - CrowdStrike on treasury workstations and WITHDRAW-ENG-01 shows no malware, no unsigned binary, no unexpected process
+    - s.patel confirmed customer-account takeover queues are empty; no password reset or withdrawal-address change burst
+    ground_truth: true_positive
+    attack_type: Zero-intrusion corporate ledger manipulation
+    arrival_min: 8
+    mitre:
+    - T1565
+    - T1657
+    - T1190
+  - id: ALT-27002
+    title: Withdrawal engine executed corporate-cash postings outside the change window
+    source: Platform · change audit
+    severity: critical
+    entity: WITHDRAW-ENG-01
+    entity_type: host
+    signal: Corporate withdrawal postings ran on Christmas morning with no approved change ticket
+    evidence:
+    - 08:18 WITHDRAW-ENG-01 executed corporate-cash withdrawals outside CHG-WINDOW-WEEKDAY; no CHG ticket on the calendar
+    - Source 203.0.113.41 is not documented treasury egress 192.0.2.27 and not a known vendor range
+    - Postings used the production withdrawal path; customer withdrawal counters did not increment
+    - m.alvarez confirmed the engine was not in a scheduled holiday maintenance window
+    ground_truth: true_positive
+    attack_type: Out-of-window withdrawal-engine execution against corporate cash
+    arrival_min: 16
+    recommended_action:
+      action: isolate_host
+      target: WITHDRAW-ENG-01
+    mitre:
+    - T1190
+    - T1657
+    - T1565
+  - id: ALT-27003
+    title: Emergency circuit breaker tripped; patch verification still open
+    source: Platform · circuit breaker
+    severity: high
+    entity: CIRCUIT-BRK-01
+    entity_type: host
+    signal: Withdrawal circuit breaker halted further corporate postings; patch status is unverified
+    evidence:
+    - 08:27 CIRCUIT-BRK-01 halted further corporate-cash withdrawals after the recon gap crossed the Sev-1 threshold
+    - m.alvarez applied the emergency hold; customer withdrawals remain queued, not cancelled
+    - Patch ticket PLAT-BUG-1225 is open; verification that the accounting flaw is closed has not been signed off
+    - s.patel asked for a post-hold ledger snapshot before treasury resumes any corporate posting
+    ground_truth: true_positive
+    attack_type: Emergency containment of a platform accounting flaw
+    arrival_min: 25
+    mitre:
+    - T1190
+    - T1565
+  - id: ALT-27004
+    title: Scheduled holiday liquidity rebalance between corporate wallets
+    source: Treasury · operations
+    severity: low
+    entity: RECON-WS-04
+    entity_type: host
+    signal: Documented Christmas liquidity move between Northline-controlled corporate wallets
+    evidence:
+    - 08:41 RECON-WS-04 job LIQ-REBAL-XMAS moved $2.4M USDC from CORP-WARM-02 to CORP-HOT-01
+    - Dual control — p.okonkwo pre-approved the rebalance on 23 Dec; source IP 192.0.2.27 matches treasury egress
+    - Both wallets are on the corporate inventory; customer omnibus balances unchanged
+    - r.chen confirmed the move is the standing holiday liquidity sweep, not part of the recon gap
+    ground_truth: false_positive
+    attack_type: Approved holiday corporate liquidity rebalance
+    arrival_min: 39
+    mitre: []
