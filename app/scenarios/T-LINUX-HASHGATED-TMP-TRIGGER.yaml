@@ -1,0 +1,210 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the December 2026 Debian/Ubuntu/Kali anacron supply-chain backdoor
+# disclosure (CVE-2026-159651): a local low-privilege actor staging a time-seeded
+# 4 KB dead-drop file in /tmp to activate a hash-gated dormant backdoor that
+# conceals a SHA-256 inside an error string and suppresses native scheduler logs.
+# Fictional research-lab analog. Detection and analyst context only — no exploit,
+# payload, filename-derivation, or reproduction procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-LINUX-HASHGATED-TMP-TRIGGER:
+  id: T-LINUX-HASHGATED-TMP-TRIGGER
+  name: Hash-gated /tmp dead-drop activating a dormant anacron backdoor
+  company: Northbridge Labs
+  profile: 640 staff · security research and Linux engineering · Ubuntu 26.10 desktops, CrowdStrike, auditd, package inventory, Okta
+  brief: After the package advisory, EDR on an Ubuntu 26.10 desktop shows a low-privilege user writing a 4 KB file under /tmp whose name matches the publicly described anacron trigger pattern. The file hash matches the SHA-256 published with CVE-2026-159651. Native anacron logs stay quiet. Analysts have to separate a real hash-gated trigger from ordinary /tmp clutter and from hosts that only have the dormant package.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    UBU-DESK-18:
+      owner: Research
+      criticality: high
+      os: Ubuntu 26.10
+      services: Research workstation, anacron 2.3-50ubuntu1, world-writable /tmp
+    EDR-LNX-02:
+      owner: Security
+      criticality: high
+      os: Ubuntu 24.04
+      services: CrowdStrike Linux sensor console, file-create and hash watch
+    AUDIT-LNX-01:
+      owner: Security
+      criticality: high
+      os: Ubuntu 24.04
+      services: auditd aggregation, /tmp create and unlink events
+    SIEM-LNX-01:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Linux correlation, anacron log ingest, package-advisory join
+    PKG-INV-01:
+      owner: Platform
+      criticality: high
+      os: Ubuntu 24.04
+      services: Fleet package inventory, anacron version watch
+  users:
+    j.patel:
+      name: Jaya Patel
+      dept: Research
+      role: Research engineer
+      mfa: push
+      notes: Interactive user on UBU-DESK-18; low-privilege local account
+    r.singh:
+      name: Rohan Singh
+      dept: Security
+      role: SOC duty officer
+      mfa: push
+      notes: Hunting /tmp trigger artifacts after the anacron advisory
+    s.berg:
+      name: Sofie Berg
+      dept: Security
+      role: Linux detection engineer
+      mfa: fido2
+      notes: Owns auditd /tmp watches and anacron log-gap rules
+    m.okonkwo:
+      name: Mira Okonkwo
+      dept: Platform
+      role: Linux fleet owner
+      mfa: push
+      notes: Confirms which desktops still run affected anacron builds
+    svc-audit:
+      name: Linux Audit Forwarder
+      dept: Security
+      role: Service account
+      mfa: none
+      notes: Ships auditd events; no interactive logins expected
+  iocs:
+    /tmp/anacron-7K2M9QX:
+      verdict: malicious
+      note: 4 KB /tmp dead-drop whose name matches the publicly described time-seeded anacron trigger pattern
+      mitre:
+      - T1480
+      - T1564
+    d7f2db3b224f3a5fe4365534d3c64bbf893f5329beabd698d3c65fb93964d01d:
+      verdict: malicious
+      note: Publicly disclosed SHA-256 that affected anacron builds require before executing the /tmp file
+      mitre:
+      - T1480
+      - T1027
+    anacron-error-b64:
+      verdict: suspicious
+      note: Base64 string concealed in an anacron error message; public reporting says it encodes the payload hash and /usr/sbin/anacron
+      mitre:
+      - T1027
+      - T1140
+    /usr/sbin/anacron:
+      verdict: dual-use
+      note: Affected scheduler binary that checks the /tmp dead-drop and suppresses its own job log line
+      mitre:
+      - T1070
+      - T1564
+    /tmp/nb-build-cache-4412:
+      verdict: benign
+      note: 4 KB research build cache file written by j.patel; hash does not match the advisory IOC
+      mitre: []
+    10.20.18.44:
+      verdict: benign
+      note: UBU-DESK-18 internal address
+      mitre: []
+  alerts:
+  - id: ALT-28100
+    title: Low-privilege user wrote a 4 KB /tmp file matching the anacron trigger pattern
+    source: EDR · CrowdStrike
+    severity: high
+    entity: UBU-DESK-18
+    entity_type: host
+    signal: Unprivileged session created a 4 KB file in /tmp named like the publicly described anacron dead-drop
+    evidence:
+    - 08:09 CrowdStrike UBU-DESK-18 — j.patel created /tmp/anacron-7K2M9QX, size 4096 bytes
+    - File mode allows owner write; /tmp is world-writable on the Ubuntu 26.10 desktop image
+    - Host package inventory still shows anacron 2.3-50ubuntu1; fixed build 2.3-50ubuntu1.1 is not installed
+    - r.singh tagged the name against the advisory pattern /tmp/anacron-XXXXXXX; derivation details are out of scope for triage
+    ground_truth: true_positive
+    attack_type: Low-privilege staging of a hash-gated /tmp dead-drop
+    arrival_min: 0
+    recommended_action:
+      action: isolate_host
+      target: UBU-DESK-18
+    mitre:
+    - T1480
+    - T1564
+    - T1027
+  - id: ALT-28101
+    title: /tmp dead-drop hash matches the publicly disclosed anacron payload SHA-256
+    source: EDR · CrowdStrike
+    severity: critical
+    entity: UBU-DESK-18
+    entity_type: host
+    signal: The 4 KB /tmp file hashes to the SHA-256 published with CVE-2026-159651
+    evidence:
+    - 08:16 EDR-LNX-02 — SHA-256 of /tmp/anacron-7K2M9QX equals d7f2db3b224f3a5fe4365534d3c64bbf893f5329beabd698d3c65fb93964d01d
+    - Advisory states affected anacron executes only a 4 KB file whose hash matches that value
+    - Original payload remains unrecovered; public reporting presumes a stager, not a recovered sample
+    - No confirmed in-the-wild exploitation as of 25 Dec 2026; this host is still a Sev-1 because the gate condition is met
+    ground_truth: true_positive
+    attack_type: Hash-gated execution guardrail satisfied on an affected host
+    arrival_min: 7
+    recommended_action:
+      action: isolate_host
+      target: UBU-DESK-18
+    mitre:
+    - T1480
+    - T1027
+    - T1140
+  - id: ALT-28102
+    title: Affected anacron binary conceals the payload hash inside an error string
+    source: Package inventory · binary review
+    severity: high
+    entity: PKG-INV-01
+    entity_type: host
+    signal: Strings from the installed anacron binary include a Base64 blob in an error message
+    evidence:
+    - 08:24 PKG-INV-01 pulled /usr/sbin/anacron from UBU-DESK-18; package version 2.3-50ubuntu1
+    - Binary review found a Base64 string hidden in an error message, matching the public disclosure
+    - Public reporting says decoding that string yields the payload SHA-256 and the path /usr/sbin/anacron
+    - s.berg recorded the finding as obfuscation in a trusted OS binary; analysts should not treat the blob as a recovered payload
+    ground_truth: true_positive
+    attack_type: Obfuscated hash gate concealed in a trusted scheduler binary
+    arrival_min: 15
+    mitre:
+    - T1027
+    - T1140
+    - T1480
+  - id: ALT-28103
+    title: anacron ran after the dead-drop appeared and left no matching job log line
+    source: SIEM · Linux
+    severity: high
+    entity: SIEM-LNX-01
+    entity_type: host
+    signal: Scheduler activity on the host is missing the job record that native anacron logs would normally keep
+    evidence:
+    - 08:33 SIEM-LNX-01 — anacron process start on UBU-DESK-18 at 08:12; no job line naming /tmp/anacron-7K2M9QX
+    - Advisory states the backdoor job is suppressed from anacron log messages
+    - /etc/anacrontab and user crontabs on the host are unchanged from the image baseline
+    - s.berg correlated the log gap with the hash-matching /tmp file; ordinary missed-job noise does not explain a silent 4 KB trigger
+    ground_truth: true_positive
+    attack_type: Scheduler log suppression around a hash-gated trigger
+    arrival_min: 24
+    mitre:
+    - T1070
+    - T1564
+    - T1480
+  - id: ALT-28104
+    title: Research engineer wrote a 4 KB build cache file under /tmp
+    source: EDR · CrowdStrike
+    severity: low
+    entity: UBU-DESK-18
+    entity_type: host
+    signal: Another 4 KB file appeared in /tmp during the same hunt window
+    evidence:
+    - 08:47 CrowdStrike UBU-DESK-18 — j.patel wrote /tmp/nb-build-cache-4412, size 4096 bytes
+    - SHA-256 of the cache file does not match d7f2db3b224f3a5fe4365534d3c64bbf893f5329beabd698d3c65fb93964d01d
+    - Filename does not match the advisory pattern /tmp/anacron-XXXXXXX
+    - j.patel confirmed the file is a local compiler cache from ticket RES-2204
+    ground_truth: false_positive
+    attack_type: Benign 4 KB temporary file during the hunt
+    arrival_min: 38
+    mitre: []

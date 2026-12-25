@@ -1,0 +1,211 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the December 2026 Debian/Ubuntu/Kali anacron supply-chain backdoor
+# disclosure (CVE-2026-159651): an upstream OS package backdoor planted in a
+# disguised contributor feature commit, then propagated across downstream Linux
+# distributions with dormant multi-month exposure in a default-root system utility.
+# Fictional research-lab analog. Detection and analyst context only — no exploit,
+# payload, or reproduction procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-OSS-PKG-MAINTAINER-BACKDOOR:
+  id: T-OSS-PKG-MAINTAINER-BACKDOOR
+  name: Upstream OS package maintainer backdoor across Debian, Ubuntu, and Kali
+  company: Northbridge Labs
+  profile: 640 staff · security research and Linux engineering · Ubuntu 26.10 desktops, Debian testing builders, Kali analyst workstations, CrowdStrike, package inventory, Okta
+  brief: Package inventory flags anacron 2.3-46 through 2.3-53 on production Ubuntu 26.10 desktops and Kali rolling analyst hosts. The advisory describes a year-old upstream Debian packaging commit that hid a dormant backdoor inside a hash-check feature. Debian 12/13 and Ubuntu 24.04/26.04 LTS builders look clean. The SOC has to decide which fleets carried a default-root utility for months before anyone hunted it.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    PKG-INV-01:
+      owner: Platform
+      criticality: high
+      os: Ubuntu 24.04
+      services: Fleet package inventory, dpkg version watch, advisory correlation
+    UBU-DESK-18:
+      owner: Research
+      criticality: high
+      os: Ubuntu 26.10
+      services: Default desktop image, anacron 2.3-50ubuntu1, research workstation
+    DEB-BLD-04:
+      owner: Platform
+      criticality: high
+      os: Debian testing
+      services: Package builder, Debian unstable/testing mirror consumer
+    KALI-WS-07:
+      owner: Security
+      criticality: medium
+      os: Kali Linux rolling
+      services: Analyst workstation, Kali rolling package set
+    LTS-BLD-02:
+      owner: Platform
+      criticality: high
+      os: Ubuntu 24.04 LTS
+      services: LTS builder image, anacron 2.3-39ubuntu2
+  users:
+    m.okonkwo:
+      name: Mira Okonkwo
+      dept: Platform
+      role: Linux fleet owner
+      mfa: push
+      notes: Owns Ubuntu 26.10 desktop image and package-inventory exceptions
+    r.singh:
+      name: Rohan Singh
+      dept: Security
+      role: SOC duty officer
+      mfa: push
+      notes: On-call for the CVE-2026-159651 advisory; correlating inventory with EDR
+    l.moreau:
+      name: Luc Moreau
+      dept: Platform
+      role: Debian builder engineer
+      mfa: fido2
+      notes: Maintains Debian testing builders and the internal apt mirror
+    a.chen:
+      name: Avery Chen
+      dept: Security
+      role: Kali workstation owner
+      mfa: push
+      notes: Analyst lead; Kali rolling hosts imported Debian anacron packages
+    svc-pkginv:
+      name: Package Inventory Collector
+      dept: Platform
+      role: Service account
+      mfa: none
+      notes: Pulls dpkg versions from the fleet; no interactive logins expected
+  iocs:
+    anacron-2.3-50ubuntu1:
+      verdict: compromised
+      note: Ubuntu 26.10 Desktop anacron package that shipped the dormant upstream backdoor
+      mitre:
+      - T1195.002
+      - T1072
+    anacron-2.3-53:
+      verdict: compromised
+      note: Debian/Kali anacron version in the affected 2.3-46 through 2.3-53 range
+      mitre:
+      - T1195.001
+      - T1195.002
+    2ae4c002:
+      verdict: malicious
+      note: Debian packaging commit that introduced the disguised hash-check feature on 16 Dec 2025
+      mitre:
+      - T1195.001
+      - T1027
+    d7f2db3b224f3a5fe4365534d3c64bbf893f5329beabd698d3c65fb93964d01d:
+      verdict: malicious
+      note: Publicly disclosed SHA-256 of the unrecovered 4 KB payload expected by affected anacron builds
+      mitre:
+      - T1027
+      - T1195.002
+    /usr/sbin/anacron:
+      verdict: dual-use
+      note: Default-root job scheduler binary present on affected Debian-family hosts
+      mitre:
+      - T1072
+      - T1053.003
+    192.0.2.40:
+      verdict: benign
+      note: Documented Northbridge Labs internal apt mirror used for signed distribution updates
+      mitre: []
+  alerts:
+  - id: ALT-28000
+    title: Ubuntu 26.10 desktops still running affected anacron 2.3-50ubuntu1
+    source: Package inventory
+    severity: critical
+    entity: UBU-DESK-18
+    entity_type: host
+    signal: Production desktop image carries anacron in the CVE-2026-159651 affected range
+    evidence:
+    - 08:06 PKG-INV-01 — 46 Ubuntu 26.10 desktops report anacron 2.3-50ubuntu1, including UBU-DESK-18
+    - Ubuntu 26.10 Desktop shipped this package on 15 Oct 2026; image age is about 10 weeks
+    - Advisory CVE-2026-159651 lists 2.3-46 through 2.3-53 as affected; fixed Ubuntu build is 2.3-50ubuntu1.1
+    - m.okonkwo confirmed anacron is installed by default and runs as root on the desktop image
+    ground_truth: true_positive
+    attack_type: Downstream exposure of a backdoored default-root OS package
+    arrival_min: 0
+    recommended_action:
+      action: isolate_host
+      target: UBU-DESK-18
+    mitre:
+    - T1195.002
+    - T1072
+    - T1195.001
+  - id: ALT-28001
+    title: Upstream Debian packaging commit hid a backdoor in a hash-check feature
+    source: Threat intel · OS advisory
+    severity: high
+    entity: PKG-INV-01
+    entity_type: host
+    signal: Contributor feature commit from December 2025 is the planting point for the anacron backdoor
+    evidence:
+    - 08:14 intel pack — Debian packaging commit 2ae4c002, "add support for checking scripts", committed 16 Dec 2025
+    - Contributor listed as Henri P; the same identity filed the bug report the commit claimed to fix
+    - First shipped in Debian anacron 2.3-46 on 18 Dec 2025; Google researcher Charlie Schaezlein found it during a Debian package audit
+    - Public disclosure on oss-security 24 Dec 2026; no confirmed in-the-wild exploitation as of 25 Dec 2026
+    ground_truth: true_positive
+    attack_type: Upstream maintainer supply-chain backdoor in an OS package
+    arrival_min: 8
+    mitre:
+    - T1195.001
+    - T1195.002
+    - T1027
+  - id: ALT-28002
+    title: Kali rolling and Debian testing hosts imported the affected anacron range
+    source: Package inventory
+    severity: high
+    entity: KALI-WS-07
+    entity_type: host
+    signal: Downstream distributions consumed the backdoored Debian anacron packages
+    evidence:
+    - 08:22 PKG-INV-01 — KALI-WS-07 reports anacron 2.3-53; Kali rolling imported the patched 2.3-53.1 on 25 Dec 2026
+    - DEB-BLD-04 still lists anacron 2.3-53 on two builders that have not taken the 2.3-53.1 update
+    - Debian 12/13 stable builders remain on 2.3-36 and 2.3-43 and are outside the affected range
+    - l.moreau opened CHG-159651 to pin builders to the fixed package after the advisory
+    ground_truth: true_positive
+    attack_type: Downstream propagation of an upstream OS package backdoor
+    arrival_min: 16
+    recommended_action:
+      action: isolate_host
+      target: KALI-WS-07
+    mitre:
+    - T1195.002
+    - T1072
+  - id: ALT-28003
+    title: Default-root anacron sat dormant on production desktops for months
+    source: EDR · CrowdStrike
+    severity: high
+    entity: UBU-DESK-18
+    entity_type: host
+    signal: Affected scheduler binary was present and executable as root with no prior hunt coverage
+    evidence:
+    - 08:31 CrowdStrike UBU-DESK-18 — /usr/sbin/anacron present since the 15 Oct 2026 image, owner root
+    - No Northbridge Labs detection previously inventoried anacron version or the public payload hash
+    - Backdoor remained dormant unless a matching 4 KB /tmp file appeared; original payload unrecovered
+    - r.singh noted CVSS v3.1 7.0, CWE-506; hunt scope is exposure and trigger artifacts, not confirmed use
+    ground_truth: true_positive
+    attack_type: Dormant multi-month exposure of a default-root system utility
+    arrival_min: 25
+    mitre:
+    - T1195.002
+    - T1072
+    - T1027
+  - id: ALT-28004
+    title: Ubuntu 24.04 LTS builder reports an unaffected anacron version
+    source: Package inventory
+    severity: low
+    entity: LTS-BLD-02
+    entity_type: host
+    signal: LTS builder inventory hit the anacron watchlist but the installed version predates the backdoor
+    evidence:
+    - 08:44 PKG-INV-01 — LTS-BLD-02 reports anacron 2.3-39ubuntu2 on Ubuntu 24.04 LTS
+    - Ubuntu CVE page lists 24.04 LTS and 26.04 LTS as not affected; Debian 12/13 stable likewise unaffected
+    - Package signed by the Ubuntu archive; last update from internal mirror 192.0.2.40
+    - m.okonkwo confirmed LTS-BLD-02 is outside the Ubuntu 26.10 desktop fleet
+    ground_truth: false_positive
+    attack_type: Unaffected LTS package version on the watchlist
+    arrival_min: 38
+    mitre: []
