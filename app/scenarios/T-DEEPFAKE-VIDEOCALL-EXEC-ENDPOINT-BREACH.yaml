@@ -1,0 +1,228 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the separate, earlier intrusions reported by the Wall Street Journal on
+# December 25, 2026 (via The Block, December 26): a different North Korean group
+# compromised computers of at least five Binance employees, including two executives,
+# over nearly a year; one computer held keys to the platform used to manage crypto for
+# institutional clients, and sensitive corporate and personal documents were taken.
+# WSJ found no evidence these facilitated the October theft. The scheme matches the
+# FBI's FaceStealer video-call campaign, in which a recording of a previous victim is
+# played and the new victim is tricked into downloading malware to "fix" audio.
+# Fictional exchange analog. Detection and analyst context only — no malware or
+# social-engineering scripts.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-DEEPFAKE-VIDEOCALL-EXEC-ENDPOINT-BREACH:
+  id: T-DEEPFAKE-VIDEOCALL-EXEC-ENDPOINT-BREACH
+  name: Video-call impersonation leading to executive endpoint compromise
+  company: Northline Digital Exchange
+  profile: 2,300 staff · global crypto exchange · institutional custody platform, executive laptop fleet, CrowdStrike, M365, Zoom and other video-conferencing tools, DLP, Okta
+  brief: An executive reports that a known contact invited her to a video call from a compromised account, played what sounded like a recorded greeting, claimed audio problems, and asked her to install an "audio fix". Days later, DLP sees large uploads from her laptop to cloud storage, including institutional-custody access material and personal documents. Similar compromises appear on other employee laptops going back months.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    EXEC-MAC-003:
+      owner: Executive Office
+      criticality: critical
+      os: macOS 15
+      services: Executive laptop, video conferencing, institutional custody console access
+    EMP-WIN-211:
+      owner: Institutional Sales
+      criticality: medium
+      os: Windows 11 24H2
+      services: Institutional client communications
+    CUSTODY-PLAT-01:
+      owner: Institutional Custody
+      criticality: critical
+      os: HSM-backed custody platform
+      services: Institutional client asset management, key ceremony records
+    DLP-CLOUD-01:
+      owner: Security
+      criticality: high
+      os: SaaS
+      services: Cloud upload monitoring, sensitive document classification
+    M365-MAIL-01:
+      owner: IT
+      criticality: high
+      os: Microsoft 365
+      services: Executive mail and calendar, meeting invitations
+  users:
+    e.laurent:
+      name: Elise Laurent
+      dept: Executive Office
+      role: Chief Operating Officer
+      mfa: fido2
+      notes: Reported the unusual video call to security
+    v.kapoor:
+      name: Vikram Kapoor
+      dept: Institutional Sales
+      role: Institutional Sales Director
+      mfa: push
+      notes: Received a similar video-call invitation
+    p.adeyemi:
+      name: Peter Adeyemi
+      dept: Institutional Custody
+      role: Custody platform owner
+      mfa: fido2
+      notes: Assesses exposure of custody access material
+    h.silva:
+      name: Helena Silva
+      dept: Security
+      role: Threat intelligence analyst
+      mfa: push
+      notes: Tracking video-call impersonation campaigns
+  iocs:
+    audio-fix-helper-example.com:
+      verdict: malicious
+      note: Download site offered during the call as an audio driver fix
+      mitre:
+      - T1204.002
+      - T1566
+    203.0.113.201:
+      verdict: malicious
+      note: Cloud storage endpoint receiving uploads from the executive laptop
+      mitre:
+      - T1567.002
+    contact-partner-example:
+      verdict: compromised
+      note: Messaging account of a known business contact used to send the video-call invitation
+      mitre:
+      - T1566.003
+      - T1586
+    custody-key-ceremony-notes.pdf:
+      verdict: suspicious
+      note: Internal document describing institutional custody access procedures, uploaded from EXEC-MAC-003
+      mitre:
+      - T1005
+    zoom.us:
+      verdict: benign
+      note: Approved video-conferencing service used for legitimate meetings
+      mitre: []
+  alerts:
+  - id: ALT-31400
+    title: Executive installed audio fix offered during video call
+    source: EDR · CrowdStrike
+    severity: high
+    entity: EXEC-MAC-003
+    entity_type: host
+    signal: An installer downloaded from an unfamiliar site ran during a video call and launched a background process
+    evidence:
+    - 10:12 EXEC-MAC-003 downloaded installer from audio-fix-helper-example.com during a video call
+    - Installer registered a launch agent and started a background process
+    - Call invitation came from contact-partner-example, later confirmed compromised
+    - e.laurent reported the caller played a greeting and blamed audio problems
+    ground_truth: true_positive
+    attack_type: Video-call social engineering delivering malware
+    arrival_min: 0
+    recommended_action:
+      action: isolate_host
+      target: EXEC-MAC-003
+    mitre:
+    - T1566.003
+    - T1204.002
+    - T1547
+  - id: ALT-31401
+    title: Sensitive documents uploaded from executive laptop to cloud storage
+    source: DLP
+    severity: critical
+    entity: EXEC-MAC-003
+    entity_type: host
+    signal: Large archive uploads to an external cloud endpoint included corporate, custody and personal documents
+    evidence:
+    - 02:40–03:25 DLP-CLOUD-01 recorded 3.1 GB uploaded from EXEC-MAC-003 to 203.0.113.201
+    - Archive included custody-key-ceremony-notes.pdf and executive correspondence
+    - Personal documents including identity scans were in the archive
+    - Uploads occurred while the laptop was idle overnight
+    ground_truth: true_positive
+    attack_type: Collection and exfiltration from executive endpoint
+    arrival_min: 8
+    recommended_action:
+      action: isolate_host
+      target: EXEC-MAC-003
+    mitre:
+    - T1005
+    - T1560
+    - T1567.002
+  - id: ALT-31402
+    title: Institutional custody access material present on compromised laptop
+    source: Custody platform audit
+    severity: high
+    entity: CUSTODY-PLAT-01
+    entity_type: host
+    signal: Access material for the institutional custody platform was stored on the compromised executive laptop
+    evidence:
+    - p.adeyemi confirmed EXEC-MAC-003 held custody console access material
+    - CUSTODY-PLAT-01 shows no unauthorized custody operations since the compromise
+    - Custody access credentials scheduled for rotation under CUST-ROT-12
+    - No evidence institutional client assets moved
+    ground_truth: true_positive
+    attack_type: Exposure of custody access material
+    arrival_min: 17
+    recommended_action:
+      action: reset_credentials
+      target: e.laurent
+    mitre:
+    - T1552.001
+    - T1078
+  - id: ALT-31403
+    title: Similar video-call lure sent to institutional sales director
+    source: Threat intel
+    severity: medium
+    entity: v.kapoor
+    entity_type: user
+    signal: Another employee received a video-call invitation from a compromised contact with an audio-fix prompt
+    evidence:
+    - v.kapoor forwarded invitation referencing an audio driver update
+    - Sender account belongs to a partner compromised earlier this year
+    - h.silva links the lure to a known video-call impersonation campaign
+    - v.kapoor did not install anything; device scanned clean
+    ground_truth: true_positive
+    attack_type: Attempted video-call social engineering
+    arrival_min: 26
+    recommended_action:
+      action: block_ip
+      target: EMP-WIN-211
+    mitre:
+    - T1566.003
+    - T1586
+  - id: ALT-31404
+    title: Retrospective hunt finds older compromise on employee laptop
+    source: EDR · CrowdStrike
+    severity: medium
+    entity: EMP-WIN-211
+    entity_type: host
+    signal: Historical telemetry shows an earlier audio-fix installer on another employee device months ago
+    evidence:
+    - Hunt found installer from audio-fix-helper-example.com on EMP-WIN-211 seven months earlier
+    - Device was reimaged after an unrelated ticket; no follow-up recorded
+    - Indicates a longer-running campaign against staff
+    - No link established to the October wallet incident
+    ground_truth: true_positive
+    attack_type: Previously undetected endpoint compromise
+    arrival_min: 35
+    recommended_action:
+      action: isolate_host
+      target: EMP-WIN-211
+    mitre:
+    - T1204.002
+    - T1078
+  - id: ALT-31405
+    title: Executive joined scheduled board call on approved platform
+    source: Collaboration audit
+    severity: low
+    entity: M365-MAIL-01
+    entity_type: host
+    signal: Calendar-invited board call on the approved video platform
+    evidence:
+    - 15:00 e.laurent joined quarterly board call via zoom.us from managed device
+    - Invitation originated from internal executive assistant account
+    - No downloads during the call
+    - Meeting recorded per policy with consent notice
+    ground_truth: false_positive
+    attack_type: Legitimate scheduled video meeting
+    arrival_min: 44
+    mitre:
+    - T1566.003

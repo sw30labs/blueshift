@@ -1,0 +1,235 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the October 29, 2026 Binance ~$6.3B heist, Stages 5-6: attackers signed
+# in to a wallet engineer's computer, used another wallet engineer's stolen
+# credentials to deploy a container and run a malicious script, and used unauthorized
+# access to an internal wallet signing service to initiate transactions outside the
+# normal withdrawal process. On Ethereum, EIP-7702 delegations gave an
+# attacker-controlled contract partial control of a hot wallet and kept working after
+# withdrawals were suspended; the MPC wallet had no single key to revoke them quickly.
+# Adjacent drafts: T-CRYPTO-HOTWALLET-VELOCITY-DRAIN (PR #5) and
+# T-CRYPTO-MULTIWALLET-FANOUT-WITHDRAWAL (PR #6). Fictional exchange analog.
+# Detection and analyst context only — no signing, delegation, or deployment procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-WALLET-SIGNING-SERVICE-DELEGATION-ABUSE:
+  id: T-WALLET-SIGNING-SERVICE-DELEGATION-ABUSE
+  name: Wallet signing-service abuse and persistent on-chain delegation
+  company: Northline Digital Exchange
+  profile: 2,300 staff · global crypto exchange · MPC hot wallets on 11 chains, internal wallet signing service, Kubernetes wallet cluster, withdrawal risk engine, blockchain analytics, Okta, CrowdStrike
+  brief: Late afternoon, hot wallets on several chains begin sending large transfers to unfamiliar addresses outside the customer withdrawal queue. A container was deployed to the wallet cluster hours earlier with a wallet DevOps engineer's credentials from a wallet software engineer's laptop. Withdrawals are suspended, but an Ethereum hot wallet keeps being emptied through an on-chain delegation, and the MPC setup has no single key to revoke it quickly.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    SIGN-SVC-01:
+      owner: Wallet Infrastructure
+      criticality: critical
+      os: Kubernetes workload
+      services: Internal wallet signing service, transaction authorization
+    K8S-WALLET-01:
+      owner: Wallet Infrastructure
+      criticality: critical
+      os: Kubernetes
+      services: Wallet services cluster, container deployment API
+    HOT-WALLET-ETH:
+      owner: Custody
+      criticality: critical
+      os: MPC hot wallet
+      services: Ethereum hot wallet, customer withdrawals
+    WITHDRAW-RISK-01:
+      owner: Custody
+      criticality: critical
+      os: Ubuntu 24.04
+      services: Withdrawal queue, risk checks, withdrawal suspension control
+    CHAIN-AN-01:
+      owner: Financial Crime
+      criticality: high
+      os: Ubuntu 24.04
+      services: Multi-chain outflow monitoring, issuer freeze requests
+    WALLET-MAC-077:
+      owner: Wallet Infrastructure
+      criticality: critical
+      os: macOS 15
+      services: Wallet software engineer workstation
+  users:
+    d.park:
+      name: Daniel Park
+      dept: Wallet Infrastructure
+      role: Wallet DevOps Engineer
+      mfa: fido2
+      notes: Credentials permitted to deploy containers to the wallet cluster
+    s.rahman:
+      name: Sadia Rahman
+      dept: Wallet Infrastructure
+      role: Wallet Software Engineer
+      mfa: fido2
+      notes: Laptop signed in to during the afternoon
+    m.costa:
+      name: Mariana Costa
+      dept: Custody
+      role: Custody duty manager
+      mfa: fido2
+      notes: Authorized to suspend withdrawals
+    a.bello:
+      name: Amina Bello
+      dept: Financial Crime
+      role: Blockchain analyst
+      mfa: push
+      notes: Monitors hot-wallet outflows
+    svc-sign:
+      name: Wallet Signing Service Account
+      dept: Wallet Infrastructure
+      role: Service account
+      mfa: none
+      notes: Authorizes hot-wallet signatures for approved withdrawals
+  iocs:
+    '0x5a1c9e2d7b4f0a83c6d1e9f2b7a4c0d3e8f15b62':
+      verdict: malicious
+      note: Synthetic first receiving address for unauthorized XRP Ledger and EVM outflows
+      mitre:
+      - T1657
+    '0x7be2d4a9c1f60e35b8a2d7c4f9e1b0a6d3c58f21':
+      verdict: malicious
+      note: Synthetic sweeper contract that received delegated control of HOT-WALLET-ETH
+      mitre:
+      - T1657
+      - T1565
+    198.51.100.77:
+      verdict: suspicious
+      note: Source of the wallet software engineer laptop sign-in and container deployment session
+      mitre:
+      - T1078
+      - T1610
+    deploy-token-wallet:
+      verdict: compromised
+      note: Container-deployment token used outside change windows
+      mitre:
+      - T1528
+    withdrawal-api.northline.internal:
+      verdict: benign
+      note: Normal customer withdrawal path; no unauthorized requests recorded there
+      mitre: []
+  alerts:
+  - id: ALT-31200
+    title: Container deployed to wallet cluster with DevOps credentials from another engineer's laptop
+    source: Container platform audit
+    severity: critical
+    entity: K8S-WALLET-01
+    entity_type: host
+    signal: A new container was deployed to the wallet-signing namespace using deployment credentials outside any change window
+    evidence:
+    - 13:41 K8S-WALLET-01 deployment to namespace wallet-signing by d.park credentials
+    - Session originated from WALLET-MAC-077 after a sign-in from 198.51.100.77 at 13:22
+    - Image pulled from a registry path not used by wallet releases
+    - No change ticket; d.park on approved leave
+    ground_truth: true_positive
+    attack_type: Unauthorized container deployment with stolen credentials
+    arrival_min: 0
+    recommended_action:
+      action: reset_credentials
+      target: d.park
+    mitre:
+    - T1078
+    - T1610
+    - T1528
+  - id: ALT-31201
+    title: Signing service authorized transfers outside withdrawal queue
+    source: Signing service audit
+    severity: critical
+    entity: SIGN-SVC-01
+    entity_type: host
+    signal: Hot-wallet signatures were produced for transfers that never entered the customer withdrawal queue
+    evidence:
+    - 16:05–16:09 SIGN-SVC-01 signed transfers of 233M XRP-equivalent from five hot wallets to 0x5a1c9e2d7b4f0a83c6d1e9f2b7a4c0d3e8f15b62
+    - WITHDRAW-RISK-01 shows no matching customer withdrawal requests
+    - Signing requests relayed from the container deployed at 13:41
+    - Solana and Optimism hot wallets followed within minutes
+    ground_truth: true_positive
+    attack_type: Financial theft via signing-service abuse
+    arrival_min: 5
+    recommended_action:
+      action: disable_user
+      target: svc-sign
+    mitre:
+    - T1657
+    - T1565
+    - T1078
+  - id: ALT-31202
+    title: Batch of on-chain authorizations delegated hot-wallet control
+    source: Blockchain analytics
+    severity: critical
+    entity: HOT-WALLET-ETH
+    entity_type: host
+    signal: A single Ethereum transaction carried many signed authorizations delegating the hot wallet to an unfamiliar contract
+    evidence:
+    - 16:20 analytics saw one transaction carrying 50 authorizations signed for HOT-WALLET-ETH
+    - Delegation target 0x7be2d4a9c1f60e35b8a2d7c4f9e1b0a6d3c58f21 deployed earlier the same day
+    - 16:24 delegated contract moved ETH and 60+ tokens out of HOT-WALLET-ETH
+    - Operator wallet funded days earlier from a mixer withdrawal
+    ground_truth: true_positive
+    attack_type: On-chain delegation abuse of hot wallet
+    arrival_min: 14
+    recommended_action:
+      action: isolate_host
+      target: HOT-WALLET-ETH
+    mitre:
+    - T1657
+    - T1565
+  - id: ALT-31203
+    title: Delegated wallet keeps draining after withdrawal suspension
+    source: Custody operations
+    severity: critical
+    entity: HOT-WALLET-ETH
+    entity_type: host
+    signal: Outflows continued from the delegated hot wallet after withdrawals were suspended exchange-wide
+    evidence:
+    - 16:35 m.costa suspended withdrawals on all networks
+    - 17:10 and 18:40 HOT-WALLET-ETH swept newly arrived deposits to the delegated contract
+    - MPC design means no single key can revoke the delegation immediately
+    - Custody opened emergency procedure CUST-EM-04 to clear the delegation
+    ground_truth: true_positive
+    attack_type: Persistent unauthorized control after containment
+    arrival_min: 26
+    recommended_action:
+      action: isolate_host
+      target: SIGN-SVC-01
+    mitre:
+    - T1657
+    - T1078
+  - id: ALT-31204
+    title: Issuer freeze requests submitted for stablecoin outflows
+    source: Blockchain analytics
+    severity: medium
+    entity: a.bello
+    entity_type: user
+    signal: Financial crime requested stablecoin issuers freeze attacker addresses holding stolen funds
+    evidence:
+    - 16:48 a.bello opened freeze requests with two stablecoin issuers
+    - One issuer confirmed a freeze on the main receiving address within 40 minutes
+    - Attacker had already swapped part of the stablecoins for ETH
+    - Requests reference incident INC-2026-1029
+    ground_truth: true_positive
+    attack_type: Post-theft freeze coordination
+    arrival_min: 35
+    mitre:
+    - T1657
+  - id: ALT-31205
+    title: Scheduled hot-wallet rebalance between custody tiers
+    source: Custody operations
+    severity: low
+    entity: WITHDRAW-RISK-01
+    entity_type: host
+    signal: Approved rebalance moved funds from warm storage to a hot wallet
+    evidence:
+    - 15:30 warm-to-hot rebalance executed under CUST-RB-221
+    - Destination is a Northline hot wallet on the internal address register
+    - Dual approval recorded by custody operators
+    - Rebalance occurred before the unauthorized outflows
+    ground_truth: false_positive
+    attack_type: Approved custody rebalance
+    arrival_min: 44
+    mitre:
+    - T1078
