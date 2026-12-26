@@ -1,0 +1,225 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the December 2026 China bank-enterprise direct connection (yinqi zhilian) AI-assisted cyberattack wave (Caixin). Fictional corporate/bank analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-FOURTH-PARTY-PAYMENT-AGENT-LINK:
+  id: T-FOURTH-PARTY-PAYMENT-AGENT-LINK
+  name: Fourth-party payment-agent direct-link abuse bypassing central clearing controls
+  company: Eastvale Precision Manufacturing
+  profile: 860 staff · discrete manufacturer · LedgerForge treasury, LinkHarbor fourth-party agent, RiverPay settlement port, Harborline accounts, Okta
+  brief: Eastvale's bank-enterprise direct link is not terminated at Harborline. It rides LinkHarbor, a reseller of RiverPay. This morning multi-million settlement transfers left the RiverPay port with no card-network or clearing-network hop, and no Eastvale operator release.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    AGENT-LINK-01:
+      owner: Treasury IT
+      criticality: critical
+      os: Ubuntu 24.04
+      services: LinkHarbor fourth-party direct-link adapter, RiverPay settlement client
+    RIVERPAY-PORT:
+      owner: RiverPay
+      criticality: critical
+      os: Vendor hosted
+      services: Third-party payment institution settlement port, merchant payout API
+    TREAS-WS-07:
+      owner: Treasury
+      criticality: critical
+      os: Windows 11 24H2
+      services: Treasury console, supplier payment run, payee whitelist
+    CLEAR-MON-03:
+      owner: Payments Risk
+      criticality: high
+      os: RHEL 9
+      services: Clearing-path monitor, card-network vs bank-account rail classifier
+  users:
+    w.chen:
+      name: Wei Chen
+      dept: Treasury
+      role: Treasury operator
+      mfa: push
+      notes: Releases supplier runs; does not hold LinkHarbor admin rights
+    svc-linkharbor:
+      name: LinkHarbor Integration Account
+      dept: Treasury IT
+      role: Service account
+      mfa: none
+      notes: Fourth-party adapter credentials for RiverPay settlement; rotation overdue
+    h.kapoor:
+      name: Hana Kapoor
+      dept: Payments Risk
+      role: Clearing-path analyst
+      mfa: push
+      notes: Watches whether payouts traverse CardClear or the bank-account direct link
+    r.diaz:
+      name: Rafael Diaz
+      dept: Treasury IT
+      role: Payment-integration engineer
+      mfa: push
+      notes: Onboarded LinkHarbor as RiverPay reseller under contract LH-229
+  iocs:
+    203.0.113.27:
+      verdict: malicious
+      note: Unknown ASN calling the LinkHarbor adapter API after the reseller incident notice
+      mitre:
+      - T1199
+      - T1078
+      - T1071.001
+    198.51.100.63:
+      verdict: malicious
+      note: Source of RiverPay settlement posts that never appeared on the Eastvale treasury console
+      mitre:
+      - T1657
+      - T1071.001
+    api.linkharbor-pay.example:
+      verdict: suspicious
+      note: Fourth-party adapter hostname; Eastvale traffic expected, overnight admin calls were not
+      mitre:
+      - T1199
+    settle.riverpay.example:
+      verdict: benign
+      note: Documented RiverPay settlement hostname on the payments allowlist
+      mitre:
+      - T1199
+    key_lh_live_77b2:
+      verdict: compromised
+      note: Long-lived LinkHarbor API key used by svc-linkharbor; last rotated 14 months ago
+      mitre:
+      - T1528
+      - T1550.001
+    CN88 4400 1900 2201 6673 904:
+      verdict: suspicious
+      note: Settlement beneficiary first seen on a RiverPay payout at 08:46; absent from supplier master
+      mitre:
+      - T1657
+      - T1565
+  alerts:
+  - id: ALT-30100
+    title: LinkHarbor reseller notice — fourth-party direct-link interface accessed
+    source: Vendor notice
+    severity: high
+    entity: AGENT-LINK-01
+    entity_type: host
+    signal: Fourth-party payment-agent interface bridging ERP treasury to RiverPay reported unauthorized access
+    evidence:
+    - 07:18 LinkHarbor advisory LH-4419 — reseller direct-link interface accessed overnight
+    - Eastvale adapter AGENT-LINK-01 listed among connected merchants; RiverPay settlement port in path
+    - Advisory does not say whether API keys or signed payout tokens were taken
+    - Last successful Eastvale heartbeat 06:55 from AGENT-LINK-01; no local exploit telemetry yet
+    ground_truth: true_positive
+    attack_type: Fourth-party trusted-relationship compromise
+    arrival_min: 0
+    recommended_action:
+      action: rotate_access_key
+      target: svc-linkharbor
+    mitre:
+    - T1199
+    - T1078
+    - T1195.002
+  - id: ALT-30101
+    title: LinkHarbor API key replayed from unknown ASN against the adapter
+    source: Payments SIEM
+    severity: high
+    entity: svc-linkharbor
+    entity_type: user
+    signal: Stolen fourth-party integration credential used against the RiverPay settlement client
+    evidence:
+    - 07:58 AGENT-LINK-01 key_lh_live_77b2 introspection from 203.0.113.27 — success, MFA none
+    - Previous successful use 18:11 yesterday from 10.48.12.31 (AGENT-LINK-01)
+    - Key scoped to payouts:initiate and beneficiaries:write on settle.riverpay.example
+    - LinkHarbor ticket LH-4419 opened 07:18; Eastvale UI paused, API key still valid
+    ground_truth: true_positive
+    attack_type: Fourth-party credential theft / token replay
+    arrival_min: 9
+    recommended_action:
+      action: rotate_access_key
+      target: svc-linkharbor
+    mitre:
+    - T1528
+    - T1550.001
+    - T1078
+    - T1199
+  - id: ALT-30102
+    title: Multi-million RiverPay settlements posted with no treasury release
+    source: Banking app audit
+    severity: critical
+    entity: RIVERPAY-PORT
+    entity_type: host
+    signal: Unauthorized settlement transfers left the third-party payment port on the bank-account rail
+    evidence:
+    - 08:46 RiverPay posted 9 settlement transfers totaling ¥7.1M from the Eastvale operating account
+    - TREAS-WS-07 idle; w.chen has released no payout since 08:30 login
+    - CLEAR-MON-03 classifies the path as bank-enterprise direct link; CardClear hop count is zero
+    - Beneficiaries created 08:44 via beneficiaries:write; one account absent from the supplier master
+    ground_truth: true_positive
+    attack_type: Financial theft via fourth-party settlement port
+    arrival_min: 18
+    recommended_action:
+      action: disable_user
+      target: svc-linkharbor
+    mitre:
+    - T1657
+    - T1565
+    - T1199
+    - T1078
+  - id: ALT-30103
+    title: Payout path skipped central clearing controls used by card settlement
+    source: Payments SIEM
+    severity: high
+    entity: CLEAR-MON-03
+    entity_type: host
+    signal: Settlement traffic used the bank-account direct link and never entered the card/clearing network
+    evidence:
+    - 08:47 CLEAR-MON-03 9 payouts tagged rail=bank-account-direct, cardclear_hops=0
+    - CardClear velocity, payee-name match, and merchant-category checks did not see these items
+    - RiverPay settlement port accepted LinkHarbor-signed instructions as if Eastvale treasury had released them
+    - h.kapoor notes the same rail is used for legitimate supplier runs; amount and payee novelty are the delta
+    ground_truth: true_positive
+    attack_type: Clearing-control bypass via fourth-party direct link
+    arrival_min: 26
+    recommended_action:
+      action: isolate_host
+      target: AGENT-LINK-01
+    mitre:
+    - T1199
+    - T1657
+    - T1565
+    - T1071.001
+  - id: ALT-30104
+    title: Scheduled RiverPay settlement heartbeat from documented egress
+    source: Payments SIEM
+    severity: low
+    entity: AGENT-LINK-01
+    entity_type: host
+    signal: Routine fourth-party heartbeat after read-only settlement status was restored
+    evidence:
+    - 09:03 AGENT-LINK-01 heartbeat from 192.0.2.44 (LinkHarbor documented egress)
+    - Scope limited to payouts:read; payouts:initiate not present on this token
+    - Change window CHG-4510 approved by r.diaz at 08:58 for read-only restore
+    - No beneficiary writes or settlement posts on this session
+    ground_truth: false_positive
+    attack_type: Approved vendor maintenance
+    arrival_min: 37
+    mitre:
+    - T1199
+    - T1071.001
+  - id: ALT-30105
+    title: Payments-risk analyst queried CardClear dashboards during the incident
+    source: SIEM
+    severity: medium
+    entity: h.kapoor
+    entity_type: user
+    signal: Analyst pulled clearing-network reports while investigating the direct-link payouts
+    evidence:
+    - 09:11 h.kapoor opened CardClear merchant settlement view for Eastvale MID 441908
+    - Query scoped to yesterday's card volume; no payout initiation rights on that console
+    - Ticket PAY-2204 asked Payments Risk to confirm whether card rails saw the 08:46 burst
+    - CLEAR-MON-03 already recorded cardclear_hops=0; this lookup is corroboration
+    ground_truth: false_positive
+    attack_type: Approved clearing-path investigation
+    arrival_min: 45
+    mitre:
+    - T1213

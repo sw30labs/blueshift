@@ -1,0 +1,223 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the December 2026 China bank-enterprise direct connection (yinqi zhilian) AI-assisted cyberattack wave (Caixin). Fictional corporate/bank analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-BANK-LINK-KILLSWITCH-CONTROLS:
+  id: T-BANK-LINK-KILLSWITCH-CONTROLS
+  name: Emergency bank-link kill switch and payment-rail defense during settlement fraud
+  company: Eastvale Precision Manufacturing
+  profile: 860 staff · discrete manufacturer · Harborline online banking, LedgerForge direct link, payee whitelist, transaction caps, dual approval, month-end supplier run
+  brief: Automated Harborline payouts are still leaving after the ERP connector incident. Treasury must enforce dual online-banking approval, payee whitelists, and transaction caps, then throw the direct-link kill switch without stopping the legitimate month-end supplier run.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    BANKLINK-GW-02:
+      owner: Treasury IT
+      criticality: critical
+      os: RHEL 9
+      services: Harborline bank-enterprise direct-link gateway, emergency kill-switch control
+    TREAS-WS-07:
+      owner: Treasury
+      criticality: critical
+      os: Windows 11 24H2
+      services: Dual online-banking approval, payee whitelist, supplier payment run
+    HARBOR-CTRL-01:
+      owner: Harborline Bank
+      criticality: critical
+      os: Bank hosted
+      services: Corporate online-banking controls, transaction caps, payee whitelist enforcement
+    FIM-SIEM-01:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Control-change audit, SIEM correlation, kill-switch state monitor
+    ERP-APP-04:
+      owner: IT Applications
+      criticality: critical
+      os: RHEL 9
+      services: LedgerForge ERP/OA, payment-connector module
+  users:
+    w.chen:
+      name: Wei Chen
+      dept: Treasury
+      role: Treasury operator
+      mfa: push
+      notes: Maker for supplier runs; cannot self-approve above ¥200k
+    p.nair:
+      name: Priya Nair
+      dept: Treasury
+      role: Treasury controller
+      mfa: push
+      notes: Dual-control checker for online banking and direct-link batches
+    svc-banklink:
+      name: Bank-Link Service Account
+      dept: Treasury IT
+      role: Service account
+      mfa: none
+      notes: Automated Harborline instruction submitter; kill-switch target during containment
+    s.berg:
+      name: Sofia Berg
+      dept: SOC
+      role: Incident commander
+      mfa: push
+      notes: Authorized to request Harborline direct-link suspension under IR-PLAY-19
+  iocs:
+    203.0.113.81:
+      verdict: malicious
+      note: Source of forged automated payouts still hitting Harborline after the first containment attempt
+      mitre:
+      - T1657
+      - T1071.001
+    198.51.100.46:
+      verdict: malicious
+      note: Overnight ERP admin source; still relevant while connector integrity is unconfirmed
+      mitre:
+      - T1078
+      - T1190
+    pay.harborline-bank.example:
+      verdict: benign
+      note: Harborline corporate payment hostname; kill switch suspends this path
+      mitre:
+      - T1199
+    CN12 3100 0000 4412 8890 176:
+      verdict: suspicious
+      note: Non-whitelisted payee used on forged automated payouts; not a month-end supplier
+      mitre:
+      - T1657
+      - T1565
+    CN55 1020 3300 7781 2044 651:
+      verdict: benign
+      note: Long-standing supplier account on the Eastvale payee whitelist
+      mitre: []
+    10.48.12.27:
+      verdict: benign
+      note: BANKLINK-GW-02 internal address
+      mitre: []
+  alerts:
+  - id: ALT-30200
+    title: Forged automated payouts continue after dual approval was requested
+    source: Banking app audit
+    severity: critical
+    entity: BANKLINK-GW-02
+    entity_type: host
+    signal: Direct-link instructions still settle while online-banking dual control is not yet enforced on the automated path
+    evidence:
+    - 09:12 BANKLINK-GW-02 posted 4 further Harborline transfers totaling ¥2.2M, initiator svc-banklink
+    - HARBOR-CTRL-01 dual-approval flag still off for channel erp-direct-link
+    - p.nair checker queue empty; w.chen did not release these items on TREAS-WS-07
+    - Payee CN12 3100 0000 4412 8890 176 remains absent from the supplier whitelist
+    ground_truth: true_positive
+    attack_type: Ongoing automated settlement fraud
+    arrival_min: 0
+    recommended_action:
+      action: disable_user
+      target: svc-banklink
+    mitre:
+    - T1657
+    - T1565
+    - T1078
+    - T1199
+  - id: ALT-30201
+    title: Payee whitelist and transaction cap not applied to the direct-link channel
+    source: Bank control audit
+    severity: high
+    entity: HARBOR-CTRL-01
+    entity_type: host
+    signal: Harborline controls that apply to interactive online banking are bypassed by automated direct-link posts
+    evidence:
+    - 09:18 HARBOR-CTRL-01 whitelist enforcement = interactive-only; erp-direct-link marked exempt
+    - Single-transfer cap ¥500k applies to TREAS-WS-07; automated channel has no cap
+    - Three of the 09:12 transfers exceeded ¥500k and still settled
+    - Harborline advisory HB-908 recommends dual approval, whitelist, caps, and suspend-if-needed
+    ground_truth: true_positive
+    attack_type: Payment-rail control gap on automated channel
+    arrival_min: 8
+    recommended_action:
+      action: disable_user
+      target: svc-banklink
+    mitre:
+    - T1565
+    - T1657
+    - T1199
+  - id: ALT-30202
+    title: Direct-link kill switch requested while month-end supplier run is queued
+    source: Change audit
+    severity: high
+    entity: BANKLINK-GW-02
+    entity_type: host
+    signal: Emergency suspension of the bank-enterprise link must spare the approved supplier batch
+    evidence:
+    - 09:24 s.berg opened IR-PLAY-19 to suspend Harborline direct-link payouts
+    - TREAS-WS-07 still holds supplier_run_2026-12-26.xlsx, 46 whitelisted payees, controller pending
+    - Kill-switch state on BANKLINK-GW-02 is armed but not executed; automated channel still live
+    - 'Containment tradeoff: delay leaves forged payouts live; a blunt switch misses supplier settlements'
+    ground_truth: true_positive
+    attack_type: Emergency payment-rail containment
+    arrival_min: 16
+    recommended_action:
+      action: isolate_host
+      target: BANKLINK-GW-02
+    mitre:
+    - T1657
+    - T1199
+    - T1565
+  - id: ALT-30203
+    title: File-integrity alerts on the payment connector were suppressed overnight
+    source: File integrity · FIM-SIEM-01
+    severity: high
+    entity: FIM-SIEM-01
+    entity_type: host
+    signal: Autonomous file-integrity detections for the bank-link connector stopped reporting during the intrusion window
+    evidence:
+    - 02:38–06:10 FIM-SIEM-01 connector rule pack ERP-PAYLINK-HASH in disabled state
+    - Disable actor recorded as svc-banklink; no matching change ticket
+    - Hash drift on ERP-APP-04 at 02:41 produced no page while the rule pack was down
+    - Rule pack re-enabled 06:12 by m.okonkwo after a heartbeat miss; overnight gap remains
+    ground_truth: true_positive
+    attack_type: Defense impairment of payment-connector monitoring
+    arrival_min: 25
+    recommended_action:
+      action: isolate_host
+      target: ERP-APP-04
+    mitre:
+    - T1685
+    - T1685.007
+    - T1505
+  - id: ALT-30204
+    title: Controller opened the queued month-end supplier batch for review
+    source: Banking app audit
+    severity: medium
+    entity: p.nair
+    entity_type: user
+    signal: Dual-control checker reviewed the legitimate supplier run during the incident
+    evidence:
+    - 09:31 p.nair opened supplier_run_2026-12-26.xlsx on TREAS-WS-07; 46 payees, all whitelist hits
+    - Batch total ¥3.8M matches AP ticket TRS-1188; no new payee accounts in the file
+    - p.nair has not released the batch; status remains pending kill-switch decision
+    - Harborline interactive channel still requires her checker token
+    ground_truth: false_positive
+    attack_type: Approved month-end supplier review
+    arrival_min: 34
+    mitre:
+    - T1213
+  - id: ALT-30205
+    title: Harborline posted a scheduled statement sync on the read-only direct link
+    source: Payments SIEM
+    severity: low
+    entity: BANKLINK-GW-02
+    entity_type: host
+    signal: Bank statement pull continued after payout submission was paused
+    evidence:
+    - 09:40 BANKLINK-GW-02 statement sync from pay.harborline-bank.example, scope statements:read
+    - No payouts:initiate calls on this session; kill-switch payout block already holding
+    - Change CHG-4514 approved by Treasury IT at 09:36 to keep read-only reconciliation
+    - Balances match Harborline online banking; no new debit items after 09:24
+    ground_truth: false_positive
+    attack_type: Approved read-only bank-link reconciliation
+    arrival_min: 43
+    mitre:
+    - T1199
