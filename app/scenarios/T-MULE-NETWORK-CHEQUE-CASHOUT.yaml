@@ -1,0 +1,234 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the 14–17 December 2026 Bank of Maharashtra Mahapay Portal heist,
+# Stage 4: rapid multi-hop dispersion of stolen institutional funds across
+# 11,000+ mule accounts spanning 50+ banks, followed by coordinated multi-state
+# physical cash-out predominantly via cheque withdrawals to evade real-time
+# digital interbank freezes. Later reporting put the mule pool above 60,000
+# accounts and cash-out across 13 states. Fictional PSU-bank analog. Detection
+# and analyst context only — no cash-out, structuring, or reproduction procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-MULE-NETWORK-CHEQUE-CASHOUT:
+  id: T-MULE-NETWORK-CHEQUE-CASHOUT
+  name: Multi-hop mule dispersion and multi-state cheque cash-out
+  company: Godavari Public Bank
+  profile: 11,400 staff · Indian PSU bank · correspondent freeze desk, mule-account graph, cheque clearing, ATM/AePS monitors, financial-crime SIEM
+  brief: After the bulk drain, first-layer credits fan out through thousands of mule accounts at other banks. Freeze requests that work on digital hops arrive after cash has already left. Cash-out is concentrated in cheque and self-withdrawal slips rather than ATMs, across thirteen states, with regional coordinators moving holders to branches within hours of each credit.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    FRAUD-WS-04:
+      owner: Fraud
+      criticality: high
+      os: Windows 11 24H2
+      services: Mule-account casework, correspondent freeze requests
+    MULE-GRAPH-01:
+      owner: Financial Crime
+      criticality: high
+      os: Ubuntu 24.04
+      services: Multi-hop account graph, layer clustering
+    CHQ-CLEAR-01:
+      owner: Clearing
+      criticality: high
+      os: Mainframe
+      services: Cheque and self-withdrawal clearing
+    FREEZE-DESK-01:
+      owner: Payments
+      criticality: critical
+      os: RHEL 9
+      services: Interbank freeze / lien workflow
+    SIEM-FC-01:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Financial-crime correlation, cash-out velocity
+  users:
+    l.fernandes:
+      name: Lila Fernandes
+      dept: Fraud
+      role: Mule-network investigator
+      mfa: push
+      notes: Handles inbound correspondent mule alerts and freeze follow-up
+    v.menon:
+      name: Vikram Menon
+      dept: Financial Crime
+      role: Cash-out analyst
+      mfa: push
+      notes: Tracks cheque versus ATM withdrawal mix across states
+    h.kaur:
+      name: Harpreet Kaur
+      dept: Payments
+      role: Freeze-desk officer
+      mfa: push
+      notes: Places interbank liens; SLA measured in hours, cash-out in minutes
+    svc-mulegraph:
+      name: Mule Graph Feed
+      dept: Financial Crime
+      role: Service account
+      mfa: none
+      notes: Ingests correspondent hop files; no payment authority
+  iocs:
+    '091200110045678':
+      verdict: suspicious
+      note: First-layer current account; ₹1.69 crore in, then split within hours
+      mitre:
+      - T1657
+      - T1586
+    '392100220078901':
+      verdict: suspicious
+      note: First-layer account that received ₹8.50 crore and funded second-layer mules
+      mitre:
+      - T1657
+      - T1585
+    '551200330012345':
+      verdict: suspicious
+      note: Second-layer mule savings account; holder later presented a self cheque
+      mitre:
+      - T1585
+      - T1657
+    '551200330012902':
+      verdict: suspicious
+      note: Current-account mule used because cheque limits exceed savings and ATM caps
+      mitre:
+      - T1585
+      - T1030
+    13-STATE-CASHOUT:
+      verdict: suspicious
+      note: Cash-out cluster spanning Maharashtra, Kerala, Karnataka, Andhra Pradesh, Telangana, Tamil Nadu, Delhi, Punjab, Uttar Pradesh, Rajasthan, Bihar, Odisha, Gujarat
+      mitre:
+      - T1657
+    godavari-freeze.example:
+      verdict: benign
+      note: Internal freeze-desk hostname
+      mitre: []
+  alerts:
+  - id: ALT-29300
+    title: First-layer credits land in 1,100 accounts across 57 banks
+    source: Correspondent feed · FRAUD-WS-04
+    severity: critical
+    entity: FRAUD-WS-04
+    entity_type: host
+    signal: Stolen institutional funds arrive in a wide first hop of beneficiary accounts
+    evidence:
+    - Correspondent file lists 1,103 first-layer accounts at 57 banks receiving the BulkVista drain
+    - Credit sizes ₹1.69 crore to ₹8.50 crore; holders include individuals and small current-account firms
+    - Godavari customers are not the beneficiaries; freeze desk opened liens on 14 Dec evening
+    - l.fernandes tagged the set as first-layer mule intake, not vendor payments
+    ground_truth: true_positive
+    attack_type: First-layer mule intake of stolen institutional funds
+    arrival_min: 0
+    recommended_action:
+      action: disable_user
+      target: TMPXFR
+    mitre:
+    - T1657
+    - T1586
+    - T1585
+  - id: ALT-29301
+    title: Funds fan out across 11,000-plus mule accounts
+    source: Mule graph · MULE-GRAPH-01
+    severity: critical
+    entity: MULE-GRAPH-01
+    entity_type: host
+    signal: Rapid multi-hop dispersion from first-layer accounts into a mule pool spanning 50-plus banks
+    evidence:
+    - 15 Dec MULE-GRAPH-01 hop-2/hop-3 cluster reached 11,240 accounts; later ingest raised the pool above 60,000
+    - Dispersion spans more than 50 banks and 200 branches; Maharashtra holds the largest share
+    - Median dwell on hop-2 accounts is under four hours before the next hop or a cash-out
+    - svc-mulegraph ingest shows shared introducer mobiles and commission notes of 5–15 percent
+    ground_truth: true_positive
+    attack_type: Multi-hop mule dispersion
+    arrival_min: 11
+    recommended_action:
+      action: isolate_host
+      target: MULE-GRAPH-01
+    mitre:
+    - T1657
+    - T1585
+    - T1586
+    - T1030
+  - id: ALT-29302
+    title: Cheque cash-out dominates over ATM withdrawals
+    source: Clearing · CHQ-CLEAR-01
+    severity: high
+    entity: CHQ-CLEAR-01
+    entity_type: host
+    signal: Coordinated physical cash-out using cheques and self-withdrawal slips to move amounts above ATM caps
+    evidence:
+    - Cash-out tally ₹51 crore withdrawn; majority via cheque / self slips rather than ATM
+    - Channel mix later broken out as about ₹30.74 crore cheque, ₹5.47 crore ATM, ₹2 crore PoS, ₹0.67 crore AePS
+    - ATM attempts cluster at daily limits; cheque presentations are large and same-day
+    - v.menon noted cheques clear on a slower rail than the digital freeze desk can see in real time
+    ground_truth: true_positive
+    attack_type: Cheque cash-out to evade digital freezes
+    arrival_min: 20
+    recommended_action:
+      action: isolate_host
+      target: CHQ-CLEAR-01
+    mitre:
+    - T1657
+    - T1030
+    - T1585
+  - id: ALT-29303
+    title: Multi-state cheque withdrawals across thirteen states
+    source: Financial-crime SIEM · SIEM-FC-01
+    severity: high
+    entity: SIEM-FC-01
+    entity_type: host
+    signal: Coordinated cash-out in thirteen states, with regional holders presenting cheques within hours of credits
+    evidence:
+    - Withdrawals mapped to Maharashtra, Kerala, Karnataka, Andhra Pradesh, Telangana, Tamil Nadu, Delhi, Punjab, Uttar Pradesh, Rajasthan, Bihar, Odisha and Gujarat
+    - 88 Pune presentations totaled about ₹1 crore; other cities show the same cheque-heavy mix
+    - Current accounts used where savings and ATM limits would have blocked the amount
+    - h.kaur freeze requests reached several banks after the cheque had already been paid
+    ground_truth: true_positive
+    attack_type: Coordinated multi-state physical cash-out
+    arrival_min: 29
+    recommended_action:
+      action: isolate_host
+      target: FREEZE-DESK-01
+    mitre:
+    - T1657
+    - T1585
+    - T1030
+  - id: ALT-29304
+    title: Interbank freeze lands after cheque already paid
+    source: Freeze desk · FREEZE-DESK-01
+    severity: high
+    entity: FREEZE-DESK-01
+    entity_type: host
+    signal: Real-time digital lien workflow loses the race to branch cheque cash-out
+    evidence:
+    - 16 Dec 11:40 FREEZE-DESK-01 lien on 551200330012902 acknowledged by the receiving bank at 12:18
+    - Branch had already paid a self cheque for ₹18.4 lakh at 11:52 against the same account
+    - Digital IMPS hops on sibling accounts were successfully held; cheque rail was not
+    - About ₹17.5 crore later frozen or recovered; the cheque-paid portion stayed out
+    ground_truth: true_positive
+    attack_type: Freeze-window miss on cheque cash-out
+    arrival_min: 38
+    recommended_action:
+      action: isolate_host
+      target: FREEZE-DESK-01
+    mitre:
+    - T1657
+    - T1030
+  - id: ALT-29305
+    title: Corporate vendor cheque presented on a known current account
+    source: Clearing · CHQ-CLEAR-01
+    severity: low
+    entity: CHQ-CLEAR-01
+    entity_type: host
+    signal: Routine high-value vendor cheque from a long-standing Godavari corporate customer
+    evidence:
+    - 10:05 WESTERN-MILLS presented cheque 441902 for ₹22 lakh to a paper supplier on file since 2019
+    - Account is the customer's own current account; no hop from the BulkVista drain cluster
+    - Dual signatories match the mandate; maker-checker on the customer side is intact
+    - l.fernandes confirmed the payee is outside MULE-GRAPH-01
+    ground_truth: false_positive
+    attack_type: Legitimate corporate vendor cheque
+    arrival_min: 47
+    mitre: []
