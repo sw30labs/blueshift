@@ -1,0 +1,236 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the October 29, 2026 Binance ~$6.3B heist, Stages 2-3: a fictitious
+# blockchain start-up (reported as CITA Lab, attributed by the FBI to TraderTraitor)
+# recruited a software engineer through a job platform, held two interviews, and had
+# him run a coding "assignment" repository on his work computer. The previously
+# unknown malware replaced a legitimate developer-tool component (pyenv) and was not
+# detected by endpoint tools; traces of the compromise were removed. A June tampered
+# installer had earlier exposed wallet-team roles. Fictional exchange analog.
+# Detection and analyst context only — no malware, repository, or lure content.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-FAKE-RECRUITER-CODING-TASK-DEV-ENDPOINT:
+  id: T-FAKE-RECRUITER-CODING-TASK-DEV-ENDPOINT
+  name: Fake-recruiter coding assignment compromising a developer workstation
+  company: Northline Digital Exchange
+  profile: 2,300 staff · global crypto exchange · macOS and Linux developer fleet, CrowdStrike, Jamf, GitHub Enterprise, internal package mirror, Okta, developer-experience AI coding assistant
+  brief: A software engineer tells the help desk that a recruiter from a small blockchain start-up asked him to run a coding assignment during a second-round interview on a chat app. The repository setup replaced a component of his Python version manager, and endpoint tooling logged nothing. Threat intel notes the same start-up contacted other engineers on professional networks, and a wallet DevOps engineer downloaded a tampered package-manager installer in June.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    DEV-MAC-118:
+      owner: Engineering
+      criticality: high
+      os: macOS 15
+      services: Software engineer workstation, IDE, Python toolchain, chat apps
+    DEVOPS-MAC-042:
+      owner: Wallet Infrastructure
+      criticality: critical
+      os: macOS 15
+      services: Wallet DevOps workstation, Homebrew, deployment tooling
+    EDR-CONSOLE-01:
+      owner: Security
+      criticality: high
+      os: CrowdStrike Falcon console
+      services: Endpoint detection, process and file telemetry
+    GIT-MIRROR-02:
+      owner: Developer Experience
+      criticality: high
+      os: Ubuntu 24.04
+      services: Internal Git mirror, dependency proxy
+    MDM-JAMF-01:
+      owner: IT
+      criticality: medium
+      os: Jamf Pro
+      services: Device inventory, software inventory, compliance
+  users:
+    r.okafor:
+      name: Ruth Okafor
+      dept: Engineering
+      role: Software Engineer
+      mfa: fido2
+      notes: Reported the interview assignment to the help desk after noticing odd toolchain behavior
+    d.park:
+      name: Daniel Park
+      dept: Wallet Infrastructure
+      role: Wallet DevOps Engineer
+      mfa: fido2
+      notes: Downloaded a tampered Homebrew installer in June; device replaced and credentials rotated
+    h.silva:
+      name: Helena Silva
+      dept: Security
+      role: Threat intelligence analyst
+      mfa: push
+      notes: Tracking fictitious recruiter personas on professional networks
+    k.mensah:
+      name: Kwame Mensah
+      dept: IT
+      role: Help desk lead
+      mfa: push
+      notes: Received the engineer's report
+    t.nguyen:
+      name: Trang Nguyen
+      dept: People
+      role: Technical recruiter
+      mfa: push
+      notes: Confirms Northline never runs assignments through external chat apps
+  iocs:
+    git.citalabs-example.net:
+      verdict: malicious
+      note: Code-hosting domain of a purported blockchain start-up that contacted engineers about roles
+      mitre:
+      - T1583.001
+      - T1204.002
+    citalabs-example.com:
+      verdict: suspicious
+      note: Website of the purported start-up; company registry shows no matching legal entity
+      mitre:
+      - T1583.001
+      - T1585
+    brew-install-mirror-example.top:
+      verdict: malicious
+      note: Download host for a tampered Homebrew installer found through a search result in June
+      mitre:
+      - T1195.002
+      - T1204.002
+    203.0.113.140:
+      verdict: suspicious
+      note: External host contacted by the developer toolchain on DEV-MAC-118 shortly after repository setup
+      mitre:
+      - T1071.001
+    pyenv:
+      verdict: dual-use
+      note: Legitimate Python version manager whose component hash no longer matches the vendor release on DEV-MAC-118
+      mitre:
+      - T1554
+    github.com:
+      verdict: benign
+      note: Public code host used daily by engineering; repository clones are routine
+      mitre: []
+  alerts:
+  - id: ALT-31000
+    title: Developer-tool component hash mismatch after coding-assignment setup
+    source: EDR · CrowdStrike
+    severity: high
+    entity: DEV-MAC-118
+    entity_type: host
+    signal: A legitimate Python version-manager component was replaced shortly after a repository setup script ran
+    evidence:
+    - 14:02 DEV-MAC-118 setup script from ~/Downloads/assignment-review ran under r.okafor
+    - 14:03 pyenv shim binary hash differs from vendor release; original file removed
+    - 14:05 outbound TLS from the toolchain process to 203.0.113.140:443
+    - Repository remote points to git.citalabs-example.net, first seen by the proxy 9 days ago
+    ground_truth: true_positive
+    attack_type: Compromise of host software binary via malicious coding assignment
+    arrival_min: 0
+    recommended_action:
+      action: isolate_host
+      target: DEV-MAC-118
+    mitre:
+    - T1204.002
+    - T1554
+    - T1071.001
+  - id: ALT-31001
+    title: Engineer reports recruiter assignment from unknown start-up
+    source: Help desk ticket
+    severity: medium
+    entity: r.okafor
+    entity_type: user
+    signal: Second-round interview on a chat app ended with a request to run a coding assignment on the work laptop
+    evidence:
+    - 'Ticket HD-55210: recruiter contacted r.okafor on a job platform claiming to be a project director'
+    - First interview shared a social profile with personal photos and videos
+    - Second interview held on a chat app; assignment repository hosted on git.citalabs-example.net
+    - t.nguyen confirms Northline has no relationship with the start-up
+    ground_truth: true_positive
+    attack_type: Spearphishing via service through fake recruitment
+    arrival_min: 7
+    recommended_action:
+      action: isolate_host
+      target: DEV-MAC-118
+    mitre:
+    - T1566.003
+    - T1585
+    - T1204.002
+  - id: ALT-31002
+    title: Endpoint telemetry gap around repository setup
+    source: EDR · CrowdStrike
+    severity: high
+    entity: DEV-MAC-118
+    entity_type: host
+    signal: Process and file events for the setup window are missing, consistent with trace removal
+    evidence:
+    - 14:02–14:11 DEV-MAC-118 sensor event stream shows a 9-minute gap
+    - Shell history for r.okafor truncated at 14:01
+    - Jamf inventory still lists the original pyenv version
+    - No detection fired at the time; gap found during retrospective hunt
+    ground_truth: true_positive
+    attack_type: Indicator removal after developer-endpoint compromise
+    arrival_min: 15
+    recommended_action:
+      action: isolate_host
+      target: DEV-MAC-118
+    mitre:
+    - T1070
+    - T1070.003
+    - T1027
+  - id: ALT-31003
+    title: Same start-up contacted wallet-team engineers on professional networks
+    source: Threat intel
+    severity: medium
+    entity: h.silva
+    entity_type: user
+    signal: Recruiter personas tied to the purported start-up messaged several engineers, including wallet staff
+    evidence:
+    - Threat intel TI-2291 lists 6 Northline engineers contacted by the start-up in 30 days
+    - Two recipients are on the wallet infrastructure team with d.park
+    - June incident on DEVOPS-MAC-042 exposed wallet-team roles and reporting lines
+    - Start-up legal entity name not found in the company registry of its claimed headquarters
+    ground_truth: true_positive
+    attack_type: Targeted reconnaissance and recruitment of wallet engineers
+    arrival_min: 24
+    recommended_action:
+      action: reset_credentials
+      target: d.park
+    mitre:
+    - T1589
+    - T1591
+    - T1585
+  - id: ALT-31004
+    title: Engineer cloned an approved open-source SDK for onboarding
+    source: Git mirror audit
+    severity: low
+    entity: GIT-MIRROR-02
+    entity_type: host
+    signal: New hire cloned a public SDK through the internal mirror as part of onboarding
+    evidence:
+    - 14:31 GIT-MIRROR-02 served northline-sdk clone to onboarding laptop DEV-MAC-203
+    - Repository on engineering allowlist; signed release tag verified
+    - Onboarding checklist OB-77 requires the clone on day one
+    - No outbound connections to unknown hosts from DEV-MAC-203
+    ground_truth: false_positive
+    attack_type: Approved onboarding repository clone
+    arrival_min: 33
+    mitre:
+    - T1204.002
+  - id: ALT-31005
+    title: Scheduled toolchain upgrade changed version-manager files
+    source: MDM · Jamf
+    severity: low
+    entity: MDM-JAMF-01
+    entity_type: host
+    signal: Managed upgrade replaced version-manager files on a batch of developer laptops
+    evidence:
+    - 14:40 Jamf policy DEV-TOOLCHAIN-UPGRADE ran on 38 developer laptops
+    - New pyenv hashes match the vendor release published last week
+    - Change CHG-7720 approved by Developer Experience
+    - DEV-MAC-118 was excluded from the batch while isolated
+    ground_truth: false_positive
+    attack_type: Approved managed toolchain upgrade
+    arrival_min: 42
+    mitre:
+    - T1554

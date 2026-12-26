@@ -1,0 +1,211 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the October 29, 2026 Binance ~$6.3B heist, Stage 7 (laundering): Elliptic
+# tracked automated laundering across 27,000+ wallets on 16+ chains, conversion of
+# ETH/XRP/SOL into bitcoin largely through THORChain, and at least 14,330 BTC
+# (~$830M) entering coinjoins, almost all coordinated by Kruw, while the 18,270 BTC
+# stolen directly stayed parked on 19 addresses. Adjacent drafts:
+# T-CRYPTO-LAUNDER-STABLECOIN (PR #3), T-CRYPTO-STABLECOIN-ANTIFREEZE-SWAP and
+# T-CRYPTO-ETH-CONSOLIDATION-PARK (PR #5), T-CRYPTO-WRAPPED-TO-DECENTRALIZED-ROTATION
+# (PR #6). Fictional exchange analog. Detection and analyst context only — no
+# mixing, bridging, or swap procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-DPRK-AUTOMATED-CROSSCHAIN-COINJOIN-LAUNDER:
+  id: T-DPRK-AUTOMATED-CROSSCHAIN-COINJOIN-LAUNDER
+  name: Automated cross-chain conversion into bitcoin and coinjoin mixing
+  company: Northline Digital Exchange
+  profile: 2,300 staff · global crypto exchange · blockchain analytics, sanctions screening, cross-chain swap monitoring, compliance case management, financial crime investigations team
+  brief: Weeks after the hot-wallet drain, the attacker is converting parked ETH into bitcoin through cross-chain swaps in long automated bursts, day and night. Much of the resulting bitcoin enters coinjoins within about two hours, mostly through one coordinator and within recurring daily hours. The bitcoin stolen directly from the exchange remains unmoved on 19 addresses. When the main swap route halts, the flow reroutes through stablecoins on another chain.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    CHAIN-AN-01:
+      owner: Financial Crime
+      criticality: high
+      os: Ubuntu 24.04
+      services: Multi-chain tracing, cluster attribution, mixer detection
+    SCREEN-AML-02:
+      owner: Compliance
+      criticality: high
+      os: Ubuntu 24.04
+      services: Deposit screening, sanctions and stolen-funds blocklists
+    CASE-FC-01:
+      owner: Financial Crime
+      criticality: medium
+      os: SaaS
+      services: Investigation cases, law-enforcement referrals
+    BTC-HOT-01:
+      owner: Custody
+      criticality: critical
+      os: MPC hot wallet
+      services: Bitcoin deposits and withdrawals
+  users:
+    a.bello:
+      name: Amina Bello
+      dept: Financial Crime
+      role: Blockchain analyst
+      mfa: push
+      notes: Lead tracer for the October drain
+    j.owusu:
+      name: Jo Owusu
+      dept: Compliance
+      role: AML screening lead
+      mfa: push
+      notes: Maintains stolen-funds blocklist updates
+    l.fernandez:
+      name: Lucia Fernandez
+      dept: Financial Crime
+      role: Investigations manager
+      mfa: fido2
+      notes: Coordinates law-enforcement information sharing
+    svc-screen:
+      name: Screening Service
+      dept: Compliance
+      role: Service account
+      mfa: none
+      notes: Automated deposit screening
+  iocs:
+    '0x3c9a1f7e2b5d8046a1c3e7f9b2d4a6c8e0f13b57':
+      verdict: malicious
+      note: Synthetic staging address holding ETH batches split from the main attacker holdings
+      mitre:
+      - T1657
+    bc1qsyntheticparkedbtc00000000000000000001:
+      verdict: malicious
+      note: Synthetic address among 19 holding bitcoin stolen directly from the exchange; unmoved since the theft
+      mitre:
+      - T1657
+    bc1qsyntheticmixedbtc000000000000000000002:
+      verdict: suspicious
+      note: Synthetic bitcoin address receiving cross-chain swap payouts before coinjoin entry
+      mitre:
+      - T1657
+    kruw-coordinator-example:
+      verdict: dual-use
+      note: Widely used coinjoin coordinator; also used by ordinary privacy-seeking users
+      mitre:
+      - T1657
+    thorchain-router-example:
+      verdict: dual-use
+      note: Cross-chain swap service used by legitimate users and by the attacker
+      mitre:
+      - T1657
+  alerts:
+  - id: ALT-31300
+    title: Main ETH holdings emptied in scheduled morning window
+    source: Blockchain analytics
+    severity: high
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: Large attacker ETH addresses moved for the first time in weeks, each within the same early-morning UTC window, and split into equal batches
+    evidence:
+    - 06:50–08:30 UTC two addresses sent 74,880 ETH to new batch addresses
+    - Each batch sized at about 12,000 ETH and split across about ten new addresses
+    - Nine largest attacker ETH addresses had been dormant since the theft
+    - Pattern repeated on following days at the same hours
+    ground_truth: true_positive
+    attack_type: Scheduled movement of stolen cryptoassets
+    arrival_min: 0
+    recommended_action:
+      action: block_ip
+      target: CHAIN-AN-01
+    mitre:
+    - T1657
+  - id: ALT-31301
+    title: Automated cross-chain swaps converting ETH batches into bitcoin
+    source: Blockchain analytics
+    severity: high
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: Batches were swapped into bitcoin through hundreds of small cross-chain deposits running day and night
+    evidence:
+    - Batch addresses made hundreds of small deposits to thorchain-router-example
+    - Payouts arrived as bitcoin at bc1qsyntheticmixedbtc000000000000000000002
+    - Swaps ran in long bursts with pauses of several hours
+    - Fixed amounts and blind retries indicate scripted automation
+    ground_truth: true_positive
+    attack_type: Cross-chain conversion of stolen funds
+    arrival_min: 9
+    recommended_action:
+      action: block_ip
+      target: CHAIN-AN-01
+    mitre:
+    - T1657
+  - id: ALT-31302
+    title: Converted bitcoin entered coinjoins within two hours
+    source: Blockchain analytics
+    severity: high
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: Bitcoin received from swaps was mixed in coinjoins shortly after arrival, mostly through one coordinator
+    evidence:
+    - About 790 BTC linked to the theft entered coinjoins in one day
+    - Most rounds coordinated by kruw-coordinator-example
+    - Entries cluster within recurring daily hours
+    - Cumulative mixed total linked to the theft exceeds 6,600 BTC
+    ground_truth: true_positive
+    attack_type: Mixing of stolen funds to hinder tracing
+    arrival_min: 18
+    recommended_action:
+      action: block_ip
+      target: CASE-FC-01
+    mitre:
+    - T1657
+  - id: ALT-31303
+    title: Swap route changed after cross-chain service halted ETH trading
+    source: Blockchain analytics
+    severity: medium
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: After ETH swaps halted, attacker ETH was sold for stablecoins, bridged to another chain and swapped into bitcoin there
+    evidence:
+    - Last direct ETH-to-bitcoin swap at 01:37 UTC after the service halted ETH trading
+    - ETH sold for USDT and USDC on decentralized exchanges
+    - Stablecoins bridged and swapped into bitcoin on the alternate chain
+    - Mixing resumed as the new route grew
+    ground_truth: true_positive
+    attack_type: Laundering route adaptation
+    arrival_min: 27
+    recommended_action:
+      action: block_ip
+      target: CHAIN-AN-01
+    mitre:
+    - T1657
+  - id: ALT-31304
+    title: Directly stolen bitcoin remains parked on 19 addresses
+    source: Blockchain analytics
+    severity: medium
+    entity: bc1qsyntheticparkedbtc00000000000000000001
+    entity_type: host
+    signal: The bitcoin stolen directly from the exchange has not moved since it was split on the night of the theft
+    evidence:
+    - 19 addresses hold about 18,270 BTC split on the night of the theft
+    - No outgoing transactions from any of the 19 addresses
+    - Bitcoin being mixed comes from conversion of ETH, XRP and SOL, not these addresses
+    - Addresses remain on the stolen-funds blocklist
+    ground_truth: true_positive
+    attack_type: Parked stolen funds awaiting laundering
+    arrival_min: 34
+    mitre:
+    - T1657
+  - id: ALT-31305
+    title: Retail customer used a coinjoin wallet for a withdrawal
+    source: AML screening
+    severity: low
+    entity: SCREEN-AML-02
+    entity_type: host
+    signal: A verified retail customer withdrew to a wallet that had previously received coinjoin outputs
+    evidence:
+    - 11:02 SCREEN-AML-02 flagged withdrawal to a customer wallet with prior coinjoin history
+    - No link to theft-linked clusters in tracing results
+    - Customer passed enhanced due diligence last quarter
+    - Amount within customer's normal range
+    ground_truth: false_positive
+    attack_type: Legitimate privacy-seeking customer activity
+    arrival_min: 43
+    mitre:
+    - T1657

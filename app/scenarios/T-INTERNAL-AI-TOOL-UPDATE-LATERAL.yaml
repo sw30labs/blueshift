@@ -1,0 +1,230 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the October 29, 2026 Binance ~$6.3B heist, Stage 4 (October 20): from a
+# compromised engineer's computer, attackers abused an internal AI-assisted coding
+# tool; Bloomberg reported targeted updates of the tool were sent to two wallet
+# engineers who installed them, giving attackers their credentials, and a
+# container-deployment token was found on one machine. Binance's own report does not
+# explain how the AI tool was used. Fictional exchange analog. Detection and analyst
+# context only — no update, payload, or credential-theft procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-INTERNAL-AI-TOOL-UPDATE-LATERAL:
+  id: T-INTERNAL-AI-TOOL-UPDATE-LATERAL
+  name: Internal AI coding-tool update channel abused to reach wallet engineers
+  company: Northline Digital Exchange
+  profile: 2,300 staff · global crypto exchange · internally built AI-assisted coding assistant maintained by the CI/CD team, macOS developer fleet, CrowdStrike, container platform, secrets vault, Okta
+  brief: Nine days before a wallet incident, two wallet engineers received targeted updates to the internal AI coding assistant from an internal source that does not match the CI/CD release process. Both installed them. Shortly afterwards their credentials appear in container-platform logs from unfamiliar sessions, and a container-deployment token stored on one wallet DevOps laptop is read by a process that is not the deployment client.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    DEV-MAC-118:
+      owner: Engineering
+      criticality: high
+      os: macOS 15
+      services: Compromised software engineer workstation under investigation
+    WALLET-MAC-042:
+      owner: Wallet Infrastructure
+      criticality: critical
+      os: macOS 15
+      services: Wallet DevOps workstation, container deployment client, deployment token
+    WALLET-MAC-077:
+      owner: Wallet Infrastructure
+      criticality: critical
+      os: macOS 15
+      services: Wallet software engineer workstation, AI coding assistant
+    AI-ASSIST-INT-01:
+      owner: CI/CD Platform
+      criticality: high
+      os: Kubernetes
+      services: Internal AI-assisted coding tool, extension and update distribution
+    K8S-WALLET-01:
+      owner: Wallet Infrastructure
+      criticality: critical
+      os: Kubernetes
+      services: Wallet services cluster, container deployment API
+  users:
+    d.park:
+      name: Daniel Park
+      dept: Wallet Infrastructure
+      role: Wallet DevOps Engineer
+      mfa: fido2
+      notes: Holds a token permitted to deploy containers to the wallet cluster
+    s.rahman:
+      name: Sadia Rahman
+      dept: Wallet Infrastructure
+      role: Wallet Software Engineer
+      mfa: fido2
+      notes: Installed a targeted assistant update
+    c.li:
+      name: Chen Li
+      dept: CI/CD Platform
+      role: Developer experience lead
+      mfa: fido2
+      notes: Owns the internal AI assistant release process
+    h.silva:
+      name: Helena Silva
+      dept: Security
+      role: Threat intelligence analyst
+      mfa: push
+      notes: Investigating DEV-MAC-118 compromise
+    svc-assist-release:
+      name: Assistant Release Service
+      dept: CI/CD Platform
+      role: Service account
+      mfa: none
+      notes: Only identity expected to publish assistant updates
+  iocs:
+    ai-assist-updates.northline.internal:
+      verdict: dual-use
+      note: Internal update endpoint for the AI coding assistant; targeted builds were served outside the release calendar
+      mitre:
+      - T1072
+    10.60.14.118:
+      verdict: compromised
+      note: DEV-MAC-118 internal address; source of assistant administration requests outside business hours
+      mitre:
+      - T1078
+      - T1072
+    198.51.100.77:
+      verdict: suspicious
+      note: Unfamiliar source for container-platform sessions using wallet engineer credentials
+      mitre:
+      - T1078
+      - T1528
+    deploy-token-wallet:
+      verdict: compromised
+      note: Container-deployment token stored on WALLET-MAC-042 and read by a non-deployment process
+      mitre:
+      - T1528
+      - T1552.001
+    svc-assist-release:
+      verdict: benign
+      note: Legitimate release service account for scheduled assistant updates
+      mitre: []
+  alerts:
+  - id: ALT-31100
+    title: Targeted AI assistant updates delivered outside release process
+    source: CI/CD audit
+    severity: high
+    entity: AI-ASSIST-INT-01
+    entity_type: host
+    signal: Two wallet engineers received individually targeted assistant builds that the release service did not publish
+    evidence:
+    - 21:14 AI-ASSIST-INT-01 served build 4.8.3-hotfix-dp only to WALLET-MAC-042
+    - 21:19 build 4.8.3-hotfix-sr served only to WALLET-MAC-077
+    - Publisher identity not svc-assist-release; request originated from 10.60.14.118
+    - No release ticket; c.li confirms no hotfix was planned
+    ground_truth: true_positive
+    attack_type: Software deployment tool abuse for lateral movement
+    arrival_min: 0
+    recommended_action:
+      action: isolate_host
+      target: AI-ASSIST-INT-01
+    mitre:
+    - T1072
+    - T1195.001
+    - T1021
+  - id: ALT-31101
+    title: Wallet engineers installed unscheduled assistant updates
+    source: EDR · CrowdStrike
+    severity: medium
+    entity: WALLET-MAC-042
+    entity_type: host
+    signal: Assistant update packages installed on two wallet workstations within minutes of delivery
+    evidence:
+    - 21:16 d.park session installed 4.8.3-hotfix-dp on WALLET-MAC-042
+    - 21:22 s.rahman session installed 4.8.3-hotfix-sr on WALLET-MAC-077
+    - Both packages signed with an internal certificate not used by svc-assist-release
+    - Assistant process spawned a shell on WALLET-MAC-042 at 21:18
+    ground_truth: true_positive
+    attack_type: Malicious internal tool update executed by users
+    arrival_min: 6
+    recommended_action:
+      action: isolate_host
+      target: WALLET-MAC-042
+    mitre:
+    - T1204.002
+    - T1072
+    - T1059
+  - id: ALT-31102
+    title: Container-deployment token read by non-deployment process
+    source: EDR · CrowdStrike
+    severity: critical
+    entity: WALLET-MAC-042
+    entity_type: host
+    signal: A token permitting container deployments to the wallet cluster was accessed outside the deployment client
+    evidence:
+    - 21:27 WALLET-MAC-042 ~/.kube/deploy-token-wallet read by assistant helper process
+    - Token scope includes deploy to namespace wallet-signing
+    - File last accessed by the deployment client 3 days earlier
+    - d.park was in a scheduled meeting at 21:27 per calendar
+    ground_truth: true_positive
+    attack_type: Theft of application access token and credentials
+    arrival_min: 13
+    recommended_action:
+      action: reset_credentials
+      target: d.park
+    mitre:
+    - T1528
+    - T1552.001
+    - T1078
+  - id: ALT-31103
+    title: Wallet engineer credentials used from unfamiliar source
+    source: Container platform audit
+    severity: high
+    entity: K8S-WALLET-01
+    entity_type: host
+    signal: Credentials of both wallet engineers authenticated to the wallet cluster from a source not seen before
+    evidence:
+    - 22:03 K8S-WALLET-01 authentication for s.rahman from 198.51.100.77
+    - 22:05 namespace list request on wallet-signing by d.park identity; no deployment yet
+    - Neither engineer has VPN or device records for 198.51.100.77
+    - Sessions occurred after both targeted updates were installed
+    ground_truth: true_positive
+    attack_type: Valid account abuse with stolen credentials
+    arrival_min: 22
+    recommended_action:
+      action: disable_user
+      target: s.rahman
+    mitre:
+    - T1078
+    - T1528
+    - T1087
+  - id: ALT-31104
+    title: Scheduled assistant update published by release service
+    source: CI/CD audit
+    severity: low
+    entity: AI-ASSIST-INT-01
+    entity_type: host
+    signal: Weekly assistant release rolled out to all engineering laptops
+    evidence:
+    - 23:00 AI-ASSIST-INT-01 published build 4.8.2 by svc-assist-release to 610 devices
+    - Build hash matches release ticket REL-1180 approved by c.li
+    - Rollout excludes WALLET-MAC-042 and WALLET-MAC-077 pending investigation
+    - No per-user targeting in the release manifest
+    ground_truth: false_positive
+    attack_type: Approved scheduled tool update
+    arrival_min: 31
+    mitre:
+    - T1072
+  - id: ALT-31105
+    title: Wallet DevOps engineer ran routine deployment from managed laptop
+    source: Container platform audit
+    severity: low
+    entity: d.park
+    entity_type: user
+    signal: Deployment client used the deployment token for an approved wallet-service rollout
+    evidence:
+    - 09:12 previous day K8S-WALLET-01 deployment by d.park from WALLET-MAC-042 managed device
+    - Change CHG-7690 approved; rollout completed normally
+    - Token read by the deployment client process only
+    - Source address matches corporate network
+    ground_truth: false_positive
+    attack_type: Approved wallet-service deployment
+    arrival_min: 40
+    mitre:
+    - T1078
