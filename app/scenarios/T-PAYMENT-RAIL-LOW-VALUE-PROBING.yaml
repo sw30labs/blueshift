@@ -1,0 +1,231 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the 20–25 December 2026 Cegid CRB/CSB banking-gateway incident:
+# low-value payment-rail testing attempts across multiple business accounts via
+# a trusted fintech/ERP connector during a weekend / year-end close window, to
+# validate settlement paths and fraud controls before a larger heist. Fictional
+# bank analog. Detection and analyst context only — no probing, fraud, or
+# reproduction procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-PAYMENT-RAIL-LOW-VALUE-PROBING:
+  id: T-PAYMENT-RAIL-LOW-VALUE-PROBING
+  name: Low-value payment-rail probing via trusted ERP connector
+  company: Loireline Business
+  profile: 1,100 staff · French B2B neobank · EBICS payment rail, fraud velocity engine, accounting-vendor connector, year-end close desk
+  brief: Fraud watch on Monday morning shows a cluster of low-value payment attempts across a limited subset of business accounts. Each attempt rode the trusted ComptaLink connector over the weekend close. Amounts sit under the retail alert line. The pattern looks like settlement-path and control probing, not customer year-end supplier dust.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    FRAUD-VEL-02:
+      owner: Financial Crime
+      criticality: high
+      os: Ubuntu 24.04
+      services: Payment velocity engine, low-value probe clustering
+    EBICS-GW-01:
+      owner: Payments
+      criticality: critical
+      os: RHEL 9
+      services: EBICS terminator, vendor payment-order ingest
+    CORE-BANK-01:
+      owner: IT
+      criticality: critical
+      os: Mainframe
+      services: Business-account ledger, payment posting
+    YEAREND-WS-06:
+      owner: Finance Ops
+      criticality: medium
+      os: Windows 11 24H2
+      services: Year-end close workbook, supplier payment review
+    SIEM-FC-04:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Financial-crime correlation, vendor-channel watch
+  users:
+    a.benali:
+      name: Amira Benali
+      dept: Financial Crime
+      role: Fraud analyst
+      mfa: push
+      notes: Owns low-value probe clustering across business accounts
+    n.moreau:
+      name: Nadia Moreau
+      dept: Payments
+      role: EBICS duty officer
+      mfa: push
+      notes: Reviews vendor-channel payment orders during year-end close
+    svc-comptalink:
+      name: ComptaLink Integration Account
+      dept: IT
+      role: Service account
+      mfa: none
+      notes: Trusted connector that submitted the weekend payment attempts
+    m.caron:
+      name: Marc Caron
+      dept: Finance Ops
+      role: Year-end close lead
+      mfa: push
+      notes: Distinguishes legitimate year-end supplier dust from probe clusters
+    c.dubois:
+      name: Claire Dubois
+      dept: Security
+      role: SOC duty officer
+      mfa: push
+      notes: Correlates fraud-watch alerts with the vendor incident
+  iocs:
+    probe-cluster-ye-1220:
+      verdict: malicious
+      note: Clustering label for weekend low-value payment attempts across a limited business-account subset
+      mitre:
+      - T1595
+      - T1657
+    FR76 1880 6000 0100 0000 4410 018:
+      verdict: suspicious
+      note: First destination in the low-value probe cluster; account opened 9 days ago
+      mitre:
+      - T1657
+      - T1595
+    FR76 1880 6000 0100 0000 4410 025:
+      verdict: suspicious
+      note: Second destination in the same cluster; same opening branch, different holder string
+      mitre:
+      - T1657
+      - T1595
+    203.0.113.58:
+      verdict: malicious
+      note: Source of the vendor-channel session that submitted the weekend probes
+      mitre:
+      - T1078
+      - T1199
+    FR76 1290 7000 0100 0000 2200 441:
+      verdict: benign
+      note: Loireline operating IBAN used for documented year-end fee sweeps
+      mitre: []
+    192.0.2.44:
+      verdict: benign
+      note: Documented ComptaLink production egress for scheduled statement sync
+      mitre: []
+  alerts:
+  - id: ALT-28100
+    title: Low-value payment attempts clustered across business accounts
+    source: Fraud · velocity engine
+    severity: high
+    entity: FRAUD-VEL-02
+    entity_type: host
+    signal: Multiple business accounts received sub-threshold payment attempts in one weekend window
+    evidence:
+    - 08:06 FRAUD-VEL-02 cluster PROBE-YE-1220 — 17 attempts of €1.00–€4.50 across 11 business accounts
+    - Attempts landed Saturday night through Sunday afternoon, during peak year-end close
+    - Each amount sat under the €50 retail alert line; the cluster only appears on the multi-account view
+    - a.benali tagged the set as control probing, not independent customer dust
+    ground_truth: true_positive
+    attack_type: Low-value payment-rail probing
+    arrival_min: 0
+    recommended_action:
+      action: disable_user
+      target: svc-comptalink
+    mitre:
+    - T1595
+    - T1657
+    - T1199
+  - id: ALT-28101
+    title: Probe attempts arrived only on the trusted ComptaLink channel
+    source: Banking app audit
+    severity: high
+    entity: EBICS-GW-01
+    entity_type: host
+    signal: Low-value orders used the accounting-vendor connector; customer app sessions were idle
+    evidence:
+    - 08:14 EBICS-GW-01 — all 17 PROBE-YE-1220 orders ingested as svc-comptalink, channel vendor-ebics
+    - Customer mobile and web sessions for the 11 accounts show no payment initiation in the window
+    - Source 203.0.113.58 is outside Loireline NAT and ComptaLink documented egress 192.0.2.44
+    - n.moreau confirmed no operator released a vendor-channel batch over the weekend
+    ground_truth: true_positive
+    attack_type: Trusted-connector abuse for payment probing
+    arrival_min: 8
+    recommended_action:
+      action: rotate_access_key
+      target: svc-comptalink
+    mitre:
+    - T1199
+    - T1078
+    - T1595
+  - id: ALT-28102
+    title: Probe destinations and amounts rewritten onto stored payment files
+    source: Reconciliation
+    severity: high
+    entity: CORE-BANK-01
+    entity_type: host
+    signal: Payment-file fields on the vendor channel do not match customer-declared beneficiaries
+    evidence:
+    - 08:23 CORE-BANK-01 — 17 posted files list destinations FR76 1880 6000 0100 0000 4410 018 and ...025
+    - Customer beneficiary directories for the 11 accounts do not contain those IBANs
+    - Amounts and remittance text look like settlement-path tests rather than supplier invoices
+    - Ledger posting succeeded because the vendor channel is treated as a trusted originator
+    ground_truth: true_positive
+    attack_type: Stored payment-file manipulation for rail probing
+    arrival_min: 16
+    recommended_action:
+      action: disable_user
+      target: svc-comptalink
+    mitre:
+    - T1565
+    - T1565.001
+    - T1657
+  - id: ALT-28103
+    title: Weekend close window used while fraud staffing was thin
+    source: SIEM · financial crime
+    severity: medium
+    entity: SIEM-FC-04
+    entity_type: host
+    signal: Probe cluster timed to the year-end weekend when dual-control coverage was reduced
+    evidence:
+    - 08:31 SIEM-FC-04 — PROBE-YE-1220 timestamps sit between Saturday 21:10 and Sunday 16:40 CET
+    - Year-end close desk had one duty officer; p.lambert dual-control was off-shift until Monday 08:00
+    - Retail velocity rules stayed green because each attempt was low-value and single-account
+    - c.dubois opened INC-5124 to treat the cluster as pre-heist control validation
+    ground_truth: true_positive
+    attack_type: Weekend-window payment-control probing
+    arrival_min: 24
+    mitre:
+    - T1595
+    - T1657
+    - T1078
+  - id: ALT-28104
+    title: Wider customer-account impact not observed beyond the probe subset
+    source: Fraud · case desk
+    severity: medium
+    entity: FRAUD-VEL-02
+    entity_type: host
+    signal: Fraud watch finds no high-value drain outside the limited probed account set
+    evidence:
+    - 08:39 FRAUD-VEL-02 sweep of Loireline business accounts — no unauthorized high-value debit outside PROBE-YE-1220
+    - Affected subset is 11 of ~24,000 vendor-connected accounts; remaining accounts show normal year-end volume
+    - a.benali recorded that success or failure of individual €1–€4.50 attempts is still under investigation
+    - Core-bank availability and customer IAM remain within baseline
+    ground_truth: true_positive
+    attack_type: Limited-subset payment probing with no wider drain
+    arrival_min: 33
+    mitre:
+    - T1657
+    - T1595
+  - id: ALT-28105
+    title: Documented year-end supplier dust from a known accounting firm
+    source: Finance Ops · close desk
+    severity: low
+    entity: YEAREND-WS-06
+    entity_type: host
+    signal: Accounting firm submitted small supplier settlements already on the close calendar
+    evidence:
+    - 08:51 YEAREND-WS-06 — firm F-204 submitted 6 payments of €2.00–€9.00 to saved supplier IBANs
+    - Beneficiaries on file more than 3 years; m.caron matched ticket YE-CLOSE-8841
+    - Channel is the customer accounting export, not the ComptaLink weekend probe session
+    - Volume matches the last three year-end close cycles for this firm
+    ground_truth: false_positive
+    attack_type: Approved year-end supplier dust
+    arrival_min: 42
+    mitre: []
