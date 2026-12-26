@@ -1,0 +1,219 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the December 2026 China bank-enterprise direct connection (yinqi zhilian) AI-assisted cyberattack wave (Caixin). Fictional corporate/bank analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-ERP-DIRECT-BANK-CODE-TAMPER:
+  id: T-ERP-DIRECT-BANK-CODE-TAMPER
+  name: ERP bank-link connector tampering that forges automated transfer instructions
+  company: Eastvale Precision Manufacturing
+  profile: 860 staff · discrete manufacturer · LedgerForge ERP/OA, Harborline bank-enterprise direct link, treasury workstation, CrowdStrike, file-integrity monitor
+  brief: Overnight the LedgerForge ERP host showed an unexpected payment-connector change. This morning Harborline is settling automated direct-link transfers that no treasury operator released. Dual online-banking approval never fired.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    ERP-APP-04:
+      owner: IT Applications
+      criticality: critical
+      os: RHEL 9
+      services: LedgerForge ERP/OA, payment-connector module, bank-link instruction builder
+    BANKLINK-GW-02:
+      owner: Treasury IT
+      criticality: critical
+      os: RHEL 9
+      services: Harborline bank-enterprise direct-link gateway, signed instruction queue
+    TREAS-WS-07:
+      owner: Treasury
+      criticality: critical
+      os: Windows 11 24H2
+      services: Treasury console, dual-control approval queue, supplier payment run
+    FIM-SIEM-01:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: File-integrity monitor, ERP binary baseline, SIEM correlation
+  users:
+    w.chen:
+      name: Wei Chen
+      dept: Treasury
+      role: Treasury operator
+      mfa: push
+      notes: Releases supplier runs 09:00–17:00 CST; dual control required above ¥200k
+    svc-banklink:
+      name: Bank-Link Service Account
+      dept: Treasury IT
+      role: Service account
+      mfa: none
+      notes: Submits automated Harborline direct-link instructions; no interactive logins expected
+    l.zhao:
+      name: Lin Zhao
+      dept: IT Applications
+      role: LedgerForge administrator
+      mfa: push
+      notes: Owns ERP patching; last approved connector change was CHG-4418 on 18 Dec
+    m.okonkwo:
+      name: Maya Okonkwo
+      dept: SOC
+      role: Detection engineer
+      mfa: push
+      notes: Maintains FIM baseline for ERP-APP-04 payment-connector binaries
+  iocs:
+    198.51.100.46:
+      verdict: malicious
+      note: Unknown ASN that authenticated to the LedgerForge admin console overnight
+      mitre:
+      - T1190
+      - T1078
+    203.0.113.81:
+      verdict: malicious
+      note: Source of Harborline direct-link instruction posts after the connector hash changed
+      mitre:
+      - T1657
+      - T1071.001
+    ledgerforge-cdn.example:
+      verdict: benign
+      note: Production LedgerForge update hostname on the application allowlist
+      mitre: []
+    pay.harborline-bank.example:
+      verdict: benign
+      note: Harborline bank-enterprise direct-link endpoint used by BANKLINK-GW-02
+      mitre:
+      - T1199
+    CN12 3100 0000 4412 8890 176:
+      verdict: suspicious
+      note: New payee account first seen on an automated direct-link transfer at 08:41
+      mitre:
+      - T1657
+      - T1565.001
+    10.48.12.19:
+      verdict: benign
+      note: ERP-APP-04 internal address
+      mitre: []
+  alerts:
+  - id: ALT-30000
+    title: Public-facing LedgerForge ERP admin console accessed from unknown ASN
+    source: IdP · Okta
+    severity: high
+    entity: ERP-APP-04
+    entity_type: host
+    signal: Enterprise ERP/OA application accepted an overnight admin session from an untrusted network
+    evidence:
+    - 02:14 Okta l.zhao admin session on erp.eastvale.example from 198.51.100.46 — success, MFA none
+    - Previous l.zhao sign-in 18:02 yesterday from 10.48.4.22 (Shanghai office), MFA push approved
+    - LedgerForge advisory LF-2026-441 lists public-facing ERP/OA exposure; Eastvale tenant in scope
+    - No matching change ticket; l.zhao reports the laptop was locked in the office overnight
+    ground_truth: true_positive
+    attack_type: Public-facing ERP application compromise
+    arrival_min: 0
+    recommended_action:
+      action: reset_credentials
+      target: l.zhao
+    mitre:
+    - T1190
+    - T1078
+    - T1133
+  - id: ALT-30001
+    title: Payment-connector binary hash changed outside the approved window
+    source: File integrity · FIM-SIEM-01
+    severity: critical
+    entity: ERP-APP-04
+    entity_type: host
+    signal: Server-side bank-link connector component no longer matches the signed baseline
+    evidence:
+    - 02:41 FIM ERP-APP-04 /opt/ledgerforge/paylink/connector.bin hash differs from baseline BL-908
+    - Change window CHG-4418 closed 18 Dec; no open ticket for connector replacement
+    - Process tree shows the ERP service restarted at 02:39 under svc-banklink, not l.zhao
+    - Harborline instruction schema version on BANKLINK-GW-02 still reports the previous connector build
+    ground_truth: true_positive
+    attack_type: Server-side payment-connector code tampering
+    arrival_min: 8
+    recommended_action:
+      action: isolate_host
+      target: ERP-APP-04
+    mitre:
+    - T1505
+    - T1554
+    - T1565.001
+  - id: ALT-30002
+    title: Automated Harborline transfers submitted with no treasury dual-control release
+    source: Banking app audit
+    severity: critical
+    entity: BANKLINK-GW-02
+    entity_type: host
+    signal: Bank-enterprise direct-link instructions left the gateway without a matching operator approval
+    evidence:
+    - 08:41 BANKLINK-GW-02 posted 11 Harborline transfers totaling ¥6.4M from the operating account
+    - TREAS-WS-07 dual-control queue empty; w.chen console idle since 08:30 login
+    - Initiator recorded as svc-banklink; instruction builder hash matches the 02:41 FIM drift
+    - First four transfers already settled; Harborline recall window closed on those items
+    ground_truth: true_positive
+    attack_type: Forged automated bank-enterprise transfer instructions
+    arrival_min: 17
+    recommended_action:
+      action: disable_user
+      target: svc-banklink
+    mitre:
+    - T1657
+    - T1565.001
+    - T1199
+    - T1078
+  - id: ALT-30003
+    title: New payee accounts written by the bank-link service outside treasury workflow
+    source: Banking app audit
+    severity: high
+    entity: TREAS-WS-07
+    entity_type: host
+    signal: Payee directory updated through the ERP connector rather than dual-control treasury workflow
+    evidence:
+    - 08:39 payee directory +7 accounts, actor svc-banklink, channel erp-direct-link
+    - Dual-control queue empty; no treasury controller approved a payee today
+    - One new account CN12 3100 0000 4412 8890 176 is absent from the supplier master
+    - Last legitimate connector payee sync was the scheduled vendor-master job on 22 Dec
+    ground_truth: true_positive
+    attack_type: Stored payee manipulation for payment fraud
+    arrival_min: 24
+    recommended_action:
+      action: disable_user
+      target: svc-banklink
+    mitre:
+    - T1565.001
+    - T1657
+    - T1199
+  - id: ALT-30004
+    title: Scheduled LedgerForge patch download from the vendor CDN
+    source: Proxy
+    severity: low
+    entity: ERP-APP-04
+    entity_type: host
+    signal: ERP host fetched a signed vendor package during the published maintenance window
+    evidence:
+    - 08:52 ERP-APP-04 downloaded ledgerforge-paylink-2026.12.3 from ledgerforge-cdn.example
+    - Package signature matches LedgerForge production key LF-SIGN-19; hash equals vendor bulletin
+    - Change CHG-4502 approved by l.zhao at 08:40 for the Saturday connector hotfix
+    - FIM recorded the download in staging only; running connector.bin hash unchanged by this job
+    ground_truth: false_positive
+    attack_type: Approved vendor maintenance
+    arrival_min: 36
+    mitre:
+    - T1195.002
+  - id: ALT-30005
+    title: Treasury operator exported the month-end supplier workbook
+    source: DLP · Netskope
+    severity: medium
+    entity: TREAS-WS-07
+    entity_type: host
+    signal: Operator downloaded the approved supplier payment workbook during the morning run
+    evidence:
+    - 09:04 w.chen exported supplier_run_2026-12-26.xlsx from the treasury share
+    - File already staged yesterday under ticket TRS-1188 for the 09:30 Harborline batch
+    - Destination is the encrypted treasury workstation; no new payee accounts in the sheet
+    - Dual-control queue shows the same workbook awaiting controller review
+    ground_truth: false_positive
+    attack_type: Approved month-end supplier preparation
+    arrival_min: 44
+    mitre:
+    - T1213
+    - T1005
