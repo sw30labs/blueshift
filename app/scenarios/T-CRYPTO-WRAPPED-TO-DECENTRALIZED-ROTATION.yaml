@@ -1,0 +1,208 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the 25 December 2026 Coinbase Christmas Day platform-bug corporate-cash
+# incident, Stage 3: rapid on-chain rotation from issuer-freezable stablecoins (USDC)
+# and exchange-custodied wrapped BTC into censorship-resistant native ETH and
+# decentralized DAI, outrunning issuer freeze and blacklist latency. Fictional
+# exchange analog. Detection and analyst context only — no swap, freeze-bypass, or
+# liquidation procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-CRYPTO-WRAPPED-TO-DECENTRALIZED-ROTATION:
+  id: T-CRYPTO-WRAPPED-TO-DECENTRALIZED-ROTATION
+  name: Rapid rotation from freezable USDC and wrapped BTC into ETH and DAI
+  company: Northline Exchange
+  profile: 3,800 staff · US crypto exchange · issuer-freeze desk, wrapped-BTC custody, blockchain analytics, DEX labels, SAR workflow
+  brief: The fan-out wallets are already swapping. USDC and Northline-wrapped BTC (nlBTC) are leaving the withdrawal set and landing as native ETH and DAI. Issuer freeze tickets are still in draft. Wrapped-BTC custodian freeze SLA is measured in minutes; the first nlBTC hops cleared faster than that. Remaining freezeable balances are shrinking while the SAR desk waits for a hop summary.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    CHAIN-AN-03:
+      owner: Financial Crime
+      criticality: high
+      os: Ubuntu 24.04
+      services: Blockchain analytics, DEX settlement labels, swap-timing correlation
+    FREEZE-DESK-02:
+      owner: Financial Crime
+      criticality: high
+      os: Windows 11 24H2
+      services: USDC issuer freeze requests, nlBTC custodian freeze tickets
+    WRAP-CUST-01:
+      owner: Custody
+      criticality: high
+      os: Ubuntu 24.04
+      services: nlBTC issuance and freeze desk, custodian SLA clock
+    SAR-WS-04:
+      owner: Financial Crime
+      criticality: high
+      os: Windows 11 24H2
+      services: SAR drafting, last-transparent-hop summary
+    SIEM-FC-03:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Financial-crime correlation
+  users:
+    j.nguyen:
+      name: Jordan Nguyen
+      dept: Financial Crime
+      role: Blockchain analyst
+      mfa: push
+      notes: Tracing FAN-40 hops into DEX settlement
+    n.okada:
+      name: Naomi Okada
+      dept: Financial Crime
+      role: Issuer-freeze officer
+      mfa: push
+      notes: Files USDC freeze requests; median issuer ack is several minutes
+    e.walsh:
+      name: Erin Walsh
+      dept: Custody
+      role: Wrapped-asset freeze lead
+      mfa: fido2
+      notes: Owns nlBTC freeze SLA; holiday staffing is one officer
+    h.brooks:
+      name: Helen Brooks
+      dept: Financial Crime
+      role: SAR officer
+      mfa: push
+      notes: Needs the last transparent hop before filing
+    svc-chain:
+      name: Chain Analytics Feed
+      dept: Financial Crime
+      role: Service account
+      mfa: none
+      notes: Ingests DEX, issuer, and wrapped-asset labels
+  iocs:
+    '0x71a4c0e19b2d4f88a1c0e77b9d3a5f12c8e04c01':
+      verdict: malicious
+      note: First FAN-40 withdrawal wallet; swapped USDC onward within minutes of receipt
+      mitre:
+      - T1657
+      - T1102
+    '0x90bb12d4e7c1a308f6d55a91c0e4b2781a6f33c3':
+      verdict: malicious
+      note: FAN-40 wallet that liquidated nlBTC into ETH ahead of the custodian freeze SLA
+      mitre:
+      - T1657
+      - T1027
+    dex-settlement-northline:
+      verdict: dual-use
+      note: DEX settlement path used to swap USDC and nlBTC proceeds into ETH and DAI
+      mitre:
+      - T1657
+      - T1102
+    dai-rotation-pool:
+      verdict: dual-use
+      note: Decentralized DAI pool receiving swapped proceeds that an issuer cannot freeze
+      mitre:
+      - T1027
+      - T1102
+    '0xb307e6c58d1f2a74a7c6e33b5d9f1a68c4e60c04':
+      verdict: malicious
+      note: Post-swap wallet holding native ETH after the USDC and nlBTC rotation
+      mitre:
+      - T1657
+      - T1027
+    203.0.113.77:
+      verdict: suspicious
+      note: RFC 5737 stand-in for a swap-aggregator API source seen during the rotation window
+      mitre:
+      - T1102
+  alerts:
+  - id: ALT-27200
+    title: USDC swapped to ETH and DAI across linked withdrawal wallets
+    source: Blockchain analytics
+    severity: critical
+    entity: CHAIN-AN-03
+    entity_type: host
+    signal: Freezeable USDC left FAN-40 wallets and landed as ETH and DAI through a DEX path
+    evidence:
+    - 08:16 CHAIN-AN-03 — USDC from FAN-40 swapped through dex-settlement-northline into ETH and DAI
+    - First hop 0x71a4c0e19b2d4f88a1c0e77b9d3a5f12c8e04c01 moved within minutes of the withdrawal credit
+    - n.okada's USDC freeze ticket was still in draft; issuer median acknowledgement is several minutes
+    - No Northline customer wallet appears in the swap set
+    ground_truth: true_positive
+    attack_type: Immediate USDC rotation into ETH and DAI
+    arrival_min: 0
+    recommended_action:
+      action: block_ip
+      target: CHAIN-AN-03
+    mitre:
+    - T1657
+    - T1102
+    - T1027
+  - id: ALT-27201
+    title: nlBTC liquidated into ETH faster than the custodian freeze SLA
+    source: Wrapped-asset freeze desk
+    severity: critical
+    entity: WRAP-CUST-01
+    entity_type: host
+    signal: Exchange-custodied wrapped BTC left the withdrawal wallets before the freeze ticket could land
+    evidence:
+    - 08:22 WRAP-CUST-01 — nlBTC from 0x90bb12d4e7c1a308f6d55a91c0e4b2781a6f33c3 swapped to ETH before e.walsh filed the freeze
+    - Holiday freeze SLA is 15 minutes; the first nlBTC hop cleared in under 6 minutes
+    - Remaining nlBTC on unread FAN-40 wallets is the only freezeable wrapped balance left
+    - Native ETH cannot be frozen by the wrapped-asset custodian
+    ground_truth: true_positive
+    attack_type: Wrapped-BTC liquidation outrunning custodian freeze
+    arrival_min: 7
+    mitre:
+    - T1657
+    - T1027
+  - id: ALT-27202
+    title: Cross-wallet swap timing correlated across the fan-out set
+    source: SIEM · financial crime
+    severity: high
+    entity: SIEM-FC-03
+    entity_type: host
+    signal: Linked withdrawal wallets swapped in a tight window, not as independent customer DeFi use
+    evidence:
+    - 08:29 SIEM-FC-03 correlated 31 FAN-40 wallets swapping USDC or nlBTC within an 18-minute band
+    - Swap sizes track the earlier withdrawal tranches; destinations converge on ETH wallet 0xb307e6c58d1f2a74a7c6e33b5d9f1a68c4e60c04 and dai-rotation-pool
+    - Swap-aggregator API source 203.0.113.77 is outside Northline egress
+    - j.nguyen tagged the timing as coordinated rotation, not retail holiday DeFi
+    ground_truth: true_positive
+    attack_type: Coordinated cross-wallet swap of theft proceeds
+    arrival_min: 14
+    mitre:
+    - T1657
+    - T1102
+    - T1027
+  - id: ALT-27203
+    title: Freeze window expired; SAR handoff on last transparent hops
+    source: Financial Crime · SAR desk
+    severity: high
+    entity: SAR-WS-04
+    entity_type: host
+    signal: Issuer and custodian freeze windows closed with most proceeds already in ETH and DAI
+    evidence:
+    - 08:41 FREEZE-DESK-02 — USDC freeze acks arrived after the majority of FAN-40 USDC had already swapped
+    - nlBTC freeze landed on residual wrapped balances only; liquidated nlBTC is now ETH
+    - h.brooks needs the last transparent hop list — ETH wallet 0xb307e6c58d1f2a74a7c6e33b5d9f1a68c4e60c04 and DAI pool credits — before filing
+    - On-chain tally in view — proceeds rotating toward ~38,000–41,791 ETH and ~18.68M–18.7M DAI
+    ground_truth: true_positive
+    attack_type: Freeze-window expiry and SAR handoff
+    arrival_min: 26
+    mitre:
+    - T1657
+    - T1027
+  - id: ALT-27204
+    title: Customer declared a DeFi rebalance from USDC into ETH
+    source: Exchange partner
+    severity: low
+    entity: CHAIN-AN-03
+    entity_type: host
+    signal: Known customer swapped a declared USDC holding on a wallet already on the KYC file
+    evidence:
+    - 08:53 customer C-661204 swapped $2,400 USDC to ETH; wallet 0x22bb90c4e2b17d58f0a3c6e91d4b8f27a5c03f20 is declared in KYC
+    - Wallet age 3 years; source of funds is an earlier declared withdrawal
+    - Slippage 0.11%; no overlap with cluster FAN-40 or dai-rotation-pool credits from the theft set
+    - j.nguyen confirmed the customer filed a DeFi rebalance notice on 24 Dec
+    ground_truth: false_positive
+    attack_type: Declared customer DeFi rebalance
+    arrival_min: 41
+    mitre: []

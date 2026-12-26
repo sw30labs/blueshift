@@ -1,0 +1,209 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the 25 December 2026 Coinbase Christmas Day platform-bug corporate-cash
+# incident, Stage 2: coordinated ~40-wallet exchange withdrawal fan-out of >$80M in
+# centralized stablecoins (USDC) and exchange-wrapped assets, within hours, to defeat
+# per-wallet velocity and amount caps. Initially appears similar to whale holiday
+# rebalancing. Fictional exchange analog. Detection and analyst context only — no
+# withdrawal-automation or cap-evasion procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-CRYPTO-MULTIWALLET-FANOUT-WITHDRAWAL:
+  id: T-CRYPTO-MULTIWALLET-FANOUT-WITHDRAWAL
+  name: Multi-wallet fan-out withdrawal defeating per-wallet velocity caps
+  company: Northline Exchange
+  profile: 3,800 staff · US crypto exchange · withdrawal fabric, per-wallet velocity caps, corporate treasury, blockchain analytics, Okta
+  brief: After the corporate-cash recon break, on-chain watch shows a coordinated withdrawal fan-out. About 40 wallets are taking USDC and Northline-wrapped BTC (nlBTC) off the exchange within a few hours. Each wallet stays under its own velocity and amount cap. Early triage tagged the burst as possible whale holiday rebalancing. Cumulative hourly treasury outflow is already through the Sev-1 line.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    WITHDRAW-FAB-01:
+      owner: Platform
+      criticality: critical
+      os: Ubuntu 24.04
+      services: Exchange withdrawal fabric, per-wallet velocity and amount caps
+    CHAIN-AN-03:
+      owner: Financial Crime
+      criticality: high
+      os: Ubuntu 24.04
+      services: Blockchain analytics, wallet clustering, destination-age watch
+    TREAS-OUT-01:
+      owner: Treasury
+      criticality: critical
+      os: Ubuntu 24.04
+      services: Hourly corporate and omnibus outflow totals
+    SIEM-FC-03:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Financial-crime correlation, fan-out clustering
+    MM-DESK-02:
+      owner: Markets
+      criticality: medium
+      os: Windows 11 24H2
+      services: Institutional market-maker withdrawal desk
+  users:
+    j.nguyen:
+      name: Jordan Nguyen
+      dept: Financial Crime
+      role: Blockchain analyst
+      mfa: push
+      notes: Owns fan-out clustering and destination-wallet age reviews
+    r.chen:
+      name: Rui Chen
+      dept: Treasury
+      role: Holiday recon lead
+      mfa: push
+      notes: Watching cumulative hourly corporate outflow
+    s.patel:
+      name: Sana Patel
+      dept: Security
+      role: SOC duty officer
+      mfa: push
+      notes: Correlates withdrawal-fabric alerts with the earlier ledger incident
+    k.brennan:
+      name: Keira Brennan
+      dept: Markets
+      role: Market-maker coverage
+      mfa: push
+      notes: Verifies institutional MM withdrawals against the allowlist
+    svc-chain:
+      name: Chain Analytics Feed
+      dept: Financial Crime
+      role: Service account
+      mfa: none
+      notes: Ingests withdrawal labels and wallet-age scores
+  iocs:
+    '0x71a4c0e19b2d4f88a1c0e77b9d3a5f12c8e04c01':
+      verdict: malicious
+      note: First of ~40 destination wallets in the Christmas withdrawal fan-out; wallet age under 6 hours
+      mitre:
+      - T1657
+      - T1583
+    '0x4c0e91aa27b3d6580f1e77a2a9d4b8105e6f33c2':
+      verdict: malicious
+      note: Destination that received a sub-cap USDC tranche in the synchronized burst
+      mitre:
+      - T1657
+      - T1030
+    '0x90bb12d4e7c1a308f6d55a91c0e4b2781a6f33c3':
+      verdict: malicious
+      note: Destination that received nlBTC in the same co-withdrawal window as the USDC burst
+      mitre:
+      - T1657
+      - T1030
+    cluster-fanout-40:
+      verdict: malicious
+      note: Clustering label for the ~40-wallet fan-out; shared timing and fresh destination age
+      mitre:
+      - T1583
+      - T1657
+    198.51.100.64:
+      verdict: suspicious
+      note: RFC 5737 stand-in for the withdrawal-API source behind the fan-out; not Northline egress
+      mitre:
+      - T1657
+    192.0.2.88:
+      verdict: benign
+      note: Documented institutional market-maker egress for verified MM-07 withdrawals
+      mitre: []
+  alerts:
+  - id: ALT-27100
+    title: Synchronized multi-wallet fan-out clustered across ~40 destinations
+    source: Blockchain analytics
+    severity: critical
+    entity: CHAIN-AN-03
+    entity_type: host
+    signal: One entity is withdrawing through many wallets in a tight timing cluster
+    evidence:
+    - 08:12 CHAIN-AN-03 cluster FAN-40 — 40 destination wallets received Northline withdrawals inside a few hours
+    - Timing overlap is seconds to minutes; destinations do not share KYC customer tags
+    - j.nguyen tagged the set as coordinated fan-out, not independent whale cash-outs
+    - First hop 0x71a4c0e19b2d4f88a1c0e77b9d3a5f12c8e04c01 has no prior Northline withdrawal history
+    ground_truth: true_positive
+    attack_type: Coordinated multi-wallet withdrawal fan-out
+    arrival_min: 0
+    recommended_action:
+      action: block_ip
+      target: 198.51.100.64
+    mitre:
+    - T1657
+    - T1583
+    - T1030
+  - id: ALT-27101
+    title: Wrapped-BTC and USDC co-withdrawal burst under per-wallet caps
+    source: Withdrawal fabric
+    severity: critical
+    entity: WITHDRAW-FAB-01
+    entity_type: host
+    signal: USDC and nlBTC left together in sub-cap tranches across the fan-out set
+    evidence:
+    - 08:19 WITHDRAW-FAB-01 — USDC and nlBTC withdrawals interleaved across FAN-40; each wallet stayed under its amount cap
+    - Combined outflow already above $80M; majority USDC, remainder ~115 nlBTC
+    - Per-wallet velocity counters never tripped; the fabric treated each destination as independent
+    - Source 198.51.100.64 is outside documented Northline and market-maker egress
+    ground_truth: true_positive
+    attack_type: Cap-aware co-withdrawal of stablecoin and wrapped BTC
+    arrival_min: 8
+    mitre:
+    - T1030
+    - T1657
+  - id: ALT-27102
+    title: Fresh destination wallet creation cluster ahead of the fan-out
+    source: Blockchain analytics
+    severity: high
+    entity: CHAIN-AN-03
+    entity_type: host
+    signal: Destination wallets were created hours before they received the withdrawals
+    evidence:
+    - 08:26 CHAIN-AN-03 — 37 of 40 FAN-40 destinations were first seen on-chain within the prior 12 hours
+    - Example 0x4c0e91aa27b3d6580f1e77a2a9d4b8105e6f33c2 and 0x90bb12d4e7c1a308f6d55a91c0e4b2781a6f33c3 had zero history before the credit
+    - No destination is a declared customer withdrawal address or a known market-maker wallet
+    - Fresh-wallet clustering matches infrastructure staging, not holiday whale rebalancing
+    ground_truth: true_positive
+    attack_type: Fresh destination-wallet staging for theft proceeds
+    arrival_min: 15
+    mitre:
+    - T1583
+    - T1583.006
+    - T1657
+  - id: ALT-27103
+    title: Cumulative hourly treasury outflow breached the Sev-1 line
+    source: Treasury · outflow monitor
+    severity: critical
+    entity: TREAS-OUT-01
+    entity_type: host
+    signal: Hourly corporate and withdrawal outflow exceeded the holiday ceiling even though per-wallet caps held
+    evidence:
+    - 08:34 TREAS-OUT-01 hourly corporate-linked outflow crossed $80M; holiday ceiling is $12M
+    - Per-wallet velocity dashboards stayed green; the breach is visible only on the cumulative view
+    - r.chen tied the outflow to the earlier corporate-cash recon gap on LEDGER-CORP-01
+    - s.patel opened a Sev-1 bridge; customer omnibus outflow for the same hour is within the retail band
+    ground_truth: true_positive
+    attack_type: Cumulative treasury outflow breach via wallet fan-out
+    arrival_min: 23
+    recommended_action:
+      action: isolate_host
+      target: WITHDRAW-FAB-01
+    mitre:
+    - T1657
+    - T1030
+  - id: ALT-27104
+    title: Verified institutional market-maker withdrawal on the holiday desk
+    source: Markets · MM desk
+    severity: low
+    entity: MM-DESK-02
+    entity_type: host
+    signal: Allowlisted market maker withdrew inventory to a wallet already on the MM file
+    evidence:
+    - 08:49 MM-07 withdrew $1.8M USDC to wallet 0x55cc21d0e8a34b79c1f6d2a80e5b9c37d4a16f28 on the MM allowlist
+    - Source IP 192.0.2.88 matches documented MM egress; k.brennan confirmed ticket MM-XMAS-07
+    - Wallet age 4 years; 60 prior withdrawals; no overlap with cluster FAN-40
+    - Amount is inside the MM holiday band and did not contribute to the corporate recon gap
+    ground_truth: false_positive
+    attack_type: Verified institutional market-maker withdrawal
+    arrival_min: 38
+    mitre: []
