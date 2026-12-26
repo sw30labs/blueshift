@@ -1,0 +1,238 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the 20–25 December 2026 Cegid CRB/CSB banking-gateway incident:
+# compromise of a trusted third-party accounting-to-bank EBICS/payment gateway
+# while the bank's core systems remain uncompromised and unauthorized payment
+# instructions arrive over the trusted B2B integration. Fictional bank and
+# vendor analog. Detection and analyst context only — no exploit, payload, or
+# reproduction procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-THIRD-PARTY-EBICS-GATEWAY-COMPROMISE:
+  id: T-THIRD-PARTY-EBICS-GATEWAY-COMPROMISE
+  name: Trusted EBICS gateway compromise with bank core intact
+  company: Loireline Business
+  profile: 1,100 staff · French B2B neobank · EBICS payment gateway, accounting-vendor connector, core banking, Okta, CrowdStrike
+  brief: Overnight Sunday, the accounting vendor ComptaLink reported unauthorized access to its CRB/CSB-class banking gateways. This morning Loireline's EBICS terminator is accepting payment orders that no customer released. Core banking, customer IAM, and the ledger stay clean. The working theory is trusted-integration abuse, not a core-bank intrusion.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    EBICS-GW-01:
+      owner: Payments
+      criticality: critical
+      os: RHEL 9
+      services: EBICS terminator, vendor payment-order ingest, statement export
+    COMPTA-BRIDGE:
+      owner: IT Integration
+      criticality: high
+      os: Ubuntu 24.04
+      services: ComptaLink trusted-integration connector, EBICS session cache
+    CORE-BANK-01:
+      owner: IT
+      criticality: critical
+      os: Mainframe
+      services: Customer ledger, payment posting, account master
+    PAY-OPS-WS-04:
+      owner: Payments
+      criticality: high
+      os: Windows 11 24H2
+      services: Payment-ops console, vendor incident queue
+    SIEM-PAY-02:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Payments correlation, vendor-channel watch
+  users:
+    n.moreau:
+      name: Nadia Moreau
+      dept: Payments
+      role: EBICS duty officer
+      mfa: push
+      notes: Owns the vendor payment-order queue; on shift from 07:30 CET
+    svc-comptalink:
+      name: ComptaLink Integration Account
+      dept: IT
+      role: Service account
+      mfa: none
+      notes: Trusted-integration credentials for the accounting-vendor EBICS bridge; no interactive logins expected
+    j.renard:
+      name: Julien Renard
+      dept: IT Integration
+      role: Integration engineer
+      mfa: push
+      notes: Holds the ComptaLink connector change window; received the vendor notice at 06:48
+    c.dubois:
+      name: Claire Dubois
+      dept: Security
+      role: SOC duty officer
+      mfa: push
+      notes: Correlating vendor-channel payment alerts with core-bank telemetry
+    p.lambert:
+      name: Paul Lambert
+      dept: Treasury Ops
+      role: Payments controller
+      mfa: fido2
+      notes: Dual-control approver for high-value vendor-channel releases
+  iocs:
+    203.0.113.58:
+      verdict: malicious
+      note: Unknown ASN submitting EBICS payment orders on the ComptaLink trusted channel
+      mitre:
+      - T1199
+      - T1078
+    comptalink-status.example:
+      verdict: malicious
+      note: Lookalike vendor status page cited in a follow-on notice; registered 4 days ago
+      mitre:
+      - T1199
+    tok_cl_ebics_7c21:
+      verdict: compromised
+      note: Trusted-integration API token issued to svc-comptalink; last rotated 10 months ago
+      mitre:
+      - T1528
+      - T1078
+    FR76 3000 4000 0100 0000 5521 104:
+      verdict: suspicious
+      note: New beneficiary IBAN first seen on a vendor-channel payment order at 08:22
+      mitre:
+      - T1657
+    ebics.loireline-business.example:
+      verdict: benign
+      note: Production EBICS hostname on the payments allowlist
+      mitre: []
+    10.40.12.8:
+      verdict: benign
+      note: COMPTA-BRIDGE internal address
+      mitre: []
+  alerts:
+  - id: ALT-28000
+    title: Vendor advisory — unauthorized access to ComptaLink banking gateways
+    source: Vendor notice
+    severity: high
+    entity: COMPTA-BRIDGE
+    entity_type: host
+    signal: Connected accounting vendor reports unauthorized access to its EBICS/payment platforms
+    evidence:
+    - 06:48 ComptaLink advisory CL-1220 — unauthorized access overnight to CLR and CLS banking gateways
+    - Loireline tenant listed among connected banks; statement sync and payment-order ingest in scope at the vendor
+    - Advisory does not say whether integration tokens, EBICS certificates, or customer payment files were taken
+    - Last successful Loireline sync 05:12 from COMPTA-BRIDGE; no local exploit telemetry on CORE-BANK-01
+    ground_truth: true_positive
+    attack_type: Third-party banking-gateway compromise
+    arrival_min: 0
+    recommended_action:
+      action: rotate_access_key
+      target: svc-comptalink
+    mitre:
+    - T1190
+    - T1199
+    - T1195.002
+  - id: ALT-28001
+    title: ComptaLink integration token used from unknown ASN
+    source: IdP · Okta
+    severity: high
+    entity: svc-comptalink
+    entity_type: user
+    signal: Stolen trusted-integration token presented against the EBICS terminator
+    evidence:
+    - 07:54 Okta svc-comptalink token introspection from 203.0.113.58 (unknown ASN) — success, MFA none
+    - Previous successful use 18:06 yesterday from 10.40.12.8 (COMPTA-BRIDGE)
+    - Token tok_cl_ebics_7c21 scoped to ebics:submit and statements:read
+    - Vendor incident ticket CL-1220 opened 06:48; Loireline UI still accepting vendor-channel orders
+    ground_truth: true_positive
+    attack_type: Trusted-integration token replay
+    arrival_min: 8
+    recommended_action:
+      action: rotate_access_key
+      target: svc-comptalink
+    mitre:
+    - T1528
+    - T1078
+    - T1199
+    - T1550.001
+  - id: ALT-28002
+    title: Payment orders arriving on the trusted vendor channel with no customer release
+    source: Banking app audit
+    severity: critical
+    entity: EBICS-GW-01
+    entity_type: host
+    signal: Unauthorized payment instructions ingested over the ComptaLink EBICS integration
+    evidence:
+    - 08:22 EBICS-GW-01 accepted 9 payment orders totaling €41,800 from business IBANs, initiator svc-comptalink
+    - No matching customer release on the Loireline app; n.moreau console shows an empty operator queue
+    - Beneficiaries include FR76 3000 4000 0100 0000 5521 104, first seen this morning
+    - Channel is the documented ComptaLink trusted integration, not a customer API key
+    ground_truth: true_positive
+    attack_type: Unauthorized payment instructions via trusted vendor channel
+    arrival_min: 17
+    recommended_action:
+      action: disable_user
+      target: svc-comptalink
+    mitre:
+    - T1657
+    - T1078
+    - T1199
+    - T1565.001
+  - id: ALT-28003
+    title: Core banking and customer IAM remain clean during vendor-channel orders
+    source: SIEM · payments
+    severity: high
+    entity: CORE-BANK-01
+    entity_type: host
+    signal: Ledger and customer identity telemetry show no core-bank compromise while vendor orders post
+    evidence:
+    - 08:31 CORE-BANK-01 posting engine accepted the vendor-channel orders as authenticated EBICS ingest
+    - Okta customer and staff sessions — no impossible travel, no MFA fatigue, no new privileged grants
+    - CrowdStrike on PAY-OPS-WS-04 and CORE-BANK-01 jump hosts shows no malware and no unexpected process
+    - c.dubois tagged INC-5120 as trusted-integration abuse; core-bank containment is not indicated
+    ground_truth: true_positive
+    attack_type: Core-intact confirmation during trusted-channel fraud
+    arrival_min: 26
+    recommended_action:
+      action: disable_user
+      target: svc-comptalink
+    mitre:
+    - T1199
+    - T1078
+    - T1657
+  - id: ALT-28004
+    title: Vendor status mail with lookalike ComptaLink domain
+    source: Email Gateway
+    severity: medium
+    entity: j.renard@loireline-business.example
+    entity_type: mailbox
+    signal: Inbound vendor notice from a lookalike domain after the real incident ticket
+    evidence:
+    - '08:44 From: noc@comptalink-status.example SPF fail, domain registered 4 days ago'
+    - Body asks Integration to re-enable the EBICS connector using a pasted recovery token
+    - Real ComptaLink ticket CL-1220 arrived 06:48 from comptalink.example with DKIM pass
+    - j.renard has not clicked; message held in quarantine pending analyst review
+    ground_truth: true_positive
+    attack_type: Trusted-relationship follow-on lure
+    arrival_min: 34
+    recommended_action:
+      action: quarantine_email
+      target: j.renard@loireline-business.example
+    mitre:
+    - T1199
+    - T1566
+  - id: ALT-28005
+    title: Scheduled statement sync from ComptaLink production range
+    source: Payments SIEM
+    severity: low
+    entity: COMPTA-BRIDGE
+    entity_type: host
+    signal: Routine vendor heartbeat after a read-only statement window was left open
+    evidence:
+    - 09:02 COMPTA-BRIDGE heartbeat from 192.0.2.44 (ComptaLink documented egress)
+    - Scope limited to statements:read; ebics:submit not present on this token
+    - Change window CHG-7712 approved by IT Integration at 08:55 for read-only statement pull
+    - No payment-order calls on this session
+    ground_truth: false_positive
+    attack_type: Approved vendor statement maintenance
+    arrival_min: 43
+    mitre:
+    - T1199

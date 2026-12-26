@@ -1,0 +1,241 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the 20–25 December 2026 Cegid CRB/CSB banking-gateway incident:
+# emergency vendor-integration kill-switch during year-end financial close,
+# cascading EBICS / accounting-sync disconnection, duplicate-payment
+# re-submission hazards, and fraudulent out-of-band transfer-validation
+# attempts. Fictional bank analog. Detection and analyst context only — no
+# exploit, payload, or reproduction procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-VENDOR-KILLSWITCH-YEAREND-PAYMENT-CASCADE:
+  id: T-VENDOR-KILLSWITCH-YEAREND-PAYMENT-CASCADE
+  name: Year-end vendor kill-switch and payment-cascade hazards
+  company: Loireline Business
+  profile: 1,100 staff · French B2B neobank · EBICS, LedgerSync and eDeclare connectors, payment-ops desk, customer notice workflow, Okta
+  brief: After the vendor incident, Loireline cut the ComptaLink integration for about 22,000 business clients. Statement sync and vendor-channel payments stopped. Customers are retrying queued transfers, and unrecognized out-of-band validation requests are arriving. Year-end close is still open. The SOC has to hold the kill-switch, stop duplicate debits, and reject social-engineered transfer approvals.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    COMPTA-BRIDGE:
+      owner: IT Integration
+      criticality: high
+      os: Ubuntu 24.04
+      services: ComptaLink trusted-integration connector, EBICS session cache
+    EBICS-GW-01:
+      owner: Payments
+      criticality: critical
+      os: RHEL 9
+      services: EBICS terminator, vendor payment-order ingest
+    SYNC-LEDGER-03:
+      owner: Payments
+      criticality: high
+      os: Ubuntu 24.04
+      services: LedgerSync and eDeclare statement and payment sync
+    PAY-OPS-WS-04:
+      owner: Payments
+      criticality: high
+      os: Windows 11 24H2
+      services: Payment-ops console, duplicate-debit queue
+    NOTICE-WS-02:
+      owner: Customer Ops
+      criticality: medium
+      os: Windows 11 24H2
+      services: Customer notice desk, out-of-band validation review
+    CORE-BANK-01:
+      owner: IT
+      criticality: critical
+      os: Mainframe
+      services: Customer ledger, payment posting, online-banking channel
+  users:
+    j.renard:
+      name: Julien Renard
+      dept: IT Integration
+      role: Integration engineer
+      mfa: push
+      notes: Cut the ComptaLink connector on SOC request; holds the restore checklist
+    n.moreau:
+      name: Nadia Moreau
+      dept: Payments
+      role: EBICS duty officer
+      mfa: push
+      notes: Watching the duplicate-debit queue after the vendor cut
+    svc-comptalink:
+      name: ComptaLink Integration Account
+      dept: IT
+      role: Service account
+      mfa: none
+      notes: Trusted-integration credentials still valid until explicit revoke after the connector cut
+    s.petit:
+      name: Sophie Petit
+      dept: Customer Ops
+      role: Notice-desk lead
+      mfa: push
+      notes: Issued the do-not-reconnect and do-not-resubmit customer guidance
+    m.caron:
+      name: Marc Caron
+      dept: Finance Ops
+      role: Year-end close lead
+      mfa: push
+      notes: Coordinating manual statement download while vendor sync is down
+    c.dubois:
+      name: Claire Dubois
+      dept: Security
+      role: SOC duty officer
+      mfa: push
+      notes: Owns the kill-switch decision and the follow-on lure watch
+  iocs:
+    comptalink-reconnect.example:
+      verdict: malicious
+      note: Lookalike reconnect portal asking clients to restore the vendor link; registered 3 days ago
+      mitre:
+      - T1199
+      - T1566
+    FR76 3000 4000 0100 0000 5521 104:
+      verdict: suspicious
+      note: Beneficiary from the earlier vendor-channel orders; now appearing on customer retry attempts
+      mitre:
+      - T1657
+      - T1565
+    198.51.100.91:
+      verdict: suspicious
+      note: Source of out-of-band transfer-validation prompts sent after the kill-switch
+      mitre:
+      - T1657
+      - T1199
+    ebics.loireline-business.example:
+      verdict: benign
+      note: Production EBICS hostname; vendor path is down, bank UI remains available
+      mitre: []
+    192.0.2.44:
+      verdict: benign
+      note: Documented ComptaLink production egress; currently blocked at the connector
+      mitre: []
+    10.40.12.8:
+      verdict: benign
+      note: COMPTA-BRIDGE internal address
+      mitre: []
+  alerts:
+  - id: ALT-28200
+    title: Emergency cut of the ComptaLink EBICS and accounting-sync connectors
+    source: Change audit
+    severity: high
+    entity: COMPTA-BRIDGE
+    entity_type: host
+    signal: Trusted vendor integration taken offline during year-end close
+    evidence:
+    - 08:04 j.renard disabled COMPTA-BRIDGE on SOC request; vendor payment ingest and statement pull return 503
+    - SYNC-LEDGER-03 LedgerSync and eDeclare jobs failed on the next cycle; ~22,000 connected clients affected
+    - CORE-BANK-01 customer UI and card rails remain up; the cut is scoped to the vendor path
+    - c.dubois recorded INC-5120 — connector cut, credential theft at the vendor not yet confirmed
+    ground_truth: true_positive
+    attack_type: Emergency vendor-integration kill-switch
+    arrival_min: 0
+    recommended_action:
+      action: rotate_access_key
+      target: svc-comptalink
+    mitre:
+    - T1489
+    - T1199
+  - id: ALT-28201
+    title: Cascading sync failures across EBICS, LedgerSync and eDeclare
+    source: Payments SIEM
+    severity: high
+    entity: SYNC-LEDGER-03
+    entity_type: host
+    signal: Year-end statement and payment sync stopped for the vendor-connected client set
+    evidence:
+    - 08:12 SYNC-LEDGER-03 — 1,840 failed EBICS statement pulls and 620 failed LedgerSync jobs in 8 minutes
+    - eDeclare filing queue stalled; m.caron opened a manual-download path from the bank UI
+    - No core-ledger outage; failures are confined to the disconnected vendor connectors
+    - Customer ops estimates ~3% of the business book cannot sync or pay through the vendor link
+    ground_truth: true_positive
+    attack_type: Cascading vendor-sync disconnection at year-end
+    arrival_min: 8
+    mitre:
+    - T1489
+    - T1199
+  - id: ALT-28202
+    title: Customers retrying queued transfers after the vendor cut
+    source: Banking app
+    severity: critical
+    entity: PAY-OPS-WS-04
+    entity_type: host
+    signal: Re-submitted payment orders risk duplicate debit of transfers already accepted on the vendor channel
+    evidence:
+    - 08:21 PAY-OPS-WS-04 — 47 clients re-submitted transfers that EBICS-GW-01 had already queued on Sunday
+    - Duplicate-detection held 39; 8 posted a second debit before n.moreau froze the retry path
+    - s.petit notice N-1221 told clients not to re-submit queued transfers; retries continued anyway
+    - Beneficiary FR76 3000 4000 0100 0000 5521 104 appears on 3 of the held retries
+    ground_truth: true_positive
+    attack_type: Duplicate-payment re-submission hazard after kill-switch
+    arrival_min: 17
+    recommended_action:
+      action: isolate_host
+      target: EBICS-GW-01
+    mitre:
+    - T1565
+    - T1657
+    - T1489
+  - id: ALT-28203
+    title: Out-of-band transfer-validation prompts after the vendor outage
+    source: Customer Ops · notice desk
+    severity: high
+    entity: NOTICE-WS-02
+    entity_type: host
+    signal: Clients asked to approve unrecognized transfers while the vendor channel is down
+    evidence:
+    - 08:33 NOTICE-WS-02 — 14 clients reported SMS or mail asking them to validate a pending transfer
+    - Prompts cite a ComptaLink restore and list amounts the clients did not originate
+    - Source 198.51.100.91 is not Loireline notice infrastructure; bank guidance is to reject unknown validations
+    - s.petit confirmed official notices never ask a client to approve a transfer from an inbound link
+    ground_truth: true_positive
+    attack_type: Fraudulent out-of-band transfer validation
+    arrival_min: 26
+    recommended_action:
+      action: quarantine_email
+      target: NOTICE-WS-02
+    mitre:
+    - T1657
+    - T1199
+    - T1566
+  - id: ALT-28204
+    title: Lookalike reconnect portal mailed to year-end close contacts
+    source: Email Gateway
+    severity: medium
+    entity: m.caron@loireline-business.example
+    entity_type: mailbox
+    signal: Follow-on lure asking finance contacts to restore the vendor connector
+    evidence:
+    - '08:46 From: restore@comptalink-reconnect.example SPF fail, domain registered 3 days ago'
+    - Body asks recipients to reconnect LedgerSync and re-send queued year-end payments
+    - Official Loireline notice N-1221 told clients not to reconnect and not to re-submit transfers
+    - m.caron forwarded the mail unclicked; quarantine holds 11 similar copies
+    ground_truth: true_positive
+    attack_type: Kill-switch follow-on reconnect lure
+    arrival_min: 35
+    recommended_action:
+      action: quarantine_email
+      target: m.caron@loireline-business.example
+    mitre:
+    - T1199
+    - T1566
+  - id: ALT-28205
+    title: Client downloaded statements manually from the bank UI
+    source: Banking app
+    severity: low
+    entity: CORE-BANK-01
+    entity_type: host
+    signal: Year-end close contact pulled statements through the official bank interface
+    evidence:
+    - 08:58 client C-441902 downloaded December statements from ebics.loireline-business.example bank UI
+    - Session from the client's declared office IP; MFA push approved; no vendor connector involved
+    - m.caron had directed close contacts to the official UI while LedgerSync is down
+    - No payment initiation and no reconnect attempt on this session
+    ground_truth: false_positive
+    attack_type: Approved manual statement download during vendor outage
+    arrival_min: 44
+    mitre: []
