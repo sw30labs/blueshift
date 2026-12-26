@@ -1,0 +1,232 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the December 2026 Ivanti ITSM Cloud compromise and Microsoft Storm-3429
+# Entra ID campaign, stage 5: compromised Entra ID service principal pivoting to Azure
+# Resource Manager (storage listKeys, AKS listClusterAdminCredential, Key Vault list
+# probing, VM runCommand).
+# Fictional insurer analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-AZURE-ARM-SP-CRED-HARVEST:
+  id: T-AZURE-ARM-SP-CRED-HARVEST
+  name: Compromised service principal harvesting Azure storage, AKS, and Key Vault material
+  company: Redcedar Mutual
+  profile: 890 staff · regional P&C insurer · M365, Entra ID, Intune, Azure, Ivanti ITSM Cloud, CrowdStrike
+  brief: Claims API now has a rogue client secret. Azure Activity Log shows that service principal listing storage keys, pulling AKS admin credentials, probing Key Vault, and submitting a VM runCommand.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    AZ-SUB-CLAIMS:
+      owner: Claims Platform
+      criticality: critical
+      os: Azure subscription
+      services: Production claims subscription, Activity Log, RBAC
+    STOR-CLAIMS-PROD:
+      owner: Claims Platform
+      criticality: critical
+      os: Azure Storage
+      services: Claims documents and export blobs, shared-key auth still enabled
+    AKS-CLAIMS-01:
+      owner: Claims Platform
+      criticality: critical
+      os: Azure Kubernetes Service
+      services: Claims API workloads, cluster-admin kubeconfig
+    KV-CLAIMS-PROD:
+      owner: Claims Platform
+      criticality: critical
+      os: Azure Key Vault
+      services: Claims DB connection strings, API keys, TLS certificates
+    VM-JUMP-CLAIMS:
+      owner: Claims Platform
+      criticality: high
+      os: Windows Server 2022
+      services: Claims jump host, Azure VM agent
+    APP-CLAIMS-API:
+      owner: Claims Platform
+      criticality: critical
+      os: Entra ID app registration
+      services: Claims API SP with Contributor on the claims resource group
+  users:
+    m.alvarez:
+      name: Mateo Alvarez
+      dept: Claims Platform
+      role: Application owner
+      mfa: fido2
+      notes: Owner of Claims API; did not request storage keys or AKS admin credentials today
+    r.singh:
+      name: Rhea Singh
+      dept: Platform
+      role: Azure administrator
+      mfa: fido2
+      notes: Break-glass for AKS and Key Vault; reviews Activity Log for listKeys
+    svc-claims-backup:
+      name: Claims Backup Automation
+      dept: Platform
+      role: Service principal
+      mfa: none
+      notes: Nightly storage snapshot job; allowed to list keys on STOR-CLAIMS-PROD only
+    sp-claims-api:
+      name: Claims API
+      dept: Claims Platform
+      role: Service principal
+      mfa: none
+      notes: App ID c4e19b02-6d55-4a18-9f70-2b8e1d44aa09; signed in 08:02 with rogue key kid-b3e0a917
+  iocs:
+    198.51.100.91:
+      verdict: malicious
+      note: Source IP on Claims API ARM calls after the rogue-secret sign-in
+      mitre:
+      - T1078.004
+      - T1552.001
+    kid-b3e0a917-55c2-4f81-8d04-6a19c7e2b440:
+      verdict: malicious
+      note: Rogue Claims API client secret used to obtain the ARM token
+      mitre:
+      - T1098.001
+      - T1078.004
+    STOR-CLAIMS-PROD-key1:
+      verdict: compromised
+      note: Storage account key returned by listKeys to the Claims API service principal
+      mitre:
+      - T1552.001
+      - T1530
+    aks-claims-01-admin:
+      verdict: compromised
+      note: Cluster-admin kubeconfig issued via listClusterAdminCredential
+      mitre:
+      - T1552.001
+      - T1613
+    10.40.12.40:
+      verdict: benign
+      note: Claims backup runner; expected source for nightly listKeys
+      mitre: []
+  alerts:
+  - id: ALT-25200
+    title: Storage account listKeys by Claims API service principal
+    source: Azure Activity Log
+    severity: critical
+    entity: STOR-CLAIMS-PROD
+    entity_type: key
+    signal: Compromised service principal retrieved storage account access keys
+    evidence:
+    - 08:11 Microsoft.Storage/storageAccounts/listKeys on STOR-CLAIMS-PROD, caller sp-claims-api
+    - Caller IP 198.51.100.91; token key ID kid-b3e0a917-55c2-4f81-8d04-6a19c7e2b440
+    - Claims API baseline uses managed identity data-plane reads, not account keys
+    - Shared-key auth is still enabled; returned keys grant full access to claims blobs
+    ground_truth: true_positive
+    attack_type: Cloud storage key theft
+    arrival_min: 0
+    recommended_action:
+      action: rotate_access_key
+      target: STOR-CLAIMS-PROD-key1
+    mitre:
+    - T1552.001
+    - T1078.004
+    - T1530
+  - id: ALT-25201
+    title: AKS listClusterAdminCredential issued to Claims API
+    source: Azure Activity Log
+    severity: critical
+    entity: AKS-CLAIMS-01
+    entity_type: host
+    signal: Cluster-admin kubeconfig requested by the compromised service principal
+    evidence:
+    - 08:14 Microsoft.ContainerService/managedClusters/listClusterAdminCredential on AKS-CLAIMS-01
+    - Caller sp-claims-api from 198.51.100.91; same ARM token as the storage listKeys call
+    - r.singh confirms no break-glass kubeconfig request was opened today
+    - Cluster-admin credential is equivalent to full control of claims workloads
+    ground_truth: true_positive
+    attack_type: Kubernetes admin credential theft
+    arrival_min: 6
+    recommended_action:
+      action: rotate_access_key
+      target: aks-claims-01-admin
+    mitre:
+    - T1552.001
+    - T1613
+    - T1078.004
+  - id: ALT-25202
+    title: Key Vault role listing and SecretList probing by Claims API
+    source: Key Vault diagnostic logs
+    severity: high
+    entity: KV-CLAIMS-PROD
+    entity_type: key
+    signal: Service principal listed vault role assignments and probed secret, key, and certificate lists
+    evidence:
+    - 08:16 ARM GET roleAssignments scoped to KV-CLAIMS-PROD, caller sp-claims-api
+    - 08:17 Key Vault SecretList, KeyList, and CertificateList from 198.51.100.91
+    - List operations return names and attributes, not secret values; probing still maps the vault
+    - User agents python-requests/2.31.0 and curl/7.88.1; vault normally sees the claims managed identity
+    ground_truth: true_positive
+    attack_type: Cloud secrets store discovery
+    arrival_min: 12
+    recommended_action:
+      action: disable_user
+      target: sp-claims-api
+    mitre:
+    - T1555.006
+    - T1580
+    - T1526
+  - id: ALT-25203
+    title: VM runCommand accepted for claims jump host
+    source: Azure Activity Log
+    severity: critical
+    entity: VM-JUMP-CLAIMS
+    entity_type: host
+    signal: Compromised service principal submitted a runCommand request against a production VM
+    evidence:
+    - 08:19 Microsoft.Compute/virtualMachines/runCommand accepted on VM-JUMP-CLAIMS
+    - Caller sp-claims-api, IP 198.51.100.91; no matching change or incident task
+    - Command output was not retained in Activity Log; host telemetry is still being collected
+    - Jump host has line-of-sight to claims admin shares and the AKS API
+    ground_truth: true_positive
+    attack_type: Cloud administration command
+    arrival_min: 18
+    recommended_action:
+      action: isolate_host
+      target: VM-JUMP-CLAIMS
+    mitre:
+    - T1651
+    - T1078.004
+    - T1059.009
+  - id: ALT-25204
+    title: Azure resource inventory by Claims API after the rogue sign-in
+    source: Azure Activity Log
+    severity: medium
+    entity: AZ-SUB-CLAIMS
+    entity_type: host
+    signal: Service principal listing subscriptions, resource groups, and resource types
+    evidence:
+    - 08:09–08:11 list subscriptions, resource groups, storage accounts, vaults, and managed clusters
+    - Caller sp-claims-api from 198.51.100.91; discovery precedes the listKeys and kubeconfig calls
+    - Baseline for this SP is resource-group scoped reads of the claims API app service only
+    - No Terraform or pipeline identity matches this caller
+    ground_truth: true_positive
+    attack_type: Cloud infrastructure discovery
+    arrival_min: 3
+    recommended_action:
+      action: disable_user
+      target: sp-claims-api
+    mitre:
+    - T1580
+    - T1526
+  - id: ALT-25205
+    title: Nightly claims backup listKeys from the automation runner
+    source: Azure Activity Log
+    severity: low
+    entity: STOR-CLAIMS-PROD
+    entity_type: key
+    signal: Scheduled storage key list by the dedicated backup service principal
+    evidence:
+    - 02:15 listKeys on STOR-CLAIMS-PROD, caller svc-claims-backup from 10.40.12.40
+    - Same caller, IP, and time window for the last 60 nightly jobs
+    - Backup job uses the key only to mint a short-lived snapshot SAS, then discards it
+    - No AKS, Key Vault, or runCommand operations on this identity
+    ground_truth: false_positive
+    attack_type: Approved backup automation
+    arrival_min: 27
+    mitre:
+    - T1552.001
