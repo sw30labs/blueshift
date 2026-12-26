@@ -1,0 +1,240 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the 14–17 December 2026 Bank of Maharashtra Mahapay Portal heist,
+# Stage 3: tampering with an internal OTP verification facility to suppress
+# corporate customer MFA challenges, followed by high-velocity execution of
+# 1,100+ unauthorized bulk corporate payment transfers draining institutional
+# and government accounts across 57 destination banks over 72 hours.
+# Fictional PSU-bank analog. Detection and analyst context only — no exploit,
+# payload, OTP-bypass, or reproduction procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-BULK-PAYMENT-OTP-TAMPER-DRAIN:
+  id: T-BULK-PAYMENT-OTP-TAMPER-DRAIN
+  name: OTP facility tampering and 72-hour bulk corporate payment drain
+  company: Godavari Public Bank
+  profile: 11,400 staff · Indian PSU bank · BulkVista corporate bulk payments, OTP gateway, RTGS/NEFT, 57 correspondent banks, Okta, payments SIEM
+  brief: Corporate customers report that BulkVista never sent the OTPs they expect before a debit. The OTP gateway shows challenges suppressed rather than delivered. Over the next three days the portal releases more than 1,100 unauthorized RTGS and NEFT transfers from government and institutional accounts to beneficiaries across 57 banks. A ₹4.5 lakh complaint from a facilities company is what finally pulls the larger drain into view.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    OTP-GW-01:
+      owner: Digital Banking
+      criticality: critical
+      os: RHEL 9
+      services: Corporate OTP generation, SMS/email challenge delivery
+    BULK-PORTAL-01:
+      owner: Digital Banking
+      criticality: critical
+      os: RHEL 9
+      services: BulkVista corporate bulk-payment portal
+    PAY-RTGS-01:
+      owner: Payments
+      criticality: critical
+      os: Mainframe
+      services: RTGS/NEFT settlement, correspondent bank posting
+    CORE-LEDGER-01:
+      owner: IT
+      criticality: critical
+      os: Mainframe
+      services: Corporate current-account ledger
+    SIEM-PAY-01:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Payments velocity, OTP-failure correlation
+  users:
+    TMPXFR:
+      name: TMPXFR
+      dept: Unknown
+      role: Rogue BulkVista portal user
+      mfa: none
+      notes: Initiator on unauthorized bulk batches; maker and checker flags both set
+    a.kulkarni:
+      name: Anil Kulkarni
+      dept: Corporate Banking
+      role: Maker for State Rural Roads Agency
+      mfa: sms+push
+      notes: Reports OTPs not received for debits he did not initiate
+    k.reddy:
+      name: Kavitha Reddy
+      dept: Payments
+      role: RTGS duty officer
+      mfa: push
+      notes: Can halt outbound RTGS; on shift from 07:30
+    d.facilities:
+      name: Deepa Nair
+      dept: External · Deccan Facilities
+      role: Corporate portal checker
+      mfa: sms
+      notes: Emailed the bank after an unauthorized ₹4.5 lakh debit
+    svc-otp:
+      name: OTP Gateway Service
+      dept: Digital Banking
+      role: Service account
+      mfa: none
+      notes: Issues corporate payment OTPs; expected high volume at business open
+  iocs:
+    TMPXFR:
+      verdict: malicious
+      note: Rogue portal user on the unauthorized bulk batches after OTP suppression
+      mitre:
+      - T1078
+      - T1657
+    OTP-GW-01:
+      verdict: compromised
+      note: Internal OTP facility with challenge-suppress flag set for BulkVista corporate tenants
+      mitre:
+      - T1556.006
+      - T1556
+    203.0.113.81:
+      verdict: malicious
+      note: Watchlist Hong Kong-origin IP on the OTP-GW-01 admin session that flipped the suppress flag
+      mitre:
+      - T1078
+      - T1556.006
+    '091200110045678':
+      verdict: suspicious
+      note: First-layer beneficiary current account; received ₹1.69 crore in the opening burst
+      mitre:
+      - T1657
+    '392100220078901':
+      verdict: suspicious
+      note: First-layer beneficiary; ₹8.50 crore across two RTGS credits on day one
+      mitre:
+      - T1657
+    bulkvista.godavaribank.example:
+      verdict: benign
+      note: Production BulkVista hostname
+      mitre: []
+  alerts:
+  - id: ALT-29200
+    title: Corporate OTP challenges suppressed on BulkVista tenants
+    source: OTP gateway · OTP-GW-01
+    severity: critical
+    entity: OTP-GW-01
+    entity_type: host
+    signal: Internal OTP verification facility tampered so corporate payment MFA challenges are not delivered
+    evidence:
+    - 01:52 OTP-GW-01 config CHALLENGE_MODE for BulkVista corporate tenants flipped from ENFORCE to SUPPRESS
+    - Admin session on OTP-GW-01 from 203.0.113.81 as svc-otp; no change ticket on the OTP platform
+    - SMS and email delivery counters drop to zero while payment-authorize calls continue to succeed
+    - a.kulkarni handset shows no OTP SMS for the State Rural Roads Agency tenant after 01:52
+    ground_truth: true_positive
+    attack_type: OTP / MFA facility tampering
+    arrival_min: 0
+    recommended_action:
+      action: isolate_host
+      target: OTP-GW-01
+    mitre:
+    - T1556.006
+    - T1556
+    - T1685
+    - T1078
+  - id: ALT-29201
+    title: Corporate customers report missing payment OTPs
+    source: Corporate helpdesk
+    severity: high
+    entity: a.kulkarni
+    entity_type: user
+    signal: Legitimate makers and checkers never received the OTPs required to authorize bulk debits
+    evidence:
+    - 08:21 a.kulkarni ticket HD-44102 — no OTP for State Rural Roads Agency; portal shows batches already authorized
+    - National Cricket Board checker reports the same missing-OTP pattern on two overnight files
+    - OTP-GW-01 logs AUTH_SKIPPED reason=challenge_suppress for those tenant IDs
+    - Helpdesk initially tagged the tickets as SMS-provider delay; payments SIEM later correlated them
+    ground_truth: true_positive
+    attack_type: MFA challenge suppression against corporate customers
+    arrival_min: 9
+    recommended_action:
+      action: disable_user
+      target: TMPXFR
+    mitre:
+    - T1556.006
+    - T1111
+    - T1657
+  - id: ALT-29202
+    title: High-velocity unauthorized bulk transfers from government account
+    source: Payments SIEM · SIEM-PAY-01
+    severity: critical
+    entity: PAY-RTGS-01
+    entity_type: host
+    signal: Bulk RTGS/NEFT drain of an institutional account with no maker session and no OTP
+    evidence:
+    - Day 1 09:14 PAY-RTGS-01 released 186 RTGS/NEFT transfers from State Rural Roads Agency in 41 minutes
+    - Initiator TMPXFR; a.kulkarni console idle; OTP challenge skipped on every file
+    - First-layer credits ₹1.69 crore to ₹8.50 crore into beneficiary accounts at other banks
+    - k.reddy halt screen still shows the tenant as healthy; velocity rule exempts 'corporate bulk'
+    ground_truth: true_positive
+    attack_type: Unauthorized bulk corporate payment drain
+    arrival_min: 18
+    recommended_action:
+      action: disable_user
+      target: TMPXFR
+    mitre:
+    - T1657
+    - T1078
+    - T1556.006
+    - T1565.001
+  - id: ALT-29203
+    title: 1,113 unauthorized transfers across 57 banks over 72 hours
+    source: Core ledger · CORE-LEDGER-01
+    severity: critical
+    entity: CORE-LEDGER-01
+    entity_type: host
+    signal: Multi-day high-velocity drain of government, institutional and corporate accounts totaling about ₹92.54 crore
+    evidence:
+    - 72-hour window 14–17 Dec CORE-LEDGER-01 counted 1,113 unauthorized RTGS/NEFT debits totaling ₹92,54,71,502
+    - Destination set is 57 banks; largest tenants State Rural Roads Agency (~₹86–88 crore) and National Cricket Board (~₹3.5–3.92 crore)
+    - Transfers continued on day 2 and day 4; detection lagged until a customer complaint on day 4 afternoon
+    - Legitimate maker and checker identities for the three tenants show no successful OTP or portal approval in the window
+    ground_truth: true_positive
+    attack_type: Multi-day bulk payment financial theft
+    arrival_min: 27
+    recommended_action:
+      action: isolate_host
+      target: BULK-PORTAL-01
+    mitre:
+    - T1657
+    - T1078
+    - T1556
+  - id: ALT-29204
+    title: Corporate email flags unauthorized ₹4.5 lakh debit
+    source: Email · corporate desk
+    severity: high
+    entity: d.facilities
+    entity_type: user
+    signal: Customer complaint that a small unauthorized debit is the first human-visible sign of the larger drain
+    evidence:
+    - Day 4 14:06 Deccan Facilities emailed that ₹4.5 lakh left the account with no maker action and no OTP
+    - CORE-LEDGER-01 confirms the debit; BulkVista file initiator TMPXFR, checker OTP skipped
+    - Software team pulled the tenant and then found the same pattern on the two institutional accounts
+    - d.facilities stated the company did not initiate the transfer
+    ground_truth: true_positive
+    attack_type: Customer-detected unauthorized corporate debit
+    arrival_min: 36
+    recommended_action:
+      action: disable_user
+      target: TMPXFR
+    mitre:
+    - T1657
+    - T1078
+  - id: ALT-29205
+    title: Scheduled salary bulk file with OTP and dual control
+    source: Banking app · BulkVista
+    severity: medium
+    entity: BULK-PORTAL-01
+    entity_type: host
+    signal: Legitimate month-end salary batch from a corporate tenant that still has OTP enforce and split roles
+    evidence:
+    - 10:12 tenant WESTERN-MILLS submitted 214 salary credits totaling ₹1.8 crore
+    - Maker m.patil initiated; checker s.kulkarni approved; OTP-GW-01 delivered and verified both challenges
+    - CHECKER_REQUIRED remains Y; TMPXFR has no role on this tenant
+    - Volume matches the last four salary cycles; beneficiaries are employee accounts on file
+    ground_truth: false_positive
+    attack_type: Authorized corporate salary bulk payment
+    arrival_min: 49
+    mitre: []

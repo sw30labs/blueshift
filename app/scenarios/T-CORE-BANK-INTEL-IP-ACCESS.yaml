@@ -1,0 +1,235 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the 14–17 December 2026 Bank of Maharashtra Mahapay Portal heist,
+# Stage 1: access to a corporate bulk-payment portal and backend database from
+# foreign IP addresses previously distributed on a national/sector threat-
+# intelligence watchlist (HK/China analogs), plus suspected proxy-masked
+# domestic government Wi-Fi relays. Fictional PSU-bank analog. Detection and
+# analyst context only — no exploit, payload, or reproduction procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-CORE-BANK-INTEL-IP-ACCESS:
+  id: T-CORE-BANK-INTEL-IP-ACCESS
+  name: Watchlist foreign IPs and proxy-masked government Wi-Fi on the bulk-payment portal
+  company: Godavari Public Bank
+  profile: 11,400 staff · Indian PSU bank · BulkVista corporate bulk-payment portal, core DB, WAF, Okta, CrowdStrike, CERT-In / sector IP watchlist, NetFlow
+  brief: Overnight the BulkVista portal and the corporate-user database accepted sessions from IP addresses that sat on the 19 November sector watchlist as Hong Kong and China origin. A second cluster of sessions geolocates to a password-protected Wi-Fi network at a state government institute in the east, with hop patterns that look proxy-masked. No payment has moved yet. The SOC has to decide whether this is reconnaissance, a live intrusion, or a stale feed hit.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    BULK-PORTAL-01:
+      owner: Digital Banking
+      criticality: critical
+      os: RHEL 9
+      services: BulkVista corporate bulk-payment portal, maker-checker UI
+    CORE-DB-01:
+      owner: IT Infrastructure
+      criticality: critical
+      os: Oracle Linux 8
+      services: Corporate user, permission and role-mapping database
+    EDGE-WAF-01:
+      owner: Cyber Security
+      criticality: high
+      os: Network appliance
+      services: Portal WAF, geo and watchlist IP blocks
+    SIEM-PAY-01:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Payments correlation, watchlist IP matcher, VPN/proxy classifier
+    INTEL-FEED-02:
+      owner: Threat Intel
+      criticality: high
+      os: SaaS
+      services: National/sector IP watchlist ingest, CERT-In bulletin tracker
+  users:
+    n.iyer:
+      name: Nandini Iyer
+      dept: Cyber Security
+      role: Payments SOC lead
+      mfa: push
+      notes: Owns BulkVista watchlist hits; on shift from 08:00 IST
+    r.banerjee:
+      name: Rohit Banerjee
+      dept: Threat Intel
+      role: Sector intel analyst
+      mfa: push
+      notes: Maintains the 19 November HK/China IP watchlist distributed to banks
+    svc-bulkvista:
+      name: BulkVista Application Account
+      dept: Digital Banking
+      role: Service account
+      mfa: none
+      notes: Portal-to-database connector; no interactive logins expected
+    a.kulkarni:
+      name: Anil Kulkarni
+      dept: Corporate Banking
+      role: Portal operations
+      mfa: push
+      notes: Day-shift BulkVista admin; last interactive login yesterday 18:12
+  iocs:
+    203.0.113.81:
+      verdict: malicious
+      note: Watchlist IP tagged Hong Kong origin at the 19 November sector briefing; first BulkVista hit 02:14
+      mitre:
+      - T1078
+      - T1133
+      - T1090.002
+    198.51.100.44:
+      verdict: malicious
+      note: Watchlist IP tagged China origin; database listener session 02:27, not on bank NAT
+      mitre:
+      - T1078
+      - T1021
+      - T1090.002
+    192.0.2.67:
+      verdict: suspicious
+      note: Egress of a password-protected Wi-Fi at a state government institute; suspected proxy relay into BulkVista
+      mitre:
+      - T1584
+      - T1090.003
+      - T1572
+    203.0.113.19:
+      verdict: suspicious
+      note: Commercial VPN hop seen between the government Wi-Fi egress and the portal; US CDN front
+      mitre:
+      - T1090.002
+      - T1572
+      - T1665
+    bulkvista.godavaribank.example:
+      verdict: benign
+      note: Production BulkVista hostname on the digital-banking allowlist
+      mitre: []
+    192.0.2.10:
+      verdict: benign
+      note: Documented CERT-In / sector intel feed publisher used for the nightly watchlist pull
+      mitre: []
+  alerts:
+  - id: ALT-29000
+    title: BulkVista portal login from sector-watchlist Hong Kong IP
+    source: WAF · EDGE-WAF-01
+    severity: critical
+    entity: BULK-PORTAL-01
+    entity_type: host
+    signal: Corporate bulk-payment portal accepted a session from an IP previously distributed on the national/sector threat-intelligence watchlist
+    evidence:
+    - 02:14 EDGE-WAF-01 allowed TLS to bulkvista.godavaribank.example from 203.0.113.81 (watchlist HK-origin, briefing 19 Nov)
+    - Session authenticated as svc-bulkvista connector path, not a named corporate maker; MFA none on this path
+    - Same IP appears on INTEL-FEED-02 with first-seen 18 Nov and 'share with banks and NBFCs' marking
+    - a.kulkarni interactive portal login last seen 18:12 yesterday from 10.40.8.21 (Pune DC jump host)
+    ground_truth: true_positive
+    attack_type: Watchlist foreign IP access to corporate payment portal
+    arrival_min: 0
+    recommended_action:
+      action: block_ip
+      target: 203.0.113.81
+    mitre:
+    - T1078
+    - T1133
+    - T1090.002
+    - T1071.001
+  - id: ALT-29001
+    title: Corporate-user database session from watchlist China IP
+    source: Database audit · CORE-DB-01
+    severity: critical
+    entity: CORE-DB-01
+    entity_type: host
+    signal: Backend database that stores BulkVista users and permissions accepted a remote session from a second watchlist IP
+    evidence:
+    - 02:27 CORE-DB-01 listener accepted session DB-88421 from 198.51.100.44 (watchlist China-origin)
+    - Account used is svc-bulkvista; source is not the portal app subnet 10.40.12.0/24
+    - Query mix is catalog reads of USER_ROLE and CORP_PERM tables, not the nightly batch job
+    - r.banerjee confirmed 198.51.100.44 was on the 19 November list handed to banks, NBFCs and CERT-In
+    ground_truth: true_positive
+    attack_type: Watchlist foreign IP access to payment backend database
+    arrival_min: 8
+    recommended_action:
+      action: block_ip
+      target: 198.51.100.44
+    mitre:
+    - T1078
+    - T1021
+    - T1213
+    - T1090.002
+  - id: ALT-29002
+    title: Portal session relayed through domestic government-institute Wi-Fi
+    source: NetFlow · SIEM-PAY-01
+    severity: high
+    entity: BULK-PORTAL-01
+    entity_type: host
+    signal: BulkVista access geolocates to a password-protected Wi-Fi at a state government institute, with hop timing that looks proxy-masked
+    evidence:
+    - 03:02 SIEM-PAY-01 BulkVista HTTPS from 192.0.2.67, ASN of the institute ISP, city matching the campus
+    - Institute Wi-Fi is password-protected guest/staff access; no Godavari jump host or vendor contract on that campus
+    - TTL and JA3 on the session match the earlier 203.0.113.81 portal hit more closely than local campus browsers
+    - Campus IT has not yet confirmed which device held 192.0.2.67; investigators treat the address as a possible relay
+    ground_truth: true_positive
+    attack_type: Compromised domestic infrastructure used as portal relay
+    arrival_min: 17
+    recommended_action:
+      action: block_ip
+      target: 192.0.2.67
+    mitre:
+    - T1584
+    - T1090.003
+    - T1078
+    - T1133
+  - id: ALT-29003
+    title: Multi-hop VPN front between campus Wi-Fi and BulkVista
+    source: Proxy classifier · SIEM-PAY-01
+    severity: high
+    entity: EDGE-WAF-01
+    entity_type: host
+    signal: Suspected proxy-masked domestic relay; commercial VPN hop sits between the government Wi-Fi egress and the portal
+    evidence:
+    - 03:06 EDGE-WAF-01 saw 203.0.113.19 (US CDN / commercial VPN range) immediately before the 192.0.2.67 campus hit
+    - Hop chain reconstructed as campus Wi-Fi → 203.0.113.19 → BulkVista; protocol tunneling indicators on 443
+    - 203.0.113.19 is not on the 19 November watchlist; it is also absent from Godavari vendor VPN inventory
+    - n.iyer asked WAF to hold both hops; payment queues are still quiet
+    ground_truth: true_positive
+    attack_type: Proxy-masked access concealing portal intrusion path
+    arrival_min: 24
+    recommended_action:
+      action: block_ip
+      target: 203.0.113.19
+    mitre:
+    - T1090.002
+    - T1090.003
+    - T1572
+    - T1665
+  - id: ALT-29004
+    title: Nightly sector watchlist pull from documented CERT-In publisher
+    source: Threat intel · INTEL-FEED-02
+    severity: low
+    entity: INTEL-FEED-02
+    entity_type: host
+    signal: Scheduled ingest of the national/sector IP watchlist from the known publisher range
+    evidence:
+    - 04:00 INTEL-FEED-02 pulled watchlist delta from 192.0.2.10 (documented CERT-In / sector publisher)
+    - mTLS client cert matches the feed contract; no BulkVista or CORE-DB-01 sessions from this IP
+    - Delta includes 203.0.113.81 and 198.51.100.44 already present since 19 Nov
+    - r.banerjee confirmed the pull is the standing 04:00 job, ticket TI-4418
+    ground_truth: false_positive
+    attack_type: Scheduled threat-intelligence feed ingest
+    arrival_min: 36
+    mitre: []
+  - id: ALT-29005
+    title: Quarterly external portal scan from retained assessor range
+    source: WAF · EDGE-WAF-01
+    severity: medium
+    entity: BULK-PORTAL-01
+    entity_type: host
+    signal: Vulnerability-assessment probes against BulkVista from a contracted assessor, overlapping the intrusion window
+    evidence:
+    - 04:18 EDGE-WAF-01 logged 46 GET/HEAD probes from 198.51.100.10, contracted assessor ASSESS-GPB-Q4
+    - Change ticket CHG-7721 approved the scan window 04:00–05:00; assessor source is on the WAF allowlist
+    - No authenticated session, no database listener hit, no watchlist match on 198.51.100.10
+    - Probe paths are the published assessment script, not maker-checker or database admin URLs
+    ground_truth: false_positive
+    attack_type: Approved external vulnerability assessment
+    arrival_min: 44
+    mitre:
+    - T1595.002

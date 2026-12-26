@@ -1,0 +1,237 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the 14–17 December 2026 Bank of Maharashtra Mahapay Portal heist,
+# Stage 2: unauthorized database-level manipulation of a corporate bulk-payment
+# portal — modifying corporate account permissions, disabling/tampering with
+# Maker-Checker dual-control roles, and creating a rogue portal user ID
+# (TMPXFR, analog of the reported TMPOS identifier) outside change management.
+# Fictional PSU-bank analog. Detection and analyst context only — no exploit,
+# payload, or reproduction procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-PAYMENT-PORTAL-MAKER-CHECKER-BYPASS:
+  id: T-PAYMENT-PORTAL-MAKER-CHECKER-BYPASS
+  name: Database-level Maker-Checker bypass and rogue portal user TMPXFR
+  company: Godavari Public Bank
+  profile: 11,400 staff · Indian PSU bank · BulkVista corporate bulk-payment portal, core DB, change management, Okta, database audit
+  brief: Database audit on CORE-DB-01 shows corporate BulkVista permissions rewritten overnight. Maker and Checker roles that should stay split now sit on the same principals. A portal user ID TMPXFR appeared with no change ticket. Legitimate corporate makers say they did not request any of it. Dual control on the bulk-payment path is no longer intact.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    CORE-DB-01:
+      owner: IT Infrastructure
+      criticality: critical
+      os: Oracle Linux 8
+      services: Corporate user, permission and Maker-Checker role-mapping database
+    BULK-PORTAL-01:
+      owner: Digital Banking
+      criticality: critical
+      os: RHEL 9
+      services: BulkVista corporate bulk-payment portal, maker-checker UI
+    CMDB-CHG-01:
+      owner: IT Service Management
+      criticality: high
+      os: SaaS
+      services: Change tickets, emergency-change log
+    SIEM-PAY-01:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Payments correlation, database audit ingest
+    IDM-PORTAL-01:
+      owner: Identity
+      criticality: high
+      os: RHEL 9
+      services: BulkVista user provisioning, role assignment
+  users:
+    a.kulkarni:
+      name: Anil Kulkarni
+      dept: Corporate Banking
+      role: BulkVista maker for State Rural Roads Agency
+      mfa: push
+      notes: Initiates bulk payment files; cannot approve his own batches
+    p.deshmukh:
+      name: Priya Deshmukh
+      dept: Corporate Banking
+      role: BulkVista checker for State Rural Roads Agency
+      mfa: push
+      notes: Dual-control approver; independent of the maker
+    TMPXFR:
+      name: TMPXFR
+      dept: Unknown
+      role: Rogue BulkVista portal user
+      mfa: none
+      notes: Created outside change management; holds maker and checker flags
+    s.mehta:
+      name: Suresh Mehta
+      dept: IT Service Management
+      role: Change manager
+      mfa: push
+      notes: Owns emergency-change queue; no BulkVista role ticket open this week
+    svc-bulkvista:
+      name: BulkVista Application Account
+      dept: Digital Banking
+      role: Service account
+      mfa: none
+      notes: Portal-to-database connector; expected to read roles, not rewrite them
+  iocs:
+    TMPXFR:
+      verdict: malicious
+      note: Rogue BulkVista user ID created 14 Dec 01:41 with maker+checker flags and no CMDB ticket
+      mitre:
+      - T1136
+      - T1098
+      - T1036.010
+    svc-bulkvista:
+      verdict: compromised
+      note: Application account used to write CORP_PERM and USER_ROLE outside the portal UI
+      mitre:
+      - T1078
+      - T1565.001
+    198.51.100.44:
+      verdict: malicious
+      note: Watchlist China-origin IP on the CORE-DB-01 session that wrote the role changes
+      mitre:
+      - T1078
+      - T1565.001
+    CHG-NONE-TMPXFR:
+      verdict: suspicious
+      note: Placeholder used by audit when a user-create event has no matching change ticket
+      mitre:
+      - T1136
+    bulkvista.godavaribank.example:
+      verdict: benign
+      note: Production BulkVista hostname
+      mitre: []
+    a.kulkarni:
+      verdict: benign
+      note: Legitimate State Rural Roads Agency maker; credentials not used for the overnight writes
+      mitre: []
+  alerts:
+  - id: ALT-29100
+    title: Corporate BulkVista permissions rewritten at the database
+    source: Database audit · CORE-DB-01
+    severity: critical
+    entity: CORE-DB-01
+    entity_type: host
+    signal: Unauthorized stored-data manipulation of corporate account permissions on the bulk-payment portal
+    evidence:
+    - 01:33 CORE-DB-01 UPDATE CORP_PERM for State Rural Roads Agency, National Cricket Board and Deccan Facilities; actor svc-bulkvista
+    - Writes arrived from 198.51.100.44, not from BULK-PORTAL-01 app subnet 10.40.12.0/24
+    - Permission bits added bulk_initiate and bulk_approve on the same corporate profiles
+    - a.kulkarni and p.deshmukh both confirm they submitted no permission request
+    ground_truth: true_positive
+    attack_type: Database-level corporate permission manipulation
+    arrival_min: 0
+    recommended_action:
+      action: disable_user
+      target: svc-bulkvista
+    mitre:
+    - T1565.001
+    - T1098
+    - T1078
+  - id: ALT-29101
+    title: Maker-Checker dual-control roles collapsed onto shared principals
+    source: Database audit · CORE-DB-01
+    severity: critical
+    entity: CORE-DB-01
+    entity_type: host
+    signal: Maker-Checker dual-control roles disabled or tampered so one identity can initiate and approve
+    evidence:
+    - 01:37 USER_ROLE rows for the three corporate tenants flipped CHECKER_REQUIRED from Y to N
+    - Same principals now carry both MAKER and CHECKER; segregation-of-duties rule SOD-BULK-01 no longer fires
+    - Portal UI still displays the dual-control banner; the database flags underneath it have changed
+    - p.deshmukh checker queue is empty even though overnight batches later appear as approved
+    ground_truth: true_positive
+    attack_type: Maker-Checker dual-control tampering
+    arrival_min: 7
+    recommended_action:
+      action: isolate_host
+      target: CORE-DB-01
+    mitre:
+    - T1565.001
+    - T1098
+    - T1484
+    - T1556
+  - id: ALT-29102
+    title: Rogue BulkVista user TMPXFR created outside change management
+    source: Identity · IDM-PORTAL-01
+    severity: critical
+    entity: TMPXFR
+    entity_type: user
+    signal: New portal user ID created with payment roles and no matching change ticket
+    evidence:
+    - 01:41 IDM-PORTAL-01 created user TMPXFR, status ACTIVE, MFA none, owner field blank
+    - CMDB-CHG-01 has no ticket for TMPXFR; s.mehta emergency-change queue is empty for BulkVista
+    - TMPXFR granted maker and checker on State Rural Roads Agency and National Cricket Board tenants
+    - Naming resembles a temporary operations ID; no HR record and no contractor roster match
+    ground_truth: true_positive
+    attack_type: Rogue portal account created outside change control
+    arrival_min: 14
+    recommended_action:
+      action: disable_user
+      target: TMPXFR
+    mitre:
+    - T1136
+    - T1098
+    - T1036.010
+    - T1078
+    - T1108
+  - id: ALT-29103
+    title: TMPXFR assigned both maker and checker on government tenant
+    source: Banking app audit · BulkVista
+    severity: high
+    entity: TMPXFR
+    entity_type: user
+    signal: Rogue user holds both halves of dual control on the State Rural Roads Agency bulk-payment tenant
+    evidence:
+    - 01:44 BulkVista role map TMPXFR = MAKER+CHECKER on tenant SRRA-BULK
+    - Legitimate maker a.kulkarni still listed, but CHECKER_REQUIRED is already N on that tenant
+    - First TMPXFR login 01:46 from 192.0.2.67 via portal; a.kulkarni session idle
+    - National Cricket Board tenant shows the same dual-role grant two minutes later
+    ground_truth: true_positive
+    attack_type: Dual-control role stacking on rogue account
+    arrival_min: 22
+    recommended_action:
+      action: disable_user
+      target: TMPXFR
+    mitre:
+    - T1098
+    - T1078
+    - T1136
+    - T1565.001
+  - id: ALT-29104
+    title: Approved checker substitution during planned leave
+    source: Change management · CMDB-CHG-01
+    severity: medium
+    entity: p.deshmukh
+    entity_type: user
+    signal: Temporary checker cover for a corporate tenant under an approved ticket
+    evidence:
+    - 08:10 CMDB-CHG-01 CHG-7690 approved stand-in checker v.joshi for Deccan Facilities while p.deshmukh is on leave
+    - Ticket signed by s.mehta and corporate-banking ops; window 08:00–18:00 today
+    - v.joshi holds CHECKER only; MAKER remains a.kulkarni; CHECKER_REQUIRED stays Y
+    - No TMPXFR, no database write from 198.51.100.44, no SOD-BULK-01 suppression
+    ground_truth: false_positive
+    attack_type: Approved temporary dual-control cover
+    arrival_min: 35
+    mitre: []
+  - id: ALT-29105
+    title: Nightly BulkVista role-reconciliation job
+    source: Database audit · CORE-DB-01
+    severity: low
+    entity: CORE-DB-01
+    entity_type: host
+    signal: Scheduled read-only reconciliation of USER_ROLE against the identity store
+    evidence:
+    - 05:00 CORE-DB-01 job ROLE-RECON started by svc-idm-recon from 10.40.12.18
+    - Job issued SELECT only; no UPDATE on CORP_PERM or USER_ROLE
+    - Output listed TMPXFR as an unmatched identity; ticket auto-opened as IDM-22091
+    - s.mehta confirmed ROLE-RECON is the standing 05:00 control, not an emergency change
+    ground_truth: false_positive
+    attack_type: Scheduled role reconciliation
+    arrival_min: 48
+    mitre: []
