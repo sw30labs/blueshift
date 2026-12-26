@@ -1,0 +1,222 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the 22 December 2026 Paribu hot-wallet heist, Stage 1: pre-staging and
+# multi-chain gas seeding. An instant-swap service funded a gas-hub wallet, which
+# then fanned native gas to 40+ fresh receiving wallets across several EVM chains
+# about 68 minutes before the drain. Fictional exchange analog. Detection and
+# analyst context only — no swap, wallet-generation, or gas-funding procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-CRYPTO-GAS-SEED-PRESTAGE:
+  id: T-CRYPTO-GAS-SEED-PRESTAGE
+  name: Multi-chain gas seeding of fresh wallets ahead of a hot-wallet drain
+  company: Kervan Digital Markets
+  profile: 1,140 staff · Turkish-region crypto exchange · 16-chain withdrawal fabric, Kervan Custody policy engine, hot/warm/cold wallets, blockchain analytics, Okta, CrowdStrike
+  brief: Overnight analytics flagged a brand-new gas-hub wallet funded by an instant-swap service. Within half an hour that hub paid native gas to more than 40 unused wallets on Ethereum, Arbitrum, Polygon, and Optimism. The first unauthorized hot-wallet transfer is still about an hour away. Nothing in the seed set yet names a Kervan address.
+  threat_level: ELEVATED
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    CHAIN-AN-02:
+      owner: Financial Crime
+      criticality: high
+      os: Ubuntu 24.04
+      services: Blockchain analytics, wallet clustering, instant-swap labels
+    HOT-WALLET-ETH:
+      owner: Custody
+      criticality: critical
+      os: Kervan Custody HSM-backed hot wallet
+      services: Ethereum withdrawal signing, customer cash-out
+    CUSTODY-POL-01:
+      owner: Custody
+      criticality: critical
+      os: Ubuntu 24.04
+      services: Rule-based withdrawal policy engine, velocity and threshold checks
+    SIEM-FC-02:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Financial-crime correlation, chain-watch alerts
+    GAS-OPS-01:
+      owner: Custody
+      criticality: medium
+      os: Ubuntu 24.04
+      services: Documented hot-wallet gas top-up jobs
+  users:
+    a.demir:
+      name: Aylin Demir
+      dept: Financial Crime
+      role: Blockchain analyst
+      mfa: push
+      notes: Owns instant-swap and gas-cluster reviews; night-watch on 22 Dec
+    e.yilmaz:
+      name: Emre Yilmaz
+      dept: Custody
+      role: Hot-wallet operations lead
+      mfa: fido2
+      notes: Approves documented gas top-ups to known Kervan hot wallets
+    s.kaya:
+      name: Selin Kaya
+      dept: Security
+      role: SOC duty officer
+      mfa: push
+      notes: Correlates chain-watch alerts with custody policy events
+    svc-chain:
+      name: Chain Analytics Feed
+      dept: Financial Crime
+      role: Service account
+      mfa: none
+      notes: Ingests swap-service and wallet-cluster labels; no signing authority
+  iocs:
+    '0x2f18c0a77b2d4e91a1c0e77b9d3a5f12c8e04a18':
+      verdict: malicious
+      note: Synthetic gas-hub wallet; first funded by seven instant-swap ETH credits totaling ~19.5 ETH (~$29K)
+      mitre:
+      - T1583
+      - T1608
+    '0x6d44b1c03e5a7f29b2d1f88c0e4a6b13d9f15b44':
+      verdict: suspicious
+      note: First of 41 fresh receiving wallets; received a small native-gas credit and sat idle
+      mitre:
+      - T1583
+      - T1608
+    '0x9c71e2d14f6a8b30c3e2a99d1f5b7c24e0a26c55':
+      verdict: suspicious
+      note: Unused Polygon receiving wallet; gas arrived, no later drain observed on that chain
+      mitre:
+      - T1583
+      - T1580
+    '0x4b82f3e25a7c9d41d4f3b00e2a6c8d35f1b37d66':
+      verdict: suspicious
+      note: Unused Optimism receiving wallet left behind after custody policy later halted the drain
+      mitre:
+      - T1583
+      - T1608
+    swaprelay-instant:
+      verdict: suspicious
+      note: Fictional instant-swap service label; seven ETH payouts funded the gas hub
+      mitre:
+      - T1583
+      - T1102
+    203.0.113.64:
+      verdict: suspicious
+      note: RFC 5737 stand-in for the instant-swap payout API source; not a Kervan egress
+      mitre:
+      - T1583
+    192.0.2.18:
+      verdict: benign
+      note: Documented Kervan custody gas-ops egress used for scheduled hot-wallet top-ups
+      mitre: []
+  alerts:
+  - id: ALT-26000
+    title: Instant-swap service funded a brand-new gas-hub wallet
+    source: Blockchain analytics
+    severity: high
+    entity: CHAIN-AN-02
+    entity_type: host
+    signal: Seven ETH credits from an instant-swap label landed on a wallet with no prior history
+    evidence:
+    - 08:02 CHAIN-AN-02 swaprelay-instant paid 7 ETH deposits totaling ~19.5 ETH (~$29K) to 0x2f18c0a77b2d4e91a1c0e77b9d3a5f12c8e04a18
+    - Wallet age under 20 minutes; no Kervan customer deposit tag and no prior exchange withdrawal
+    - Payout API source 203.0.113.64 is outside documented Kervan and vendor egress ranges
+    - a.demir tagged the wallet as a possible gas hub, not a customer cash-out
+    ground_truth: true_positive
+    attack_type: Instant-swap funding of attacker gas infrastructure
+    arrival_min: 0
+    recommended_action:
+      action: block_ip
+      target: 203.0.113.64
+    mitre:
+    - T1583
+    - T1583.006
+    - T1102
+  - id: ALT-26001
+    title: Gas hub fanned native ETH to 41 fresh wallets in under 30 minutes
+    source: Blockchain analytics
+    severity: high
+    entity: CHAIN-AN-02
+    entity_type: host
+    signal: One newly funded wallet paid small gas credits to a burst of unused addresses
+    evidence:
+    - 08:04–08:31 gas hub 0x2f18c0a77b2d4e91a1c0e77b9d3a5f12c8e04a18 credited 41 wallets, first hop 0x6d44b1c03e5a7f29b2d1f88c0e4a6b13d9f15b44
+    - Credits were native gas only; destinations had zero prior transactions
+    - Fan-out completed ~68 minutes before the later hot-wallet drain window
+    - No destination is a known Kervan hot, warm, or customer wallet
+    ground_truth: true_positive
+    attack_type: Multi-wallet gas staging ahead of theft
+    arrival_min: 8
+    mitre:
+    - T1583
+    - T1608
+    - T1608.001
+  - id: ALT-26002
+    title: Same gas cluster seeded unused wallets on Polygon and Optimism
+    source: Blockchain analytics
+    severity: medium
+    entity: CHAIN-AN-02
+    entity_type: host
+    signal: Gas credits appeared on chains that later saw no drain, consistent with unused staging
+    evidence:
+    - 08:22 Polygon wallet 0x9c71e2d14f6a8b30c3e2a99d1f5b7c24e0a26c55 received gas from the same hub cluster
+    - 08:24 Optimism wallet 0x4b82f3e25a7c9d41d4f3b00e2a6c8d35f1b37d66 received a matching gas credit
+    - Neither wallet moved funds in the later 12-minute drain; custody policy halted further requests
+    - Pattern matches discovery of extra EVM withdrawal paths beyond Ethereum and Arbitrum
+    ground_truth: true_positive
+    attack_type: Cross-chain staging on unused withdrawal networks
+    arrival_min: 16
+    mitre:
+    - T1580
+    - T1583
+    - T1608
+  - id: ALT-26003
+    title: Ten gas-funded wallets stayed idle, then forwarded leftover gas
+    source: Blockchain analytics
+    severity: medium
+    entity: SIEM-FC-02
+    entity_type: host
+    signal: Seeded wallets that never received stolen funds still moved leftover gas after the drain window
+    evidence:
+    - 08:36 SIEM-FC-02 cluster GS-41 — 10 of 41 wallets received gas and did nothing else during the seed window
+    - After custody policy blocked further hot-wallet requests, several of those idle wallets forwarded leftover gas
+    - Idle set includes the Polygon and Optimism addresses that never saw a Kervan outflow
+    - Staging leftover is consistent with a planned drain larger than the 39 transfers that cleared
+    ground_truth: true_positive
+    attack_type: Unused staged wallets retained after a halted drain
+    arrival_min: 27
+    mitre:
+    - T1608
+    - T1586
+    - T1583
+  - id: ALT-26004
+    title: Scheduled custody gas top-up to a known Ethereum hot wallet
+    source: Custody operations
+    severity: low
+    entity: GAS-OPS-01
+    entity_type: host
+    signal: Documented gas refill from the custody operations wallet to HOT-WALLET-ETH
+    evidence:
+    - 08:48 GAS-OPS-01 sent 2.4 ETH from the custody gas reserve to HOT-WALLET-ETH
+    - Source and destination are on the Kervan wallet inventory; job GAS-TOPUP-ETH-22DEC is on the change calendar
+    - e.yilmaz approved the top-up at 08:40; source IP 192.0.2.18 matches documented custody egress
+    - No overlap with gas-hub 0x2f18c0a77b2d4e91a1c0e77b9d3a5f12c8e04a18 or cluster GS-41
+    ground_truth: false_positive
+    attack_type: Approved hot-wallet gas refill
+    arrival_min: 41
+    mitre: []
+  - id: ALT-26005
+    title: Customer withdrew a small ETH amount to a self-hosted wallet on file
+    source: Blockchain analytics
+    severity: low
+    entity: CHAIN-AN-02
+    entity_type: host
+    signal: Known customer cash-out to a declared wallet with years of history
+    evidence:
+    - 08:55 customer C-774201 withdrew 0.35 ETH to wallet 0x22bb90c4e2b17d58f0a3c6e91d4b8f27a5c03f20 already declared in KYC
+    - Wallet age 3 years; 22 prior withdrawals; no gas-hub hop
+    - Source of funds is a completed TRY deposit; withdrawal passed CUSTODY-POL-01
+    ground_truth: false_positive
+    attack_type: Declared customer ETH withdrawal
+    arrival_min: 49
+    mitre: []
