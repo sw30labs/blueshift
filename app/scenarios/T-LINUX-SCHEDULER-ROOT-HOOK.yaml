@@ -1,0 +1,213 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the December 2026 Debian/Ubuntu/Kali anacron supply-chain backdoor
+# disclosure (CVE-2026-159651): root privilege escalation via a backdoored system
+# job scheduler abusing its benign email-notification subsystem to execute an
+# unlogged payload as root with no /etc/anacrontab or crontab modification.
+# Fictional research-lab analog. Detection and analyst context only — no exploit,
+# payload, mailer-abuse, or reproduction procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-LINUX-SCHEDULER-ROOT-HOOK:
+  id: T-LINUX-SCHEDULER-ROOT-HOOK
+  name: Root execution via backdoored anacron email-notification path
+  company: Northbridge Labs
+  profile: 640 staff · security research and Linux engineering · Ubuntu 26.10 desktops, CrowdStrike, auditd, local MTA logs, Okta
+  brief: Containment is still open on UBU-DESK-18. Process telemetry now shows /usr/sbin/anacron starting a root child that is not listed in /etc/anacrontab and not present in any user crontab. The parent path is the scheduler's ordinary email-notification feature. sudo and su logs are empty. Analysts have to treat this as privilege escalation through a trusted default-root utility, then separate it from a legitimate anacron MAILTO run.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    UBU-DESK-18:
+      owner: Research
+      criticality: high
+      os: Ubuntu 26.10
+      services: Research workstation, anacron 2.3-50ubuntu1, local MTA
+    EDR-LNX-02:
+      owner: Security
+      criticality: high
+      os: Ubuntu 24.04
+      services: CrowdStrike Linux sensor console, process-tree watch
+    AUDIT-LNX-01:
+      owner: Security
+      criticality: high
+      os: Ubuntu 24.04
+      services: auditd aggregation, execve and privilege events
+    MTA-LOG-01:
+      owner: Platform
+      criticality: medium
+      os: Ubuntu 24.04
+      services: Local mail and anacron MAILTO log ingest
+    CFG-BL-01:
+      owner: Platform
+      criticality: high
+      os: Ubuntu 24.04
+      services: anacrontab and crontab baseline, file-integrity watch
+  users:
+    j.patel:
+      name: Jaya Patel
+      dept: Research
+      role: Research engineer
+      mfa: push
+      notes: Low-privilege owner of the interactive session on UBU-DESK-18
+    r.singh:
+      name: Rohan Singh
+      dept: Security
+      role: SOC duty officer
+      mfa: push
+      notes: Tracking root process ancestry after the /tmp trigger alerts
+    s.berg:
+      name: Sofie Berg
+      dept: Security
+      role: Linux detection engineer
+      mfa: fido2
+      notes: Owns process-tree rules for anacron children and MAILTO anomalies
+    m.okonkwo:
+      name: Mira Okonkwo
+      dept: Platform
+      role: Linux fleet owner
+      mfa: push
+      notes: Confirms image baseline for /etc/anacrontab and MAILTO
+    svc-anacron:
+      name: anacron system scheduler
+      dept: Platform
+      role: Service account
+      mfa: none
+      notes: Default root job scheduler; expected to run documented anacrontab jobs only
+  iocs:
+    /usr/sbin/anacron:
+      verdict: compromised
+      note: Affected scheduler binary that can execute a matching /tmp payload as root through mail notification
+      mitre:
+      - T1053.003
+      - T1068
+    anacron-mailer-hook:
+      verdict: malicious
+      note: Email-notification path used as the execution hook; no new anacrontab entry required
+      mitre:
+      - T1053.003
+      - T1548
+    /tmp/anacron-7K2M9QX:
+      verdict: malicious
+      note: 4 KB dead-drop associated with the root child; original payload unrecovered, presumed stager
+      mitre:
+      - T1068
+      - T1070
+    d7f2db3b224f3a5fe4365534d3c64bbf893f5329beabd698d3c65fb93964d01d:
+      verdict: malicious
+      note: Publicly disclosed SHA-256 required before affected anacron will execute the dead-drop as root
+      mitre:
+      - T1068
+      - T1480
+    /etc/anacrontab:
+      verdict: benign
+      note: Image-baseline anacrontab; integrity watch shows no attacker modification on UBU-DESK-18
+      mitre: []
+    10.20.18.44:
+      verdict: benign
+      note: UBU-DESK-18 internal address
+      mitre: []
+  alerts:
+  - id: ALT-28200
+    title: anacron started a root child with no matching anacrontab job
+    source: EDR · CrowdStrike
+    severity: critical
+    entity: UBU-DESK-18
+    entity_type: host
+    signal: Default-root scheduler executed an unlisted payload after the hash-matching /tmp file appeared
+    evidence:
+    - 08:18 CrowdStrike UBU-DESK-18 — /usr/sbin/anacron, uid 0, started a child process with no anacrontab job name
+    - Child command line referenced /tmp/anacron-7K2M9QX; file hash matches the CVE-2026-159651 SHA-256
+    - CFG-BL-01 shows /etc/anacrontab unchanged from the Ubuntu 26.10 image baseline
+    - Public reporting says Google confirmed root execution without any legitimate scheduled task configured
+    ground_truth: true_positive
+    attack_type: Unlisted root execution by a backdoored system scheduler
+    arrival_min: 0
+    recommended_action:
+      action: isolate_host
+      target: UBU-DESK-18
+    mitre:
+    - T1053.003
+    - T1068
+    - T1548
+  - id: ALT-28201
+    title: anacron email-notification path used as the root execution hook
+    source: Mail · local MTA
+    severity: critical
+    entity: MTA-LOG-01
+    entity_type: host
+    signal: Scheduler mail-notification feature ran a command that is not the configured MAILTO helper
+    evidence:
+    - 08:21 MTA-LOG-01 — anacron on UBU-DESK-18 invoked its mail-notification path outside the documented job set
+    - m.okonkwo confirmed the image MAILTO target is the local MTA; the observed child was not a mail delivery
+    - Advisory states the backdoor uses anacron email notification to execute the 4 KB file as root
+    - No new MAILTO line was written to /etc/anacrontab; the hook lived in the already-installed binary
+    ground_truth: true_positive
+    attack_type: Abuse of scheduler email notification for root execution
+    arrival_min: 6
+    recommended_action:
+      action: isolate_host
+      target: UBU-DESK-18
+    mitre:
+    - T1053.003
+    - T1548
+    - T1068
+  - id: ALT-28202
+    title: Low-privilege session preceded root execution with empty sudo and su logs
+    source: auditd
+    severity: high
+    entity: AUDIT-LNX-01
+    entity_type: host
+    signal: Privilege rose from j.patel to root without sudo, su, or a new setuid helper
+    evidence:
+    - 08:27 AUDIT-LNX-01 — j.patel session on UBU-DESK-18; later root child parented by /usr/sbin/anacron
+    - sudo and su logs for the same window are empty; no new setuid binary appeared on the image
+    - CVE record describes local code execution as root when a matching /tmp file is present
+    - r.singh classified the path as exploitation of the backdoored scheduler, not a stolen admin password
+    ground_truth: true_positive
+    attack_type: Local privilege escalation through a backdoored default-root utility
+    arrival_min: 14
+    recommended_action:
+      action: disable_user
+      target: j.patel
+    mitre:
+    - T1068
+    - T1548
+    - T1053.003
+  - id: ALT-28203
+    title: Root hook left no anacrontab, crontab, or anacron job-log residue
+    source: File integrity · SIEM
+    severity: high
+    entity: CFG-BL-01
+    entity_type: host
+    signal: Persistence and scheduler logs that analysts usually check stayed clean after the root child ran
+    evidence:
+    - 08:36 CFG-BL-01 — /etc/anacrontab, /etc/cron.*, and j.patel crontab hashes match the morning baseline
+    - SIEM anacron job log for UBU-DESK-18 has no line for the 08:18 root child
+    - Advisory states the backdoor job is kept out of anacron log messages
+    - s.berg noted that a hunt limited to crontab diffs would miss this hook entirely
+    ground_truth: true_positive
+    attack_type: Unlogged root scheduler hook with no crontab modification
+    arrival_min: 23
+    mitre:
+    - T1070
+    - T1053.003
+    - T1564
+  - id: ALT-28204
+    title: Documented anacron MAILTO ran for a baseline daily job
+    source: Mail · local MTA
+    severity: low
+    entity: MTA-LOG-01
+    entity_type: host
+    signal: anacron sent a normal job-output mail for a job that is present in the image anacrontab
+    evidence:
+    - 08:49 MTA-LOG-01 — UBU-DESK-18 anacron MAILTO for job cron.daily, listed in /etc/anacrontab
+    - Process tree shows the configured local MTA helper, not a /tmp child
+    - CFG-BL-01 anacrontab hash unchanged; job output matches the previous weekday run
+    - m.okonkwo confirmed cron.daily MAILTO is expected on the Ubuntu 26.10 desktop image
+    ground_truth: false_positive
+    attack_type: Legitimate anacron email notification for a baseline job
+    arrival_min: 37
+    mitre: []
