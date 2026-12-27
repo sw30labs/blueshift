@@ -1,0 +1,219 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the December 2026 Dicker Data Microsoft CSP management environment breach,
+# stages 3–5: downstream cross-tenant pivot via a distributor's Default GDAP delegated
+# administrative access using Azure CLI / scripted clients to create patterned rogue cloud
+# accounts (zz*/zed*/gdapops*), assign Global Administrator roles, reset user passwords,
+# and establish independent persistence surviving GDAP termination.
+# Fictional downstream MSP / end-customer analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-GDAP-CROSS-TENANT-ROGUE-ADMIN:
+  id: T-GDAP-CROSS-TENANT-ROGUE-ADMIN
+  name: CSP GDAP delegated-admin abuse, rogue admin creation, and post-GDAP persistence
+  company: Harbourline Engineering Group
+  profile: 420 staff · Australian civil engineering firm · M365, Entra ID, Azure, CSP distributor Default GDAP
+  brief: On Sunday morning, Entra ID audit logs show the company's upstream CSP distributor's Default GDAP identity authenticating via Azure CLI from foreign IPs, creating accounts named zzpt7046 and gdapops10758, assigning Global Administrator, resetting user passwords, and registering an unauthorized enterprise app.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    ENTRA-HEG-01:
+      owner: IT Operations
+      criticality: critical
+      os: Microsoft Entra ID
+      services: Tenant harbourline.example, directory audit, Default GDAP partner link
+    GDAP-DIST-LINK:
+      owner: IT Operations
+      criticality: critical
+      os: Entra ID Partner Relationship
+      services: Upstream CSP distributor Default GDAP relationship, Global Admin delegation
+    APP-ROGUE-SYNC:
+      owner: Unknown
+      criticality: critical
+      os: Entra ID app registration
+      services: Unauthorized multi-permission Graph app created during GDAP session
+    AZURE-SUB-PROD-01:
+      owner: Cloud Infrastructure
+      criticality: high
+      os: Azure Subscription
+      services: Production workloads; distributor Foreign Principal currently holds Owner role
+  users:
+    gdap-distributor-admin:
+      name: Upstream CSP Delegated Admin
+      dept: External Partner
+      role: Default GDAP Foreign Principal
+      mfa: none
+      notes: Distributor delegated admin identity; should only be used for approved license or support tickets
+    zzpt7046:
+      name: zzpt7046 (Unrecognized Account)
+      dept: Unknown
+      role: Global Administrator
+      mfa: none
+      notes: Created at 03:04 via GDAP session; matches zz*/zed*/gdapops* rogue naming pattern
+    gdapops10758:
+      name: gdapops10758 (Unrecognized Account)
+      dept: Unknown
+      role: Privileged Role Administrator
+      mfa: none
+      notes: Second rogue cloud-only account created at 03:09; no HR record or IT ticket
+    s.henderson:
+      name: Sarah Henderson
+      dept: Finance
+      role: Financial Controller
+      mfa: push
+      notes: Password reset unexpectedly at 03:14 by GDAP session; did not request helpdesk reset
+    m.kerr:
+      name: Marcus Kerr
+      dept: IT Operations
+      role: M365 Tenant Administrator
+      mfa: fido2
+      notes: Owns Entra ID tenant and CSP relationship; did not log any distributor support case
+  iocs:
+    38.179.74.91:
+      verdict: malicious
+      note: External IP used by compromised CSP GDAP session via Microsoft Azure CLI
+      mitre:
+      - T1199
+      - T1078.004
+    149.126.93.64:
+      verdict: malicious
+      note: External IP creating patterned rogue admin accounts and resetting passwords via python-requests
+      mitre:
+      - T1136.003
+      - T1098.003
+    154.64.155.33:
+      verdict: malicious
+      note: External IP signing in directly as rogue account zzpt7046 independent of GDAP
+      mitre:
+      - T1078.004
+      - T1136.003
+    203.0.113.88:
+      verdict: benign
+      note: Harbourline IT Operations office egress IP used by m.kerr for routine license checks
+      mitre: []
+  alerts:
+  - id: ALT-32100
+    title: Upstream CSP GDAP session via Microsoft Azure CLI from external IP range
+    source: Entra ID · Cross-tenant sign-in logs
+    severity: high
+    entity: gdap-distributor-admin
+    entity_type: user
+    signal: Distributor Default GDAP principal authenticating via Azure CLI outside approved partner networks
+    evidence:
+    - 03:02 Cross-tenant GDAP sign-in by gdap-distributor-admin from 38.179.74.91
+    - Application Microsoft Azure CLI (04b07795-8ddb-461a-bbee-02f9e1bf7b46), user agent python-requests/2.34.2
+    - No open CSP support ticket with distributor; m.kerr confirmed zero scheduled weekend work
+    - Distributor holds broad Default GDAP administrative privileges on harbourline.example
+    ground_truth: true_positive
+    attack_type: Delegated admin abuse via compromised CSP
+    arrival_min: 0
+    recommended_action:
+      action: disable_user
+      target: gdap-distributor-admin
+    mitre:
+    - T1199
+    - T1078.004
+  - id: ALT-32101
+    title: Patterned rogue cloud accounts created and assigned Global Administrator via GDAP
+    source: Entra ID · Directory audit
+    severity: critical
+    entity: zzpt7046
+    entity_type: user
+    signal: New cloud-only accounts matching zz*/gdapops* pattern elevated to Global Admin and Privileged Role Admin
+    evidence:
+    - 03:04 Audit 'Add user' created zzpt7046@harbourline.example; initiated by gdap-distributor-admin from 149.126.93.64
+    - 03:05 Audit 'Add member to role' assigned Global Administrator to zzpt7046
+    - 03:09 Second account gdapops10758@harbourline.example created and assigned Privileged Role Administrator
+    - Neither account has an HR record, MFA registration, or IT change request
+    ground_truth: true_positive
+    attack_type: Rogue cloud admin creation via GDAP
+    arrival_min: 7
+    recommended_action:
+      action: disable_user
+      target: zzpt7046
+    mitre:
+    - T1136.003
+    - T1098.003
+  - id: ALT-32102
+    title: Unauthorized password reset on Finance executive account by GDAP session
+    source: Entra ID · Directory audit
+    severity: high
+    entity: s.henderson
+    entity_type: user
+    signal: Delegated partner admin reset password on high-value internal user without helpdesk ticket
+    evidence:
+    - 03:14 Audit 'Reset user password' on s.henderson initiated by gdap-distributor-admin from 149.126.93.64
+    - User agent Python-urllib/3.12; two additional executive accounts targeted within 90 seconds
+    - s.henderson did not contact IT or the CSP distributor for a password reset
+    - Indicates attempted takeover of existing business accounts alongside rogue admin creation
+    ground_truth: true_positive
+    attack_type: Unauthorized password reset via GDAP
+    arrival_min: 15
+    recommended_action:
+      action: reset_credentials
+      target: s.henderson
+    mitre:
+    - T1098
+    - T1199
+  - id: ALT-32103
+    title: Unauthorized Entra ID app registration with high-privilege Graph permissions
+    source: Entra ID · Directory audit
+    severity: critical
+    entity: APP-ROGUE-SYNC
+    entity_type: key
+    signal: New application registration and client secret created by rogue admin to survive GDAP revocation
+    evidence:
+    - 03:18 Audit 'Add application' created APP-ROGUE-SYNC; initiated by zzpt7046 from 154.64.155.33
+    - 03:19 Admin consent granted for Directory.ReadWrite.All and RoleManagement.ReadWrite.Directory
+    - Client secret added with 24-month expiry via curl/8.21.0
+    - App registration persists independently in harbourline.example even after Default GDAP is terminated
+    ground_truth: true_positive
+    attack_type: Independent post-GDAP cloud persistence
+    arrival_min: 23
+    recommended_action:
+      action: rotate_access_key
+      target: APP-ROGUE-SYNC
+    mitre:
+    - T1098.001
+    - T1671
+  - id: ALT-32104
+    title: Direct sign-in by rogue cloud admin account independent of GDAP link
+    source: Entra ID · Interactive sign-in logs
+    severity: critical
+    entity: gdapops10758
+    entity_type: user
+    signal: Rogue cloud-only admin signed in directly from external IP confirming independent tenant foothold
+    evidence:
+    - 03:27 Direct sign-in by gdapops10758@harbourline.example from 154.64.155.33 (no GDAP broker in token chain)
+    - User agent Mozilla/5.0 (X11; Linux x86_64; rv:120.0) Gecko/20100101 Firefox/120.0
+    - Sign-in succeeded despite upstream distributor revoking CSP sessions because account is local to tenant
+    - Accessed Azure subscription AZURE-SUB-PROD-01 role assignments blade
+    ground_truth: true_positive
+    attack_type: Post-GDAP independent admin access
+    arrival_min: 34
+    recommended_action:
+      action: disable_user
+      target: gdapops10758
+    mitre:
+    - T1078.004
+    - T1136.003
+  - id: ALT-32105
+    title: Routine CSP license quantity sync by distributor billing connector
+    source: Entra ID · Directory audit
+    severity: low
+    entity: ENTRA-HEG-01
+    entity_type: host
+    signal: Scheduled M365 seat renewal processed through standard Partner Center billing API
+    evidence:
+    - 09:00 Scheduled subscription renewal (+5 M365 E3 seats) recorded via Partner Center commerce API
+    - No GDAP directory role elevation, user creation, password reset, or app registration occurred
+    - Approved purchase order PO-2026-4108 confirmed by m.kerr from 203.0.113.88
+    - Matches monthly license true-up pattern
+    ground_truth: false_positive
+    attack_type: Approved CSP license provisioning
+    arrival_min: 52
+    mitre:
+    - T1199
