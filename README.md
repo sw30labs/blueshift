@@ -422,3 +422,7 @@ of MITRE's ATT&CK STIX data (`mitre-attack/attack-stix-data`, Apache-2.0), built
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Repository profile
+
+- [View the repository profile](https://sw30labs.github.io/blueshift/profile/)

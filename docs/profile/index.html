@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BLUESHIFT — repository profile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;600&family=Geist+Mono:wght@400;600&display=swap">
+<style>
+:root{--paper:#f5f5f5;--ink:#2d3142;--muted:#4f5d75;--soft:#5c6578;--accent:#eb6c36;--accent-ink:#b84312;--link:#2e5aa8;--rule:rgba(45,49,66,.10)}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;color:var(--ink);font-family:Geist,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.55;background:var(--paper)}
+.skip{position:absolute;left:-999px;top:8px;background:#fff;color:var(--ink);padding:6px 10px;z-index:2}
+.skip:focus{left:8px}
+.banner{background:var(--ink);color:var(--paper);font-family:"Geist Mono",ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:8px 28px;display:flex;gap:24px;justify-content:space-between;flex-wrap:wrap}
+.page{max-width:1096px;margin:0 auto;padding:36px 28px 80px;width:100%}
+.titleblock{padding:28px 0 22px;border-bottom:1px solid var(--rule)}
+.eyebrow,.fig-eyebrow{font-family:"Geist Mono",ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:1.75rem;line-height:1.15;margin:10px 0 6px;letter-spacing:-.01em}
+h2{font-family:Geist,system-ui,sans-serif;font-weight:600;font-size:17px;letter-spacing:-.005em;margin:4px 0 14px}
+h3{font-family:Geist,system-ui,sans-serif;font-weight:600;font-size:14px;margin:22px 0 8px}
+p{margin:0 0 10px;color:var(--ink)}
+.subtitle{color:var(--muted);font-size:14px;max-width:680px;overflow-wrap:anywhere}
+.toc{margin:22px 0 0;padding:14px 0 0}
+.toc ol{margin:8px 0 0;padding-left:20px;columns:2;column-gap:32px}
+.toc li{margin:0 0 4px;break-inside:avoid}
+.toc a{color:var(--link);text-decoration:none}
+.toc a:hover{text-decoration:underline}
+.control-page{margin:30px 0 6px;padding:22px 24px;border:1px solid var(--rule);border-radius:6px;background:#fff}
+.control-page h2{margin:0 0 8px;font-size:15px}
+.control{width:100%;border-collapse:collapse;margin-top:10px;table-layout:fixed}
+.control th{text-align:left;font-weight:500;color:var(--soft);font-size:11px;font-family:"Geist Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;padding:6px 16px 6px 0;vertical-align:top;width:190px}
+.control td{padding:6px 0;border-bottom:1px solid var(--rule);color:var(--ink);overflow-wrap:anywhere;word-break:break-word}
+.control tr:last-child td{border-bottom:0}
+.view{margin-top:52px;padding-top:22px;border-top:1px solid var(--rule)}
+.view-head{display:flex;align-items:baseline;gap:14px;margin:0 0 12px}
+.view-letter{font-family:"Instrument Serif",Georgia,serif;font-size:30px;line-height:1;color:var(--soft);min-width:24px}
+.view-head .fig-eyebrow{margin-bottom:4px}
+.view-head h2{margin:2px 0 0}
+.auth .view-head{margin-bottom:14px}
+.summary{}
+figure{margin:0 0 44px;padding:0}
+.auth figure,.appendix figure{margin-top:26px}
+.view > figure:last-child{margin-bottom:0}
+figcaption{margin-top:12px;max-width:720px}
+figcaption p{color:var(--muted);font-size:13px;margin-bottom:6px}
+.fig-scroll{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;min-width:0}
+svg.fig{width:100%;min-width:1040px;height:auto;display:block;background:var(--paper);margin-top:14px}
+.fig-hint{display:none;margin:8px 0 0;color:var(--soft);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:10px;padding-top:10px;border-top:1px solid var(--rule);font-size:11px;color:var(--muted);font-family:"Geist Mono",ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase}
+.lg-item{display:inline-flex;align-items:center;gap:7px}
+.sw{display:inline-block;width:14px;height:10px;border-radius:2px}
+text{font-family:Geist,system-ui,sans-serif}
+text.eyebrow{font-family:"Geist Mono",ui-monospace,monospace;font-size:7.5px;letter-spacing:.12em}
+text.name{font-size:12px;font-weight:600}
+text.sub{font-size:9px}
+text.key,text.mode{font-family:"Geist Mono",ui-monospace,monospace;font-size:8px}
+text.label{font-family:"Geist Mono",ui-monospace,monospace;font-size:8px;letter-spacing:.08em}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;min-width:0}
+table.grid-table{width:100%;border-collapse:collapse;margin:12px 0 16px;font-size:13px}
+table.grid-table caption{caption-side:top;text-align:left;font-weight:600;font-size:13px;margin:0 0 8px;color:var(--ink)}
+table.grid-table th{text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--soft);padding:6px 12px 6px 0;border-bottom:1px solid var(--rule)}
+table.grid-table td{padding:8px 12px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+ul{margin:6px 0 14px;padding-left:18px}
+li{margin-bottom:5px}
+.ph{background:rgba(235,108,54,.12);color:var(--accent-ink);border-bottom:1px dashed var(--accent);padding:0 2px;border-radius:2px}
+.aside{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-size:15px;color:var(--muted);margin:40px 0;padding:0 0 0 18px;border-left:2px solid var(--accent)}
+.appendix{margin-top:0;padding-top:0}
+footer{margin-top:60px;padding-top:18px;border-top:1px solid var(--rule);color:var(--muted);font-size:12px}
+footer a{color:var(--link)}
+@media screen and (max-width:720px){
+html,body{overflow-x:hidden}
+.banner{padding:8px 16px;font-size:10px;letter-spacing:.08em;gap:6px}
+.page,main,section,figure,.view{padding-left:0;max-width:100%;min-width:0}
+.page{padding:20px 16px 56px}
+.titleblock{padding:20px 0 16px}
+.toc ol{columns:1}
+.control-page{padding:16px}
+.control,.control tbody,.control tr,.control th,.control td{display:block;width:100%}
+.control th{padding:8px 0 0;letter-spacing:.06em}
+.control td{padding:2px 0 8px}
+.view{margin-top:36px}
+.fig-scroll,.table-wrap{width:100%;max-width:100%;overflow-x:auto}
+.fig-hint{display:block}
+table.grid-table{min-width:0;width:100%;margin-top:8px}
+table.grid-table thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+table.grid-table,table.grid-table tbody,table.grid-table tr,table.grid-table td{display:block;width:100%}
+table.grid-table tr{padding:10px 0;border-bottom:1px solid var(--rule)}
+table.grid-table td{padding:2px 0 8px;border-bottom:0;overflow-wrap:anywhere}
+table.grid-table td::before{content:attr(data-label);display:block;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--soft);margin:0 0 2px}
+table.grid-table tr:last-child{border-bottom:0}
+figcaption,figcaption p{max-width:100%}
+}
+@media print{
+.skip,.toc,.fig-hint{display:none}
+.banner,.control-page,svg.fig,.ph{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.banner{letter-spacing:.06em;font-size:10px;gap:12px;padding:6px 0}
+.page{max-width:none;padding:0}
+.titleblock{padding:12px 0 10px}
+.control-page{break-after:page;margin:14px 0 0;padding:12px 14px}
+.control th,.control td{padding:3px 0}
+.control-page h3{margin:10px 0 4px}
+.control-page ul{margin:4px 0 0}
+.view{break-before:page}
+.view:first-of-type{break-before:auto}
+h2,h3{break-after:avoid}
+figure,table,.table-wrap{break-inside:avoid}
+.fig-scroll{overflow:visible}
+svg.fig{min-width:0;width:100%;max-width:100%}
+}
+@page{size:A4;margin:12mm}
+
+</style>
+</head>
+<body><a class="skip" href="#sec-A">Skip to summary</a>
+<div class="banner"><span>[Internal] — confirm before sharing · v0.4 · Draft</span><span>BLUESHIFT — repository profile</span>
+</div>
+<main class="page">
+<header class="titleblock">
+<div class="eyebrow">BLUESHIFT — repository profile
+</div>
+<h1>How BLUESHIFT works
+</h1>
+<p class="subtitle">Workflow, tech stack, authentication, data flows, records, the framework, and how the simulator is run, fails and is checked.
+</p>
+<nav class="toc" aria-label="Contents">
+<div class="eyebrow">Contents
+</div>
+<ol><li><a href="#sec-A">A · At a glance</a></li><li><a href="#sec-B">B · Workflow</a></li><li><a href="#sec-C">C · Tech stack</a></li><li><a href="#sec-D">D · Authentication</a></li><li><a href="#sec-E">E · DFD level 0</a></li><li><a href="#sec-F">F · ERD level 0</a></li><li><a href="#sec-G">G · Framework</a></li><li><a href="#sec-H">H · Operations</a></li><li><a href="#sec-I">I · Failure and fallback</a></li><li><a href="#sec-J">J · Quality gates</a></li>
+</ol>
+</nav>
+</header>
+<section class="control-page" id="document-control">
+<h2>Document control
+</h2>
+<div class="table-wrap">
+<table class="control">
+<tbody>
+<tr><th scope="row">Document title</th><td>BLUESHIFT — repository profile</td>
+</tr>
+<tr><th scope="row">Document ID</th><td>RP-BLUESHIFT-20261221</td>
+</tr>
+<tr><th scope="row">Version and status</th><td>0.4 · Draft</td>
+</tr>
+<tr><th scope="row">Classification</th><td><span class="ph">[Internal]</span> — confirm before sharing</td>
+</tr>
+<tr><th scope="row">Prepared by</th><td><span class="ph">[Add name]</span></td>
+</tr>
+<tr><th scope="row">Owner</th><td><span class="ph">[Add repository owner]</span></td>
+</tr>
+<tr><th scope="row">Reviewers</th><td><span class="ph">[placeholders]</span></td>
+</tr>
+<tr><th scope="row">Approver</th><td><span class="ph">[placeholders]</span></td>
+</tr>
+<tr><th scope="row">Distribution</th><td><span class="ph">[placeholders]</span></td>
+</tr>
+<tr><th scope="row">Source repository</th><td>blueshift (GitHub)</td>
+</tr>
+<tr><th scope="row">Ref</th><td>main</td>
+</tr>
+<tr><th scope="row">Commit</th><td>1304232dc5bd6d139f4e9cce3495b339203ccb28</td>
+</tr>
+<tr><th scope="row">Snapshot date</th><td>2026-12-27</td>
+</tr>
+<tr><th scope="row">Generated on</th><td>2026-12-27</td>
+</tr>
+<tr><th scope="row">Generated with</th><td>profile-repo skill 1.1.0</td>
+</tr>
+<tr><th scope="row">Next review</th><td>When the repository changes materially, or before a design or security review</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>History
+</h3>
+<div class="table-wrap">
+<table class="grid-table">
+<thead>
+<tr><th scope="col">Version</th><th scope="col">Date</th><th scope="col">Author</th><th scope="col">Change</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-label="Version">0.1</td><td data-label="Date">2026-12-21</td><td data-label="Author"><span class="ph">[Add name]</span></td><td data-label="Change">First profile from the repository snapshot.</td>
+</tr>
+<tr><td data-label="Version">0.2</td><td data-label="Date">2026-12-25</td><td data-label="Author"><span class="ph">[Add name]</span></td><td data-label="Change">Re-profiled the same snapshot. Dropped the bind address, kept only outside entities on the context diagram, and corrected the unit-test count.</td>
+</tr>
+<tr><td data-label="Version">0.3</td><td data-label="Date">2026-12-25</td><td data-label="Author"><span class="ph">[Add name]</span></td><td data-label="Change">Re-profiled the same snapshot with skill 1.1. Added operations, failure and quality-gate sections, and used the status words running locally and built, optional.</td>
+</tr>
+<tr><td data-label="Version">0.4</td><td data-label="Date">2026-12-27</td><td data-label="Author">profile-repo skill 1.1.0</td><td data-label="Change">Updated snapshot to commit 1304232 on main (includes merged draft threat-intel scenario YAML files; scenarios.yaml unchanged).</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul><li><strong>Built from repository contents only.</strong> Status describes the snapshot date.</li><li>Items in <span class="ph">[brackets]</span> are placeholders for the owner.</li><li>No secrets or internal hosts by design.</li><li>Snapshot date is the latest file date from the repository scan.</li>
+</ul>
+</section>
+<section class="view summary" id="sec-A">
+<div class="view-head"><span class="view-letter" aria-hidden="true">A</span>
+<div>
+<div class="fig-eyebrow">A · At a glance
+</div>
+<h2>What BLUESHIFT does
+</h2>
+</div>
+</div>
+<p>BLUESHIFT simulates a Security Operations Center shift as a business process. Scenario alerts arrive in a queue, get triaged, investigated, contained, eradicated, recovered and reviewed, with a human approver deciding every disruptive action.
+</p>
+<div class="table-wrap">
+<table class="grid-table">
+<thead>
+<tr><th scope="col">Step</th><th scope="col">Done by</th><th scope="col">What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-label="Step">1 Arrive and queue</td><td data-label="Done by">CODE</td><td data-label="What happens">Scenario alerts enter the shift clock and the priority queue.</td>
+</tr>
+<tr><td data-label="Step">2 Triage</td><td data-label="Done by">AI AGENT</td><td data-label="What happens">The L1 analyst checks SIEM, asset and intel data and closes false positives or escalates.</td>
+</tr>
+<tr><td data-label="Step">3 Investigate</td><td data-label="Done by">AI AGENT</td><td data-label="What happens">The L2 investigator confirms the threat and recommends a playbook-allowed containment action.</td>
+</tr>
+<tr><td data-label="Step">4 Contain</td><td data-label="Done by">AI AGENT + PERSON</td><td data-label="What happens">The IR Lead raises the request, the SOC Manager advises, a human approves or denies disruptive actions.</td>
+</tr>
+<tr><td data-label="Step">5 Recover and review</td><td data-label="Done by">CODE + AI AGENT</td><td data-label="What happens">Containment executes, eradication and recovery follow, and the SOC Manager writes the after-action review.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul><li><strong>Running locally (2026-12-21):</strong> the dashboard, API and simulator serve one operator on the same machine.</li><li><strong>Built, optional (2026-12-21):</strong> the Neo4j coverage graph falls back to SQLite when the database is missing or unreachable.</li><li><strong>Designed, not built (2026-12-21):</strong> dual-model brute force with a judge model is Proposed in ADR-0008.</li><li><strong>Planned (2026-12-21):</strong> multi-user auth, roles and a shared Postgres store are on the Later roadmap.</li>
+</ul>
+<h3>Under the hood
+</h3>
+<p>A LangGraph state machine runs one case through eight nodes; every agent step is a deepagents role with its own tools and a RunbookGuard middleware that blocks tool calls outside the role and playbook allowlists. Scenarios, prompts, runbooks and FIELD NOTES are YAML content validated by Pydantic, and run history lives in SQLite.
+</p>
+<ul><li>The runbook is authoritative; knowledge-base notes are advisory evidence only.</li><li>42 unit tests cover the MITRE catalog, playbook selection, authorization, schemas, prompts, store, knowledge base and coverage graph.</li>
+</ul>
+</section>
+<section class="view" id="sec-B">
+<figure id="blueshift-fig-workflow">
+<div class="view-head"><span class="view-letter" aria-hidden="true">B</span>
+<div>
+<div class="fig-eyebrow">B · Workflow
+</div>
+<h2>One alert becomes a closed case
+</h2>
+</div>
+</div>
+<div class="fig-scroll">
+<svg class="fig" viewBox="0 0 1040 416" role="img" aria-labelledby="blueshift-fig-workflow-t" xmlns="http://www.w3.org/2000/svg">
+<title id="blueshift-fig-workflow-t">Workflow: one alert through the SOC shift</title>
+
+<desc>From an alert arriving in the shift queue to containment, with a human approval gate and the playbook runbook.</desc>
+
+<defs>
+<marker id="blueshift-fig-workflow-arrow-muted" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#4f5d75"/></marker>
+
+<marker id="blueshift-fig-workflow-arrowstart-muted" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#4f5d75"/></marker>
+
+<marker id="blueshift-fig-workflow-arrow-link" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#2e5aa8"/></marker>
+
+<marker id="blueshift-fig-workflow-arrowstart-link" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#2e5aa8"/></marker>
+
+<marker id="blueshift-fig-workflow-arrow-soft" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#5c6578"/></marker>
+
+<marker id="blueshift-fig-workflow-arrowstart-soft" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#5c6578"/></marker>
+
+<marker id="blueshift-fig-workflow-arrow-accent" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#eb6c36"/></marker>
+
+<marker id="blueshift-fig-workflow-arrowstart-accent" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#eb6c36"/></marker>
+</defs>
+
+<path d="M208,192 L248,192 Q256,192 256,184 L256,88 Q256,80 264,80 L304,80" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-end="url(#blueshift-fig-workflow-arrow-muted)" stroke-linejoin="round" stroke-linecap="round" data-edge="queue->triage"/>
+<path d="M304,64 L208,64" fill="none" stroke="#2e5aa8" stroke-width="1.25" marker-end="url(#blueshift-fig-workflow-arrow-link)" stroke-linejoin="round" stroke-linecap="round" data-edge="triage->llm"/>
+<path d="M472,64 L568,64" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-end="url(#blueshift-fig-workflow-arrow-muted)" stroke-linejoin="round" stroke-linecap="round" data-edge="triage->investigate"/>
+<path d="M736,64 L832,64" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-end="url(#blueshift-fig-workflow-arrow-muted)" stroke-linejoin="round" stroke-linecap="round" data-edge="investigate->request"/>
+<path d="M504,168 L504,88 Q504,80 496,80 L472,80" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-end="url(#blueshift-fig-workflow-arrow-muted)" stroke-linejoin="round" stroke-linecap="round" data-edge="runbook->triage"/>
+<path d="M736,192 L776,192 Q784,192 784,184 L784,88 Q784,80 792,80 L832,80" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-end="url(#blueshift-fig-workflow-arrow-muted)" stroke-linejoin="round" stroke-linecap="round" data-edge="runbook->request"/>
+<path d="M916,104 L916,168" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-end="url(#blueshift-fig-workflow-arrow-muted)" stroke-linejoin="round" stroke-linecap="round" data-edge="request->execute"/>
+<path d="M916,312 L916,248" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-end="url(#blueshift-fig-workflow-arrow-muted)" stroke-linejoin="round" stroke-linecap="round" data-edge="approver->execute"/>
+<rect x="40" y="24" width="168" height="80" rx="6" fill="#2d3142" fill-opacity="0.03" stroke="#2d3142" stroke-opacity="0.30"/>
+<text x="50" y="50" class="eyebrow" fill="#5c6578">OUTSIDE SYSTEM</text>
+
+<text x="50" y="61" class="name" fill="#2d3142">Model endpoint</text>
+
+<text x="50" y="75" class="sub" fill="#4f5d75">OpenAI-compatible</text>
+
+<text x="50" y="86.5" class="sub" fill="#4f5d75">chat completions</text>
+
+<rect x="304" y="24" width="168" height="80" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="314" y="50" class="eyebrow" fill="#5c6578">2 · AI AGENT</text>
+
+<text x="314" y="61" class="name" fill="#2d3142">L1 triage</text>
+
+<text x="314" y="75" class="sub" fill="#4f5d75">reads the alert</text>
+
+<text x="314" y="86.5" class="sub" fill="#4f5d75">queries SIEM and assets</text>
+
+<rect x="568" y="24" width="168" height="80" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="578" y="50" class="eyebrow" fill="#5c6578">3 · AI AGENT</text>
+
+<text x="578" y="61" class="name" fill="#2d3142">L2 investigation</text>
+
+<text x="578" y="75" class="sub" fill="#4f5d75">checks intel and IOCs</text>
+
+<text x="578" y="86.5" class="sub" fill="#4f5d75">recommends containment</text>
+
+<rect x="832" y="24" width="168" height="80" rx="6" fill="#eb6c36" fill-opacity="0.10" stroke="#eb6c36"/>
+<text x="842" y="50" class="eyebrow" fill="#5c6578">4 · CODE</text>
+
+<text x="842" y="61" class="name" fill="#2d3142">Containment request</text>
+
+<text x="842" y="75" class="sub" fill="#4f5d75">playbook picks action</text>
+
+<text x="842" y="86.5" class="sub" fill="#4f5d75">asks approval if disruptive</text>
+
+<rect x="40" y="168" width="168" height="80" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="50" y="194" class="eyebrow" fill="#5c6578">1 · CODE</text>
+
+<text x="50" y="205" class="name" fill="#2d3142">Arrive and queue</text>
+
+<text x="50" y="219" class="sub" fill="#4f5d75">shift clock opens</text>
+
+<text x="50" y="230.5" class="sub" fill="#4f5d75">priority dispatch</text>
+
+<rect x="304" y="168" width="432" height="80" rx="6" fill="#2d3142" fill-opacity="0.05" stroke="#4f5d75"/>
+<text x="314" y="199.75" class="eyebrow" fill="#5c6578">STORE</text>
+
+<text x="314" y="210.75" class="name" fill="#2d3142">Playbook runbook</text>
+
+<text x="314" y="224.75" class="sub" fill="#4f5d75">role allowlists, allowed actions, approval matrix</text>
+
+<rect x="832" y="168" width="168" height="80" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="842" y="194" class="eyebrow" fill="#5c6578">5 · CODE</text>
+
+<text x="842" y="205" class="name" fill="#2d3142">Execute containment</text>
+
+<text x="842" y="219" class="sub" fill="#4f5d75">isolate, block, disable</text>
+
+<text x="842" y="230.5" class="sub" fill="#4f5d75">then eradicate, recover</text>
+
+<rect x="832" y="312" width="168" height="80" rx="6" fill="#4f5d75" fill-opacity="0.10" stroke="#5c6578"/>
+<text x="842" y="338" class="eyebrow" fill="#5c6578">PERSON</text>
+
+<text x="842" y="349" class="name" fill="#2d3142">Human approver</text>
+
+<text x="842" y="363" class="sub" fill="#4f5d75">approves or denies</text>
+
+<text x="842" y="374.5" class="sub" fill="#4f5d75">disruptive actions</text>
+
+<rect x="260" y="128" width="37.2" height="14" fill="#f5f5f5"/>
+<text x="278.6" y="138" class="label" fill="#4f5d75" text-anchor="middle">ALERT</text>
+
+<rect x="236" y="48" width="42.64" height="14" fill="#f5f5f5"/>
+<text x="257.32" y="58" class="label" fill="#2e5aa8" text-anchor="middle">PROMPT</text>
+
+<rect x="488" y="48" width="64.4" height="14" fill="#f5f5f5"/>
+<text x="520.2" y="58" class="label" fill="#4f5d75" text-anchor="middle">ESCALATION</text>
+
+<rect x="756" y="48" width="53.52" height="14" fill="#f5f5f5"/>
+<text x="782.76" y="58" class="label" fill="#4f5d75" text-anchor="middle">PROPOSAL</text>
+
+<rect x="508" y="116" width="37.2" height="14" fill="#f5f5f5"/>
+<text x="526.6" y="126" class="label" fill="#4f5d75" text-anchor="middle">RULES</text>
+
+<rect x="788" y="128" width="53.52" height="14" fill="#f5f5f5"/>
+<text x="814.76" y="138" class="label" fill="#4f5d75" text-anchor="middle">PLAYBOOK</text>
+
+<rect x="920" y="128" width="48.08" height="14" fill="#f5f5f5"/>
+<text x="944.04" y="138" class="label" fill="#4f5d75" text-anchor="middle">CONTAIN</text>
+
+<rect x="920" y="272" width="53.52" height="14" fill="#f5f5f5"/>
+<text x="946.76" y="282" class="label" fill="#4f5d75" text-anchor="middle">APPROVAL</text>
+</svg>
+
+</div>
+<p class="fig-hint">Swipe sideways to see the full figure.
+</p>
+<div class="legend"><span class="lg-item"><span class="sw" style="background:rgba(45,49,66,0.03);border:1px solid rgba(45,49,66,0.30)"></span>Outside system</span><span class="lg-item"><span class="sw" style="background:#ffffff;border:1px solid #2d3142"></span>Step in the repository</span><span class="lg-item"><span class="sw" style="background:rgba(235,108,54,0.10);border:1px solid #eb6c36"></span>Step that creates the value</span><span class="lg-item"><span class="sw" style="background:rgba(45,49,66,0.05);border:1px solid #4f5d75"></span>Shared store</span><span class="lg-item"><span class="sw" style="background:rgba(79,93,117,0.10);border:1px solid #5c6578"></span>Person who decides</span><span class="lg-item">
+<svg width="22" height="8" aria-hidden="true">
+<line x1="0" y1="4" x2="22" y2="4" stroke="#4f5d75" stroke-width="1.25"/></svg>
+Internal flow</span><span class="lg-item">
+<svg width="22" height="8" aria-hidden="true">
+<line x1="0" y1="4" x2="22" y2="4" stroke="#2e5aa8" stroke-width="1.25"/></svg>
+Crosses the system edge</span>
+</div>
+<figcaption>
+<p>Read left to right after the queue: L1 triage calls the model endpoint; the runbook gates each stage and picks the containment action.
+</p>
+<p>The human approver pauses the graph only when the action is disruptive; a denial routes straight to review. After-action review follows recovery and is left off this figure.
+</p>
+</figcaption>
+</figure>
+</section>
+<section class="view" id="sec-C">
+<figure id="blueshift-fig-stack">
+<div class="view-head"><span class="view-letter" aria-hidden="true">C</span>
+<div>
+<div class="fig-eyebrow">C · Tech stack
+</div>
+<h2>Seven layers, from people to platform
+</h2>
+</div>
+</div>
+<div class="fig-scroll">
+<svg class="fig" viewBox="0 0 1040 756" role="img" aria-labelledby="blueshift-fig-stack-t" xmlns="http://www.w3.org/2000/svg">
+<title id="blueshift-fig-stack-t">Tech stack: seven layers</title>
+
+<desc>Layers from people and UI down to platform and delivery, with pinned versions from the manifests.</desc>
+
+<rect x="24" y="20" width="992" height="92" rx="6" fill="#4f5d75" fill-opacity="0.10" stroke="#5c6578"/>
+<text x="40" y="46" class="name" fill="#2d3142">People and UI</text>
+
+<text x="40" y="62" class="sub" fill="#4f5d75">Operator and the surfaces they use</text>
+
+<rect x="40" y="72" width="112" height="30" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.28)"/>
+<text x="48" y="86" class="key" fill="#2d3142">Web dashboard</text>
+
+<text x="48" y="97" class="sub" fill="#4f5d75">single-file war room</text>
+
+<rect x="162" y="72" width="112" height="30" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.28)"/>
+<text x="170" y="86" class="key" fill="#2d3142">BLUESHIFT.app</text>
+
+<text x="170" y="97" class="sub" fill="#4f5d75">macOS wrapper</text>
+
+<rect x="24" y="124" width="992" height="92" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="40" y="150" class="name" fill="#2d3142">Entry points</text>
+
+<text x="40" y="166" class="sub" fill="#4f5d75">HTTP API, SSE stream and launcher</text>
+
+<rect x="40" y="176" width="126" height="30" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.28)"/>
+<text x="48" y="190" class="key" fill="#2d3142">FastAPI 
+<tspan fill="#5c6578">0.168.3</tspan></text>
+
+<text x="48" y="201" class="sub" fill="#4f5d75">API and SSE</text>
+
+<rect x="176" y="176" width="119" height="30" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.28)"/>
+<text x="184" y="190" class="key" fill="#2d3142">Uvicorn 
+<tspan fill="#5c6578">0.58.0</tspan></text>
+
+<text x="184" y="201" class="sub" fill="#4f5d75">ASGI server</text>
+
+<rect x="305" y="176" width="84" height="30" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.28)"/>
+<text x="313" y="190" class="key" fill="#2d3142">run.sh</text>
+
+<text x="313" y="201" class="sub" fill="#4f5d75">local launcher</text>
+
+<rect x="24" y="228" width="992" height="92" rx="6" fill="#eb6c36" fill-opacity="0.10" stroke="#eb6c36"/>
+<text x="40" y="254" class="name" fill="#2d3142">Core engine</text>
+
+<text x="40" y="270" class="sub" fill="#4f5d75">Case graph and role agents</text>
+
+<rect x="40" y="280" width="126" height="30" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.28)"/>
+<text x="48" y="294" class="key" fill="#2d3142">LangGraph 
+<tspan fill="#5c6578">1.3.5</tspan></text>
+
+<text x="48" y="305" class="sub" fill="#4f5d75">case state machine</text>
+
+<rect x="176" y="280" width="140" height="30" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.28)"/>
+<text x="184" y="294" class="key" fill="#2d3142">deepagents 
+<tspan fill="#5c6578">0.7.53</tspan></text>
+
+<text x="184" y="305" class="sub" fill="#4f5d75">role agents + guard</text>
+
+<rect x="326" y="280" width="126" height="30" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.28)"/>
+<text x="334" y="294" class="key" fill="#2d3142">LangChain 
+<tspan fill="#5c6578">1.7.0</tspan></text>
+
+<text x="334" y="305" class="sub" fill="#4f5d75">middleware and tools</text>
+
+<rect x="24" y="332" width="992" height="92" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="40" y="358" class="name" fill="#2d3142">Tools and integrations</text>
+
+<text x="40" y="374" class="sub" fill="#4f5d75">Clients the engine calls</text>
+
+<rect x="40" y="384" width="112" height="30" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.28)"/>
+<text x="48" y="398" class="key" fill="#2d3142">openai 
+<tspan fill="#5c6578">3.74.1</tspan></text>
+
+<text x="48" y="409" class="sub" fill="#4f5d75">model client</text>
+
+<rect x="162" y="384" width="117" height="30" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.28)"/>
+<text x="170" y="398" class="key" fill="#2d3142">neo4j 
+<tspan fill="#5c6578">6.4.1</tspan></text>
+
+<text x="170" y="409" class="sub" fill="#4f5d75">coverage graph driver</text>
+
+<rect x="288" y="384" width="155" height="30" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.28)"/>
+<text x="296" y="398" class="key" fill="#2d3142">python-dotenv 
+<tspan fill="#5c6578">1.2.4</tspan></text>
+
+<text x="296" y="409" class="sub" fill="#4f5d75">loads repo .env</text>
+
+<rect x="24" y="436" width="992" height="92" rx="6" fill="#2d3142" fill-opacity="0.03" stroke="#2d3142" stroke-opacity="0.30"/>
+<text x="40" y="462" class="name" fill="#2d3142">Outside services</text>
+
+<text x="40" y="478" class="sub" fill="#4f5d75">Run by others, reached over the network</text>
+
+<rect x="40" y="488" width="119" height="30" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.28)"/>
+<text x="48" y="502" class="key" fill="#2d3142">Model endpoint</text>
+
+<text x="48" y="513" class="sub" fill="#4f5d75">OpenAI-compatible</text>
+
+<rect x="169" y="488" width="126" height="30" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.28)"/>
+<text x="177" y="502" class="key" fill="#2d3142">Neo4j</text>
+
+<text x="177" y="513" class="sub" fill="#4f5d75">optional coverage graph</text>
+
+<rect x="24" y="540" width="992" height="92" rx="6" fill="#2d3142" fill-opacity="0.05" stroke="#4f5d75"/>
+<text x="40" y="566" class="name" fill="#2d3142">Data and secrets</text>
+
+<text x="40" y="582" class="sub" fill="#4f5d75">Content, catalog and run history</text>
+
+<rect x="40" y="592" width="103" height="30" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.28)"/>
+<text x="48" y="606" class="key" fill="#2d3142">SQLite</text>
+
+<text x="48" y="617" class="sub" fill="#4f5d75">runs and KB (FTS5)</text>
+
+<rect x="153" y="592" width="162" height="30" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.28)"/>
+<text x="161" y="606" class="key" fill="#2d3142">ATT&amp;CK catalog 
+<tspan fill="#5c6578">v20.1</tspan></text>
+
+<text x="161" y="617" class="sub" fill="#4f5d75">855 techniques</text>
+
+<rect x="325" y="592" width="150" height="30" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.28)"/>
+<text x="333" y="606" class="key" fill="#2d3142">YAML content</text>
+
+<text x="333" y="617" class="sub" fill="#4f5d75">scenarios, runbooks, prompts</text>
+
+<rect x="24" y="644" width="992" height="92" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="40" y="670" class="name" fill="#2d3142">Platform and delivery</text>
+
+<text x="40" y="686" class="sub" fill="#4f5d75">Runtime, tests and CI</text>
+
+<rect x="40" y="696" width="97" height="30" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.28)"/>
+<text x="48" y="710" class="key" fill="#2d3142">Python 
+<tspan fill="#5c6578">3.14</tspan></text>
+
+<text x="48" y="721" class="sub" fill="#4f5d75">runtime</text>
+
+<rect x="147" y="696" width="107" height="30" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.28)"/>
+<text x="155" y="710" class="key" fill="#2d3142">unittest</text>
+
+<text x="155" y="721" class="sub" fill="#4f5d75">42 regression tests</text>
+
+<rect x="264" y="696" width="119" height="30" rx="4" fill="#ffffff" stroke="rgba(45,49,66,0.28)"/>
+<text x="272" y="710" class="key" fill="#2d3142">GitHub Actions</text>
+
+<text x="272" y="721" class="sub" fill="#4f5d75">unit tests CI</text>
+</svg>
+
+</div>
+<p class="fig-hint">Swipe sideways to see the full figure.
+</p>
+<figcaption>
+<p>Versions come from requirements.txt and the CI workflow; Python 3.14 is the CI target.
+</p>
+<p>Developer tooling such as screenshot scripts is left out of the picture.
+</p>
+</figcaption>
+</figure>
+</section>
+<section class="view auth" id="sec-D">
+<div class="view-head"><span class="view-letter" aria-hidden="true">D</span>
+<div>
+<div class="fig-eyebrow">D · Authentication
+</div>
+<h2>No login: a localhost trust boundary
+</h2>
+</div>
+</div>
+<p>BLUESHIFT has no user authentication. The FastAPI app serves the dashboard and every API route without a login, token, session cookie or API key; the launcher binds the server to localhost and opens the dashboard on the same machine, so localhost is the whole trust boundary.
+</p>
+<p>Two outbound credentials are read from environment variables (a repo-root .env file is loaded at start): the model endpoint key and the optional Neo4j user and password. They authenticate the simulator to outside services; they do not identify a person.
+</p>
+<p>Approval is a workflow control, not an identity check: the approval endpoint takes the approver name as free text from the dashboard and records it on the case. Agent tool calls are authorized by role: the RunbookGuard middleware checks the role allowlist and the selected playbook&#x27;s allowed actions before a tool runs and records a rejection as a deviation.
+</p>
+<div class="table-wrap">
+<table class="grid-table">
+<thead>
+<tr><th scope="col">Method</th><th scope="col">Used by</th><th scope="col">How it works</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-label="Method">No sign-in</td><td data-label="Used by">Dashboard and API</td><td data-label="How it works">Every route is served on localhost with no auth middleware or session; localhost is the trust boundary.</td>
+</tr>
+<tr><td data-label="Method">Model API key</td><td data-label="Used by">Outbound model calls</td><td data-label="How it works">Read from the environment and sent to the OpenAI-compatible endpoint.</td>
+</tr>
+<tr><td data-label="Method">Neo4j credentials</td><td data-label="Used by">Optional coverage graph</td><td data-label="How it works">User and password from environment variables; a failed connection degrades to the SQLite fallback.</td>
+</tr>
+<tr><td data-label="Method">Free-text approver</td><td data-label="Used by">Approval endpoint</td><td data-label="How it works">The dashboard sends the approver name as free text; the server records it on the case without verifying identity.</td>
+</tr>
+<tr><td data-label="Method">Role allowlists</td><td data-label="Used by">Agent tool calls</td><td data-label="How it works">RunbookGuard blocks tools outside the role allowlist and actions outside the selected playbook.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul><li><strong>Enforced:</strong> role tool allowlists, playbook action allowlists and the human approval gate for disruptive actions.</li><li><strong>Missing:</strong> user accounts, sessions, API keys, role-based access and an audit log of who called the API; multi-user auth is a Later roadmap item.</li><li>The knowledge-base verify and deprecate endpoints are open to any local caller for the same reason.</li>
+</ul>
+<figure id="blueshift-fig-auth">
+<div class="fig-eyebrow">Trust boundary
+</div>
+<h3>What a local process can reach without proving identity
+</h3>
+<div class="fig-scroll">
+<svg class="fig" viewBox="0 0 1040 296" role="img" aria-labelledby="blueshift-fig-auth-t" xmlns="http://www.w3.org/2000/svg">
+<title id="blueshift-fig-auth-t">Trust boundary: localhost only, two outbound credentials</title>
+
+<desc>The dashboard, API, YAML content and SQLite sit inside a no-sign-in boundary; the model endpoint and Neo4j graph sit outside it and are reached with stored credentials.</desc>
+
+<defs>
+<marker id="blueshift-fig-auth-arrow-muted" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#4f5d75"/></marker>
+
+<marker id="blueshift-fig-auth-arrowstart-muted" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#4f5d75"/></marker>
+
+<marker id="blueshift-fig-auth-arrow-link" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#2e5aa8"/></marker>
+
+<marker id="blueshift-fig-auth-arrowstart-link" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#2e5aa8"/></marker>
+
+<marker id="blueshift-fig-auth-arrow-soft" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#5c6578"/></marker>
+
+<marker id="blueshift-fig-auth-arrowstart-soft" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#5c6578"/></marker>
+
+<marker id="blueshift-fig-auth-arrow-accent" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#eb6c36"/></marker>
+
+<marker id="blueshift-fig-auth-arrowstart-accent" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#eb6c36"/></marker>
+</defs>
+
+<rect x="294" y="26" width="452" height="244" rx="10" fill="none" stroke="#5c6578" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="296" y="18" class="eyebrow" fill="#5c6578">Localhost trust boundary</text>
+
+<path d="M208,76 L304,76" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-end="url(#blueshift-fig-auth-arrow-muted)" stroke-linejoin="round" stroke-linecap="round" data-edge="operator->dash"/>
+<path d="M472,76 L568,76" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-end="url(#blueshift-fig-auth-arrow-muted)" stroke-linejoin="round" stroke-linecap="round" data-edge="dash->api"/>
+<path d="M472,204 L512,204 Q520,204 520,196 L520,100 Q520,92 528,92 L568,92" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-end="url(#blueshift-fig-auth-arrow-muted)" stroke-linejoin="round" stroke-linecap="round" data-edge="yaml->api"/>
+<path d="M652,180 L652,116" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-end="url(#blueshift-fig-auth-arrow-muted)" stroke-linejoin="round" stroke-linecap="round" data-edge="sqlite->api"/>
+<path d="M736,76 L832,76" fill="none" stroke="#2e5aa8" stroke-width="1.25" marker-end="url(#blueshift-fig-auth-arrow-link)" stroke-linejoin="round" stroke-linecap="round" data-edge="api->llm"/>
+<path d="M736,92 L776,92 Q784,92 784,100 L784,196 Q784,204 792,204 L832,204" fill="none" stroke="#2e5aa8" stroke-width="1.25" marker-end="url(#blueshift-fig-auth-arrow-link)" stroke-linejoin="round" stroke-linecap="round" data-edge="api->neo4j"/>
+<rect x="40" y="36" width="168" height="80" rx="6" fill="#4f5d75" fill-opacity="0.10" stroke="#5c6578"/>
+<text x="50" y="62" class="eyebrow" fill="#5c6578">PERSON</text>
+
+<text x="50" y="73" class="name" fill="#2d3142">Local operator</text>
+
+<text x="50" y="87" class="sub" fill="#4f5d75">same machine</text>
+
+<text x="50" y="98.5" class="sub" fill="#4f5d75">opens the dashboard</text>
+
+<rect x="304" y="36" width="168" height="80" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="314" y="67.75" class="eyebrow" fill="#5c6578">UI</text>
+
+<text x="314" y="78.75" class="name" fill="#2d3142">Web dashboard</text>
+
+<text x="314" y="92.75" class="sub" fill="#4f5d75">single HTML file</text>
+
+<rect x="568" y="36" width="168" height="80" rx="6" fill="#eb6c36" fill-opacity="0.10" stroke="#eb6c36"/>
+<text x="578" y="67.75" class="eyebrow" fill="#5c6578">SERVER</text>
+
+<text x="578" y="78.75" class="name" fill="#2d3142">FastAPI app</text>
+
+<text x="578" y="92.75" class="sub" fill="#4f5d75">no login, no session</text>
+
+<rect x="832" y="36" width="168" height="80" rx="6" fill="#2d3142" fill-opacity="0.03" stroke="#2d3142" stroke-opacity="0.30"/>
+<text x="842" y="67.75" class="eyebrow" fill="#5c6578">EXTERNAL · MODEL</text>
+
+<text x="842" y="78.75" class="name" fill="#2d3142">Model endpoint</text>
+
+<text x="842" y="92.75" class="sub" fill="#4f5d75">API key from env</text>
+
+<rect x="304" y="180" width="168" height="80" rx="6" fill="#2d3142" fill-opacity="0.05" stroke="#4f5d75"/>
+<text x="314" y="211.75" class="eyebrow" fill="#5c6578">CONFIG</text>
+
+<text x="314" y="222.75" class="name" fill="#2d3142">YAML content</text>
+
+<text x="314" y="236.75" class="sub" fill="#4f5d75">scenarios, runbooks</text>
+
+<rect x="568" y="180" width="168" height="80" rx="6" fill="#2d3142" fill-opacity="0.05" stroke="#4f5d75"/>
+<text x="578" y="211.75" class="eyebrow" fill="#5c6578">STORE</text>
+
+<text x="578" y="222.75" class="name" fill="#2d3142">SQLite</text>
+
+<text x="578" y="236.75" class="sub" fill="#4f5d75">runs and FIELD NOTES</text>
+
+<rect x="832" y="180" width="168" height="80" rx="6" fill="#2d3142" fill-opacity="0.03" stroke="#2d3142" stroke-opacity="0.30"/>
+<text x="842" y="211.75" class="eyebrow" fill="#5c6578">EXTERNAL · GRAPH</text>
+
+<text x="842" y="222.75" class="name" fill="#2d3142">Neo4j graph</text>
+
+<text x="842" y="236.75" class="sub" fill="#4f5d75">user and password</text>
+
+<rect x="228" y="56" width="53.52" height="14" fill="#f5f5f5"/>
+<text x="254.76" y="66" class="label" fill="#4f5d75" text-anchor="middle">LOCAL UI</text>
+
+<rect x="488" y="56" width="64.4" height="14" fill="#f5f5f5"/>
+<text x="520.2" y="66" class="label" fill="#4f5d75" text-anchor="middle">HTTP + SSE</text>
+
+<rect x="524" y="140" width="42.64" height="14" fill="#f5f5f5"/>
+<text x="545.32" y="150" class="label" fill="#4f5d75" text-anchor="middle">CONFIG</text>
+
+<rect x="656" y="140" width="53.52" height="14" fill="#f5f5f5"/>
+<text x="682.76" y="150" class="label" fill="#4f5d75" text-anchor="middle">RUNS, KB</text>
+
+<rect x="760" y="56" width="48.08" height="14" fill="#f5f5f5"/>
+<text x="784.04" y="66" class="label" fill="#2e5aa8" text-anchor="middle">API KEY</text>
+
+<rect x="788" y="140" width="69.84" height="14" fill="#f5f5f5"/>
+<text x="822.92" y="150" class="label" fill="#2e5aa8" text-anchor="middle">NEO4J LOGIN</text>
+</svg>
+
+</div>
+<p class="fig-hint">Swipe sideways to see the full figure.
+</p>
+<div class="legend"><span class="lg-item"><span class="sw" style="background:rgba(79,93,117,0.10);border:1px solid #5c6578"></span>Local user</span><span class="lg-item"><span class="sw" style="background:#ffffff;border:1px solid #2d3142"></span>Local UI</span><span class="lg-item"><span class="sw" style="background:rgba(235,108,54,0.10);border:1px solid #eb6c36"></span>Server</span><span class="lg-item"><span class="sw" style="background:rgba(45,49,66,0.03);border:1px solid rgba(45,49,66,0.30)"></span>Outside service</span><span class="lg-item"><span class="sw" style="background:rgba(45,49,66,0.05);border:1px solid #4f5d75"></span>Local data</span><span class="lg-item">
+<svg width="22" height="8" aria-hidden="true">
+<line x1="0" y1="4" x2="22" y2="4" stroke="#4f5d75" stroke-width="1.25"/></svg>
+Local call</span><span class="lg-item">
+<svg width="22" height="8" aria-hidden="true">
+<line x1="0" y1="4" x2="22" y2="4" stroke="#2e5aa8" stroke-width="1.25"/></svg>
+Uses a stored credential</span><span class="lg-item"><span class="sw" style="background:none;border:1px dashed #5c6578"></span>No sign-in boundary</span>
+</div>
+<figcaption>
+<p>The dashed boundary is everything a local process can call without proving identity. Credentials leave it only to the model endpoint and the Neo4j graph.
+</p>
+</figcaption>
+</figure>
+</section>
+<section class="view" id="sec-E">
+<figure id="blueshift-fig-dfd">
+<div class="view-head"><span class="view-letter" aria-hidden="true">E</span>
+<div>
+<div class="fig-eyebrow">E · DFD level 0
+</div>
+<h2>What crosses the system edge
+</h2>
+</div>
+</div>
+<div class="fig-scroll">
+<svg class="fig" viewBox="0 0 1040 560" role="img" aria-labelledby="blueshift-fig-dfd-t" xmlns="http://www.w3.org/2000/svg">
+<title id="blueshift-fig-dfd-t">Context diagram: data crossing the system edge</title>
+
+<desc>BLUESHIFT as Process 0 with the people and outside systems that exchange data with it.</desc>
+
+<defs>
+<marker id="blueshift-fig-dfd-arrow-muted" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#4f5d75"/></marker>
+
+<marker id="blueshift-fig-dfd-arrowstart-muted" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#4f5d75"/></marker>
+
+<marker id="blueshift-fig-dfd-arrow-link" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#2e5aa8"/></marker>
+
+<marker id="blueshift-fig-dfd-arrowstart-link" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#2e5aa8"/></marker>
+
+<marker id="blueshift-fig-dfd-arrow-soft" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#5c6578"/></marker>
+
+<marker id="blueshift-fig-dfd-arrowstart-soft" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#5c6578"/></marker>
+
+<marker id="blueshift-fig-dfd-arrow-accent" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#eb6c36"/></marker>
+
+<marker id="blueshift-fig-dfd-arrowstart-accent" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#eb6c36"/></marker>
+</defs>
+
+<path d="M520,104 L520,168" fill="none" stroke="#2e5aa8" stroke-width="1.25" marker-end="url(#blueshift-fig-dfd-arrow-link)" stroke-linejoin="round" stroke-linecap="round" data-edge="human->process0"/>
+<path d="M536,168 L536,104" fill="none" stroke="#2e5aa8" stroke-width="1.25" marker-end="url(#blueshift-fig-dfd-arrow-link)" stroke-linejoin="round" stroke-linecap="round" data-edge="process0->human"/>
+<path d="M416,264 L168,264 Q160,264 160,256 L160,248" fill="none" stroke="#2e5aa8" stroke-width="1.25" marker-end="url(#blueshift-fig-dfd-arrow-link)" stroke-linejoin="round" stroke-linecap="round" data-edge="process0->llm"/>
+<path d="M144,248 L144,272 Q144,280 152,280 L416,280" fill="none" stroke="#2e5aa8" stroke-width="1.25" marker-end="url(#blueshift-fig-dfd-arrow-link)" stroke-linejoin="round" stroke-linecap="round" data-edge="llm->process0"/>
+<path d="M624,264 L872,264 Q880,264 880,256 L880,248" fill="none" stroke="#2e5aa8" stroke-width="1.25" marker-end="url(#blueshift-fig-dfd-arrow-link)" stroke-linejoin="round" stroke-linecap="round" data-edge="process0->neo4j"/>
+<path d="M896,248 L896,272 Q896,280 888,280 L624,280" fill="none" stroke="#2e5aa8" stroke-width="1.25" marker-end="url(#blueshift-fig-dfd-arrow-link)" stroke-linejoin="round" stroke-linecap="round" data-edge="neo4j->process0"/>
+<path d="M248,480 L496,480 Q504,480 504,472 L504,392" fill="none" stroke="#2e5aa8" stroke-width="1.25" stroke-dasharray="4 3" marker-end="url(#blueshift-fig-dfd-arrow-link)" stroke-linejoin="round" stroke-linecap="round" data-edge="judge->process0"/>
+<rect x="416" y="24" width="208" height="80" rx="6" fill="#4f5d75" fill-opacity="0.10" stroke="#5c6578"/>
+<text x="426" y="55.75" class="eyebrow" fill="#5c6578">PERSON · OPERATOR</text>
+
+<text x="426" y="66.75" class="name" fill="#2d3142">Human operator</text>
+
+<text x="426" y="80.75" class="sub" fill="#4f5d75">runs shifts, approves</text>
+
+<rect x="40" y="168" width="208" height="80" rx="6" fill="#2d3142" fill-opacity="0.03" stroke="#2d3142" stroke-opacity="0.30"/>
+<text x="50" y="199.75" class="eyebrow" fill="#5c6578">EXTERNAL · MODEL</text>
+
+<text x="50" y="210.75" class="name" fill="#2d3142">Model endpoint</text>
+
+<text x="50" y="224.75" class="sub" fill="#4f5d75">OpenAI-compatible LLM</text>
+
+<rect x="416" y="168" width="208" height="224" rx="6" fill="#eb6c36" fill-opacity="0.10" stroke="#eb6c36"/>
+<text x="426" y="266" class="eyebrow" fill="#5c6578">PROCESS 0</text>
+
+<text x="426" y="277" class="name" fill="#2d3142">BLUESHIFT simulator</text>
+
+<text x="426" y="291" class="sub" fill="#4f5d75">runs a SOC shift as a process</text>
+
+<text x="426" y="302.5" class="sub" fill="#4f5d75">and gates containment</text>
+
+<rect x="792" y="168" width="208" height="80" rx="6" fill="#2d3142" fill-opacity="0.03" stroke="#2d3142" stroke-opacity="0.30"/>
+<text x="802" y="199.75" class="eyebrow" fill="#5c6578">EXTERNAL · GRAPH</text>
+
+<text x="802" y="210.75" class="name" fill="#2d3142">Neo4j coverage graph</text>
+
+<text x="802" y="224.75" class="sub" fill="#4f5d75">optional, falls back to SQLite</text>
+
+<rect x="40" y="456" width="208" height="80" rx="6" fill="#2d3142" fill-opacity="0.02" stroke="#2d3142" stroke-opacity="0.20" stroke-dasharray="4 3"/>
+<text x="50" y="487.75" class="eyebrow" fill="#5c6578">OPTIONAL · PLANNED</text>
+
+<text x="50" y="498.75" class="name" fill="#2d3142">Judge model</text>
+
+<text x="50" y="512.75" class="sub" fill="#4f5d75">ADR-0008, not built</text>
+
+<rect x="464" y="128" width="53.52" height="14" fill="#f5f5f5"/>
+<text x="490.76" y="138" class="label" fill="#2e5aa8" text-anchor="middle">COMMANDS</text>
+
+<rect x="540" y="128" width="58.96" height="14" fill="#f5f5f5"/>
+<text x="569.48" y="138" class="label" fill="#2e5aa8" text-anchor="middle">SNAPSHOTS</text>
+
+<rect x="264" y="248" width="48.08" height="14" fill="#f5f5f5"/>
+<text x="288.04" y="258" class="label" fill="#2e5aa8" text-anchor="middle">PROMPTS</text>
+
+<rect x="252" y="284" width="58.96" height="14" fill="#f5f5f5"/>
+<text x="281.48" y="294" class="label" fill="#2e5aa8" text-anchor="middle">DECISIONS</text>
+
+<rect x="720" y="248" width="64.4" height="14" fill="#f5f5f5"/>
+<text x="752.2" y="258" class="label" fill="#2e5aa8" text-anchor="middle">PROJECTION</text>
+
+<rect x="732" y="284" width="53.52" height="14" fill="#f5f5f5"/>
+<text x="758.76" y="294" class="label" fill="#2e5aa8" text-anchor="middle">COVERAGE</text>
+
+<rect x="348" y="464" width="53.52" height="14" fill="#f5f5f5"/>
+<text x="374.76" y="474" class="label" fill="#2e5aa8" text-anchor="middle">VERDICTS</text>
+</svg>
+
+</div>
+<p class="fig-hint">Swipe sideways to see the full figure.
+</p>
+<div class="legend"><span class="lg-item"><span class="sw" style="background:rgba(79,93,117,0.10);border:1px solid #5c6578"></span>Person who calls it</span><span class="lg-item"><span class="sw" style="background:rgba(45,49,66,0.03);border:1px solid rgba(45,49,66,0.30)"></span>Outside entity</span><span class="lg-item"><span class="sw" style="background:rgba(235,108,54,0.10);border:1px solid #eb6c36"></span>The system</span><span class="lg-item"><span class="sw" style="background:rgba(45,49,66,0.02);border:1px dashed rgba(45,49,66,0.20)"></span>Planned or not live</span><span class="lg-item">
+<svg width="22" height="8" aria-hidden="true">
+<line x1="0" y1="4" x2="22" y2="4" stroke="#2e5aa8" stroke-width="1.25"/></svg>
+Data flow</span><span class="lg-item">
+<svg width="22" height="8" aria-hidden="true">
+<line x1="0" y1="4" x2="22" y2="4" stroke="#2e5aa8" stroke-width="1.25" stroke-dasharray="3 2"/></svg>
+Not live yet</span>
+</div>
+<figcaption>
+<p>Solid lines are live data flows; the dashed flow from the judge model is proposed in ADR-0008 and not built.
+</p>
+<p>YAML content, SQLite, FIELD NOTES and the ops scripts live inside the system and are not shown at this level.
+</p>
+</figcaption>
+</figure>
+</section>
+<section class="view" id="sec-F">
+<figure id="blueshift-fig-erd">
+<div class="view-head"><span class="view-letter" aria-hidden="true">F</span>
+<div>
+<div class="fig-eyebrow">F · ERD level 0
+</div>
+<h2>The records a shift reads, writes and produces
+</h2>
+</div>
+</div>
+<div class="fig-scroll">
+<svg class="fig" viewBox="0 0 1040 560" role="img" aria-labelledby="blueshift-fig-erd-t" xmlns="http://www.w3.org/2000/svg">
+<title id="blueshift-fig-erd-t">ERD level 0: records and relationships</title>
+
+<desc>Eight records with real field names and crow&#x27;s-foot relationships.</desc>
+
+<defs>
+<marker id="blueshift-fig-erd-arrow-muted" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#4f5d75"/></marker>
+
+<marker id="blueshift-fig-erd-arrowstart-muted" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#4f5d75"/></marker>
+
+<marker id="blueshift-fig-erd-arrow-link" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#2e5aa8"/></marker>
+
+<marker id="blueshift-fig-erd-arrowstart-link" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#2e5aa8"/></marker>
+
+<marker id="blueshift-fig-erd-arrow-soft" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#5c6578"/></marker>
+
+<marker id="blueshift-fig-erd-arrowstart-soft" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#5c6578"/></marker>
+
+<marker id="blueshift-fig-erd-arrow-accent" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#eb6c36"/></marker>
+
+<marker id="blueshift-fig-erd-arrowstart-accent" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#eb6c36"/></marker>
+
+<marker id="blueshift-fig-erd-erd-end-one" viewBox="0 0 16 12" markerWidth="20" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,0 V12" fill="none" stroke="#4f5d75" stroke-width="1.25"/></marker>
+
+<marker id="blueshift-fig-erd-erd-end-zero_one" viewBox="0 0 16 12" markerWidth="20" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M12,0 V12" fill="none" stroke="#4f5d75" stroke-width="1.25"/>
+<circle cx="5" cy="6" r="3.5" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.25"/></marker>
+
+<marker id="blueshift-fig-erd-erd-end-many" viewBox="0 0 16 12" markerWidth="20" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M4,6 L16,0 M4,6 L16,12" fill="none" stroke="#4f5d75" stroke-width="1.25"/></marker>
+
+<marker id="blueshift-fig-erd-erd-end-one_many" viewBox="0 0 16 12" markerWidth="20" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,0 V12" fill="none" stroke="#4f5d75" stroke-width="1.25"/>
+<path d="M2,6 L10,0 M2,6 L10,12" fill="none" stroke="#4f5d75" stroke-width="1.25"/></marker>
+
+<marker id="blueshift-fig-erd-erd-end-zero_many" viewBox="0 0 16 12" markerWidth="20" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+<circle cx="4" cy="6" r="3.5" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.25"/>
+<path d="M12,6 L4,0 M12,6 L4,12" fill="none" stroke="#4f5d75" stroke-width="1.25"/></marker>
+
+<marker id="blueshift-fig-erd-erd-start-one" viewBox="0 0 16 12" markerWidth="20" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M6,0 V12" fill="none" stroke="#4f5d75" stroke-width="1.25"/></marker>
+
+<marker id="blueshift-fig-erd-erd-start-zero_one" viewBox="0 0 16 12" markerWidth="20" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M4,0 V12" fill="none" stroke="#4f5d75" stroke-width="1.25"/>
+<circle cx="11" cy="6" r="3.5" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.25"/></marker>
+
+<marker id="blueshift-fig-erd-erd-start-many" viewBox="0 0 16 12" markerWidth="20" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M12,6 L0,0 M12,6 L0,12" fill="none" stroke="#4f5d75" stroke-width="1.25"/></marker>
+
+<marker id="blueshift-fig-erd-erd-start-one_many" viewBox="0 0 16 12" markerWidth="20" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M6,0 V12" fill="none" stroke="#4f5d75" stroke-width="1.25"/>
+<path d="M14,6 L6,0 M14,6 L6,12" fill="none" stroke="#4f5d75" stroke-width="1.25"/></marker>
+
+<marker id="blueshift-fig-erd-erd-start-zero_many" viewBox="0 0 16 12" markerWidth="20" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto">
+<circle cx="12" cy="6" r="3.5" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.25"/>
+<path d="M4,6 L12,0 M4,6 L12,12" fill="none" stroke="#4f5d75" stroke-width="1.25"/></marker>
+</defs>
+
+<path d="M520,104 L520,168" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-start="url(#blueshift-fig-erd-erd-start-one)" marker-end="url(#blueshift-fig-erd-erd-end-one_many)" stroke-linejoin="round" stroke-linecap="round" data-edge="scenario->alert"/>
+<path d="M416,208 L248,208" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-start="url(#blueshift-fig-erd-erd-start-many)" marker-end="url(#blueshift-fig-erd-erd-end-one)" stroke-linejoin="round" stroke-linecap="round" data-edge="alert->playbook"/>
+<path d="M520,248 L520,312" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-start="url(#blueshift-fig-erd-erd-start-one)" marker-end="url(#blueshift-fig-erd-erd-end-one)" stroke-linejoin="round" stroke-linecap="round" data-edge="alert->case"/>
+<path d="M416,352 L248,352" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-start="url(#blueshift-fig-erd-erd-start-one)" marker-end="url(#blueshift-fig-erd-erd-end-zero_one)" stroke-linejoin="round" stroke-linecap="round" data-edge="case->approval"/>
+<path d="M520,392 L520,456" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-start="url(#blueshift-fig-erd-erd-start-many)" marker-end="url(#blueshift-fig-erd-erd-end-one)" stroke-linejoin="round" stroke-linecap="round" data-edge="case->runrecord"/>
+<path d="M416,496 L248,496" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-start="url(#blueshift-fig-erd-erd-start-one)" marker-end="url(#blueshift-fig-erd-erd-end-one)" stroke-linejoin="round" stroke-linecap="round" data-edge="runrecord->report"/>
+<path d="M624,496 L792,496" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-start="url(#blueshift-fig-erd-erd-start-one)" marker-end="url(#blueshift-fig-erd-erd-end-one_many)" stroke-linejoin="round" stroke-linecap="round" data-edge="runrecord->kbentry"/>
+<rect x="416" y="24" width="208" height="80" rx="6" fill="#2d3142" fill-opacity="0.03" stroke="#2d3142" stroke-opacity="0.30"/>
+<text x="426" y="50" class="eyebrow" fill="#5c6578">EXTERNAL · CONTENT</text>
+
+<text x="426" y="61" class="name" fill="#2d3142">Scenario</text>
+
+<text x="426" y="75" class="key" fill="#2d3142">id · name · company · alerts</text>
+
+<text x="426" y="86.5" class="sub" fill="#4f5d75">loaded from scenarios.yaml</text>
+
+<rect x="416" y="168" width="208" height="80" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="426" y="194" class="eyebrow" fill="#5c6578">STEP · 1 OPENED</text>
+
+<text x="426" y="205" class="name" fill="#2d3142">Alert</text>
+
+<text x="426" y="219" class="key" fill="#2d3142">id · severity · entity · mitre</text>
+
+<text x="426" y="230.5" class="sub" fill="#4f5d75">one case per alert</text>
+
+<rect x="40" y="168" width="208" height="80" rx="6" fill="#2d3142" fill-opacity="0.03" stroke="#2d3142" stroke-opacity="0.30"/>
+<text x="50" y="194" class="eyebrow" fill="#5c6578">EXTERNAL · CONTENT</text>
+
+<text x="50" y="205" class="name" fill="#2d3142">Playbook</text>
+
+<text x="50" y="219" class="key" fill="#2d3142">name · priority · allowed_actions</text>
+
+<text x="50" y="230.5" class="sub" fill="#4f5d75">selected per alert</text>
+
+<rect x="416" y="312" width="208" height="80" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="426" y="338" class="eyebrow" fill="#5c6578">STEP · 2 TRACKED</text>
+
+<text x="426" y="349" class="name" fill="#2d3142">Case</text>
+
+<text x="426" y="363" class="key" fill="#2d3142">id · alert_id · stage · outcome</text>
+
+<text x="426" y="374.5" class="sub" fill="#4f5d75">timeline and approval</text>
+
+<rect x="40" y="312" width="208" height="80" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="50" y="338" class="eyebrow" fill="#5c6578">STEP · 3 DECIDED</text>
+
+<text x="50" y="349" class="name" fill="#2d3142">ApprovalRecord</text>
+
+<text x="50" y="363" class="key" fill="#2d3142">status · by · rationale · at</text>
+
+<text x="50" y="374.5" class="sub" fill="#4f5d75">human or auto decision</text>
+
+<rect x="40" y="456" width="208" height="80" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="50" y="482" class="eyebrow" fill="#5c6578">STEP · 4 WRITTEN</text>
+
+<text x="50" y="493" class="name" fill="#2d3142">Report</text>
+
+<text x="50" y="507" class="key" fill="#2d3142">executive_summary · findings</text>
+
+<text x="50" y="518.5" class="sub" fill="#4f5d75">after-action review</text>
+
+<rect x="416" y="456" width="208" height="80" rx="6" fill="#eb6c36" fill-opacity="0.10" stroke="#eb6c36"/>
+<text x="426" y="482" class="eyebrow" fill="#5c6578">MAIN OUTPUT</text>
+
+<text x="426" y="493" class="name" fill="#2d3142">RunRecord</text>
+
+<text x="426" y="507" class="key" fill="#2d3142">run_id · kind · status · metrics</text>
+
+<text x="426" y="518.5" class="sub" fill="#4f5d75">saved in SQLite</text>
+
+<rect x="792" y="456" width="208" height="80" rx="6" fill="#2d3142" fill-opacity="0.05" stroke="#4f5d75"/>
+<text x="802" y="482" class="eyebrow" fill="#5c6578">STORE</text>
+
+<text x="802" y="493" class="name" fill="#2d3142">KBEntry</text>
+
+<text x="802" y="507" class="key" fill="#2d3142">id · kind · status · outcome</text>
+
+<text x="802" y="518.5" class="sub" fill="#4f5d75">FIELD NOTES memory</text>
+
+<rect x="524" y="128" width="53.52" height="14" fill="#f5f5f5"/>
+<text x="550.76" y="138" class="label" fill="#4f5d75" text-anchor="middle">CONTAINS</text>
+
+<rect x="316" y="192" width="31.76" height="14" fill="#f5f5f5"/>
+<text x="331.88" y="202" class="label" fill="#4f5d75" text-anchor="middle">USES</text>
+
+<rect x="524" y="272" width="37.2" height="14" fill="#f5f5f5"/>
+<text x="542.6" y="282" class="label" fill="#4f5d75" text-anchor="middle">OPENS</text>
+
+<rect x="308" y="336" width="48.08" height="14" fill="#f5f5f5"/>
+<text x="332.04" y="346" class="label" fill="#4f5d75" text-anchor="middle">RECORDS</text>
+
+<rect x="524" y="416" width="53.52" height="14" fill="#f5f5f5"/>
+<text x="550.76" y="426" class="label" fill="#4f5d75" text-anchor="middle">SAVED IN</text>
+
+<rect x="304" y="480" width="53.52" height="14" fill="#f5f5f5"/>
+<text x="330.76" y="490" class="label" fill="#4f5d75" text-anchor="middle">PRODUCES</text>
+
+<rect x="684" y="480" width="48.08" height="14" fill="#f5f5f5"/>
+<text x="708.04" y="490" class="label" fill="#4f5d75" text-anchor="middle">INGESTS</text>
+</svg>
+
+</div>
+<p class="fig-hint">Swipe sideways to see the full figure.
+</p>
+<div class="legend"><span class="lg-item"><span class="sw" style="background:rgba(45,49,66,0.03);border:1px solid rgba(45,49,66,0.30)"></span>Lives outside</span><span class="lg-item"><span class="sw" style="background:#ffffff;border:1px solid #2d3142"></span>Built in each run</span><span class="lg-item"><span class="sw" style="background:rgba(235,108,54,0.10);border:1px solid #eb6c36"></span>Main output</span><span class="lg-item"><span class="sw" style="background:rgba(45,49,66,0.05);border:1px solid #4f5d75"></span>Held by the system</span><span class="lg-item">
+<svg width="22" height="8" aria-hidden="true">
+<line x1="0" y1="4" x2="22" y2="4" stroke="#4f5d75" stroke-width="1.25"/></svg>
+Internal</span><span class="lg-item">
+<svg width="28" height="12" aria-hidden="true">
+<line x1="0" y1="6" x2="12" y2="6" stroke="#4f5d75" stroke-width="1.25"/>
+<path d="M16,6 L28,1 M16,6 L28,11" fill="none" stroke="#4f5d75" stroke-width="1.25"/>
+<path d="M12,1 V11" fill="none" stroke="#4f5d75" stroke-width="1.25"/></svg>
+Crow's foot: one / many</span><span class="lg-item">
+<svg width="28" height="12" aria-hidden="true">
+<circle cx="6" cy="6" r="3.5" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1.25"/>
+<path d="M14,1 V11" fill="none" stroke="#4f5d75" stroke-width="1.25"/></svg>
+Circle: optional</span>
+</div>
+<figcaption>
+<p>Shading shows where a record lives: content files (external), built in each run (step), held by the system (store). Crow&#x27;s feet mark many; a circle marks optional.
+</p>
+<p>Embedded lists such as timeline entries and metrics are left out.
+</p>
+</figcaption>
+</figure>
+</section>
+<p class="aside">The runbook is authoritative; FIELD NOTES are advisory evidence, and no agent can verify its own memory.
+</p>
+<section class="view appendix" id="sec-G">
+<div class="view-head"><span class="view-letter" aria-hidden="true">G</span>
+<div>
+<div class="fig-eyebrow">G · Framework
+</div>
+<h2>LangGraph shapes the case lifecycle
+</h2>
+</div>
+</div>
+<p>LangGraph is the agent framework behind the case lifecycle. It provides the StateGraph, conditional edges, the checkpointer and the interrupt/resume handshake; this repository keeps the stage rules, the role allowlists, the playbook library and the approval policy.
+</p>
+<figure id="blueshift-fig-a7">
+<div class="fig-eyebrow">Framework boundary
+</div>
+<h3>What LangGraph runs and what the project keeps
+</h3>
+<div class="fig-scroll">
+<svg class="fig" viewBox="0 0 1040 572" role="img" aria-labelledby="blueshift-fig-a7-t" xmlns="http://www.w3.org/2000/svg">
+<title id="blueshift-fig-a7-t">LangGraph boundary: case graph, helpers and outputs</title>
+
+<desc>The case graph and its helper nodes inside a boundary, with the alert as input and the closed case and after-action report as outputs.</desc>
+
+<defs>
+<marker id="blueshift-fig-a7-arrow-muted" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#4f5d75"/></marker>
+
+<marker id="blueshift-fig-a7-arrowstart-muted" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#4f5d75"/></marker>
+
+<marker id="blueshift-fig-a7-arrow-link" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#2e5aa8"/></marker>
+
+<marker id="blueshift-fig-a7-arrowstart-link" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#2e5aa8"/></marker>
+
+<marker id="blueshift-fig-a7-arrow-soft" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#5c6578"/></marker>
+
+<marker id="blueshift-fig-a7-arrowstart-soft" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#5c6578"/></marker>
+
+<marker id="blueshift-fig-a7-arrow-accent" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M0,1 L10,5 L0,9 z" fill="#eb6c36"/></marker>
+
+<marker id="blueshift-fig-a7-arrowstart-accent" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+<path d="M10,1 L0,5 L10,9 z" fill="#eb6c36"/></marker>
+</defs>
+
+<rect x="294" y="26" width="452" height="388" rx="10" fill="none" stroke="#5c6578" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="296" y="18" class="eyebrow" fill="#5c6578">Runs in LangGraph</text>
+
+<path d="M140,116 L140,196 Q140,204 148,204 L304,204" fill="none" stroke="#2e5aa8" stroke-width="1.25" marker-end="url(#blueshift-fig-a7-arrow-link)" stroke-linejoin="round" stroke-linecap="round" data-edge="alert->graph"/>
+<path d="M472,204 L512,204 Q520,204 520,196 L520,100 Q520,92 528,92 L568,92" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-end="url(#blueshift-fig-a7-arrow-muted)" stroke-linejoin="round" stroke-linecap="round" data-edge="graph->nodes"/>
+<path d="M472,220 L568,220" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-end="url(#blueshift-fig-a7-arrow-muted)" stroke-linejoin="round" stroke-linecap="round" data-edge="graph->routes"/>
+<path d="M404,260 L404,340 Q404,348 412,348 L568,348" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-end="url(#blueshift-fig-a7-arrow-muted)" stroke-linejoin="round" stroke-linecap="round" data-edge="graph->checkpoint"/>
+<path d="M388,260 L388,468" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-end="url(#blueshift-fig-a7-arrow-muted)" stroke-linejoin="round" stroke-linecap="round" data-edge="graph->case"/>
+<path d="M420,260 L420,268 Q420,276 428,276 L744,276 Q752,276 752,284 L752,484 Q752,492 744,492 L736,492" fill="none" stroke="#4f5d75" stroke-width="1.25" marker-end="url(#blueshift-fig-a7-arrow-muted)" stroke-linejoin="round" stroke-linecap="round" data-edge="graph->report"/>
+<rect x="40" y="36" width="168" height="80" rx="6" fill="#2d3142" fill-opacity="0.03" stroke="#2d3142" stroke-opacity="0.30"/>
+<text x="50" y="62" class="eyebrow" fill="#5c6578">INPUT</text>
+
+<text x="50" y="73" class="name" fill="#2d3142">Alert</text>
+
+<text x="50" y="87" class="sub" fill="#4f5d75">scenario event</text>
+
+<text x="50" y="98.5" class="sub" fill="#4f5d75">severity, entity</text>
+
+<rect x="304" y="180" width="168" height="80" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="314" y="211.75" class="eyebrow" fill="#5c6578">COORDINATOR</text>
+
+<text x="314" y="222.75" class="name" fill="#2d3142">Case graph</text>
+
+<text x="314" y="236.75" class="sub" fill="#4f5d75">LangGraph StateGraph</text>
+
+<rect x="568" y="36" width="168" height="80" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="578" y="67.75" class="eyebrow" fill="#5c6578">HELPER</text>
+
+<text x="578" y="78.75" class="name" fill="#2d3142">Stage nodes</text>
+
+<text x="578" y="92.75" class="sub" fill="#4f5d75">triage to review</text>
+
+<rect x="568" y="180" width="168" height="80" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="578" y="211.75" class="eyebrow" fill="#5c6578">HELPER</text>
+
+<text x="578" y="222.75" class="name" fill="#2d3142">Conditional routes</text>
+
+<text x="578" y="236.75" class="sub" fill="#4f5d75">false positive, approval</text>
+
+<rect x="568" y="324" width="168" height="80" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="578" y="355.75" class="eyebrow" fill="#5c6578">HELPER</text>
+
+<text x="578" y="366.75" class="name" fill="#2d3142">MemorySaver</text>
+
+<text x="578" y="380.75" class="sub" fill="#4f5d75">checkpoint per case</text>
+
+<rect x="304" y="468" width="168" height="80" rx="6" fill="#eb6c36" fill-opacity="0.10" stroke="#eb6c36"/>
+<text x="314" y="499.75" class="eyebrow" fill="#5c6578">OUTPUT</text>
+
+<text x="314" y="510.75" class="name" fill="#2d3142">Closed case</text>
+
+<text x="314" y="524.75" class="sub" fill="#4f5d75">outcome and timeline</text>
+
+<rect x="568" y="468" width="168" height="80" rx="6" fill="#ffffff" stroke="#2d3142"/>
+<text x="578" y="499.75" class="eyebrow" fill="#5c6578">OUTPUT</text>
+
+<text x="578" y="510.75" class="name" fill="#2d3142">After-action report</text>
+
+<text x="578" y="524.75" class="sub" fill="#4f5d75">findings, recommendations</text>
+
+<text x="312" y="56" class="sub" fill="#4f5d75">· LangGraph runs these</text>
+
+<text x="312" y="68" class="sub" fill="#4f5d75">· nodes and edges</text>
+
+<rect x="204" y="184" width="37.2" height="14" fill="#f5f5f5"/>
+<text x="222.6" y="194" class="label" fill="#2e5aa8" text-anchor="middle">ALERT</text>
+
+<rect x="524" y="140" width="37.2" height="14" fill="#f5f5f5"/>
+<text x="542.6" y="150" class="label" fill="#4f5d75" text-anchor="middle">STATE</text>
+
+<rect x="500" y="224" width="37.2" height="14" fill="#f5f5f5"/>
+<text x="518.6" y="234" class="label" fill="#4f5d75" text-anchor="middle">EDGES</text>
+
+<rect x="468" y="328" width="37.2" height="14" fill="#f5f5f5"/>
+<text x="486.6" y="338" class="label" fill="#4f5d75" text-anchor="middle">SAVES</text>
+
+<rect x="392" y="356" width="42.64" height="14" fill="#f5f5f5"/>
+<text x="413.32" y="366" class="label" fill="#4f5d75" text-anchor="middle">CLOSES</text>
+
+<rect x="564" y="280" width="42.64" height="14" fill="#f5f5f5"/>
+<text x="585.32" y="290" class="label" fill="#4f5d75" text-anchor="middle">REPORT</text>
+</svg>
+
+</div>
+<p class="fig-hint">Swipe sideways to see the full figure.
+</p>
+<div class="legend"><span class="lg-item"><span class="sw" style="background:rgba(45,49,66,0.03);border:1px solid rgba(45,49,66,0.30)"></span>Outside the boundary</span><span class="lg-item"><span class="sw" style="background:#ffffff;border:1px solid #2d3142"></span>Node the framework runs</span><span class="lg-item"><span class="sw" style="background:rgba(235,108,54,0.10);border:1px solid #eb6c36"></span>Main output</span><span class="lg-item">
+<svg width="22" height="8" aria-hidden="true">
+<line x1="0" y1="4" x2="22" y2="4" stroke="#2e5aa8" stroke-width="1.25"/></svg>
+Crosses the system edge</span><span class="lg-item">
+<svg width="22" height="8" aria-hidden="true">
+<line x1="0" y1="4" x2="22" y2="4" stroke="#4f5d75" stroke-width="1.25"/></svg>
+Internal flow</span><span class="lg-item"><span class="sw" style="background:none;border:1px dashed #5c6578"></span>Runs in LangGraph</span>
+</div>
+<figcaption>
+<p>The dashed boundary is what LangGraph runs: the case graph, stage nodes, routes and checkpointer. The project keeps the stage rules, the playbook library and the approval policy.
+</p>
+</figcaption>
+</figure>
+<h3>What LangGraph provides
+</h3>
+<div class="table-wrap">
+<table class="grid-table">
+<thead>
+<tr><th scope="col">Provides</th><th scope="col">How the project uses it</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-label="Provides">StateGraph</td><td data-label="How the project uses it">One node per case stage, compiled once per engine and keyed by case id.</td>
+</tr>
+<tr><td data-label="Provides">Conditional edges</td><td data-label="How the project uses it">False-positive close, approval vs auto containment, denial to review.</td>
+</tr>
+<tr><td data-label="Provides">interrupt / resume</td><td data-label="How the project uses it">The human approval gate pauses the case and resumes with the decision.</td>
+</tr>
+<tr><td data-label="Provides">MemorySaver checkpointer</td><td data-label="How the project uses it">Keeps per-case state in memory under a thread id; not shared across processes.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>What the project adds
+</h3>
+<ul><li>A deterministic process layer owns the shift clock, SLA clocks, priority queue and metrics.</li><li>deepagents role agents (L1, L2, IR Lead, SOC Manager) with the RunbookGuard middleware.</li><li>Pydantic-validated YAML content for scenarios, prompts, runbooks and FIELD NOTES.</li>
+</ul>
+<h3>Things to watch
+</h3>
+<ul><li>The checkpointer is in-process memory; a restart loses a paused approval (a shared checkpointer is a Later roadmap item).</li><li>LangGraph changes state and interrupt APIs between minor releases; pin the version in requirements.txt.</li>
+</ul>
+<h3>Version currency
+</h3>
+<p>Checked 2026-12-25 on PyPI: latest release 1.3.6 (2026-12-22). The repository pins langgraph 1.3.5 (2026-12-18).
+</p>
+</section>
+<section class="view appendix" id="sec-H">
+<div class="view-head"><span class="view-letter" aria-hidden="true">H</span>
+<div>
+<div class="fig-eyebrow">H · Operations
+</div>
+<h2>One operator starts a shift on the same machine
+</h2>
+</div>
+</div>
+<p>BLUESHIFT is running locally on the snapshot date 2026-12-21. The scan found a launcher and several command-line jobs, and no deploy files.
+</p>
+<h3>How a shift starts
+</h3>
+<p>The operator runs the local launcher. It starts the web server on the same machine if it is not already up, then opens the dashboard. On macOS the unsigned app wrapper does the same thing by calling that launcher.
+</p>
+<div class="table-wrap">
+<table class="grid-table">
+<thead>
+<tr><th scope="col">Entry</th><th scope="col">Who uses it</th><th scope="col">What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-label="Entry">Local launcher</td><td data-label="Who uses it">Operator</td><td data-label="What it does">Starts the server if needed and opens the dashboard.</td>
+</tr>
+<tr><td data-label="Entry">macOS app wrapper</td><td data-label="Who uses it">Operator</td><td data-label="What it does">Calls the same launcher from a double-click.</td>
+</tr>
+<tr><td data-label="Entry">Manual server start</td><td data-label="Who uses it">Operator</td><td data-label="What it does">Starts the web app directly when the launcher is not used.</td>
+</tr>
+<tr><td data-label="Entry">Eval harness</td><td data-label="Who uses it">Developer</td><td data-label="What it does">Runs scenarios with auto-approval and writes a pass/fail report.</td>
+</tr>
+<tr><td data-label="Entry">Coverage graph CLI</td><td data-label="Who uses it">Developer</td><td data-label="What it does">Rebuilds or queries the optional coverage graph.</td>
+</tr>
+<tr><td data-label="Entry">Knowledge CLI</td><td data-label="Who uses it">Developer</td><td data-label="What it does">Seeds, searches or updates FIELD NOTES.</td>
+</tr>
+<tr><td data-label="Entry">Coverage analysis</td><td data-label="Who uses it">Developer</td><td data-label="What it does">Builds the coverage ledger and scenario proposals.</td>
+</tr>
+<tr><td data-label="Entry">Proposal materialize</td><td data-label="Who uses it">Developer</td><td data-label="What it does">Writes accepted proposals into the scenario file.</td>
+</tr>
+<tr><td data-label="Entry">Catalog fetch</td><td data-label="Who uses it">Developer</td><td data-label="What it does">Rebuilds the local ATT&amp;CK catalog from public STIX files.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>Where it runs
+</h3>
+<ul><li><strong>Running locally (2026-12-21):</strong> the dashboard and API serve one operator on the same machine. Localhost is the trust boundary.</li><li>There is no container, cluster or hosted environment in the repository.</li><li>A shared checkpointer and a containerized deployment are Later roadmap items.</li>
+</ul>
+</section>
+<section class="view appendix" id="sec-I">
+<div class="view-head"><span class="view-letter" aria-hidden="true">I</span>
+<div>
+<div class="fig-eyebrow">I · Failure and fallback
+</div>
+<h2>The shift keeps going when a helper fails
+</h2>
+</div>
+</div>
+<p>The simulator is built to finish a shift even when the model, the optional graph, or a report call fails. Some live state does not survive a restart.
+</p>
+<h3>What fails and what happens next
+</h3>
+<div class="table-wrap">
+<table class="grid-table">
+<thead>
+<tr><th scope="col">What fails</th><th scope="col">What the system does</th><th scope="col">What the operator sees</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-label="What fails">Model timeout or error</td><td data-label="What the system does">Retries twice, then uses a playbook decision so the case continues.</td><td data-label="What the operator sees">A feed line that the agent hit an error and used the runbook fallback.</td>
+</tr>
+<tr><td data-label="What fails">Model skips the decision tool</td><td data-label="What the system does">Triage escalates; investigation proposes a playbook action; the manager advises approve.</td><td data-label="What the operator sees">A decision line marked as fallback.</td>
+</tr>
+<tr><td data-label="What fails">After-action model call fails</td><td data-label="What the system does">Writes a deterministic summary from the shift metrics.</td><td data-label="What the operator sees">A report marked as generated by the fallback.</td>
+</tr>
+<tr><td data-label="What fails">Neo4j missing or unreachable</td><td data-label="What the system does">Coverage analytics switch to SQLite and keep the same result shapes.</td><td data-label="What the operator sees">Coverage views still answer; graph-only extras are reduced.</td>
+</tr>
+<tr><td data-label="What fails">Server restart during approval</td><td data-label="What the system does">In-memory checkpoints are lost, so a paused approval cannot resume.</td><td data-label="What the operator sees">The waiting case is gone; completed runs remain in history.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>What survives a restart
+</h3>
+<ul><li>Completed, cancelled and error runs stay in SQLite, with FIELD NOTES ingested from those runs.</li><li>YAML content, the ATT&amp;CK catalog and verified notes stay on disk.</li><li>A paused human approval does not survive a restart, because the case checkpointer lives in process memory.</li><li>The Neo4j graph is a projection: it can be rebuilt from the files of record when the database is back.</li>
+</ul>
+</section>
+<section class="view appendix" id="sec-J">
+<div class="view-head"><span class="view-letter" aria-hidden="true">J</span>
+<div>
+<div class="fig-eyebrow">J · Quality gates
+</div>
+<h2>Unit tests in CI, plus an optional eval harness
+</h2>
+</div>
+</div>
+<p>The repository checks contracts with 42 unit tests on every push and pull request. A separate eval harness can score live scenario runs against thresholds.
+</p>
+<h3>What is gated
+</h3>
+<div class="table-wrap">
+<table class="grid-table">
+<thead>
+<tr><th scope="col">Gate</th><th scope="col">How it runs</th><th scope="col">What it enforces</th>
+</tr>
+</thead>
+<tbody>
+<tr><td data-label="Gate">Unit tests</td><td data-label="How it runs">CI installs the pinned packages and runs the unittest discover command on Python 3.14.</td><td data-label="What it enforces">42 tests covering catalog, playbooks, authorization, schemas, store, knowledge base and coverage fallback.</td>
+</tr>
+<tr><td data-label="Gate">Eval harness</td><td data-label="How it runs">A developer runs the eval script. Default thresholds require every case to close and allow zero unapproved disruptive actions.</td><td data-label="What it enforces">SLA, triage accuracy and runbook floors default to zero unless the caller raises them.</td>
+</tr>
+<tr><td data-label="Gate">Live graph tests</td><td data-label="How it runs">Optional. They run only when the operator opts in.</td><td data-label="What it enforces">Rebuild and live coverage checks against Neo4j.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>What the gates do not cover
+</h3>
+<ul><li>CI does not run the eval harness, so model quality is not a merge gate.</li><li>Default eval floors for SLA, triage accuracy and runbook adherence are zero; the example command in the harness docstring is stricter than the default.</li><li>There are no login or session tests, because the app has no authentication.</li><li>Live Neo4j checks stay off unless opted in; the unit suite uses the SQLite fallback.</li>
+</ul>
+</section>
+<footer>
+<p><strong>Sources.</strong> Built from the blueshift repository snapshot dated 2026-12-21 (ref main, commit b00a983).
+</p>
+<p><a href="https://docs.langchain.com/oss/python/langgraph/overview">LangGraph documentation</a> · <a href="https://github.com/langchain-ai/deepagents">deepagents on GitHub</a>
+</p>
+<p>2026-12-27
+</p>
+</footer>
+</main>
+</body>
+</html>
