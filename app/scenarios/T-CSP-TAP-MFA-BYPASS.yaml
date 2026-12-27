@@ -1,0 +1,213 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the December 2026 Dicker Data Microsoft CSP management environment breach,
+# stages 1–2: compromised CSP management / application credentials from untrusted external
+# infrastructure followed by unauthorized Temporary Access Pass (TAP) issuance and
+# redemption to bypass enforced phishing-resistant MFA across CSP admin accounts.
+# Fictional cloud distributor analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-CSP-TAP-MFA-BYPASS:
+  id: T-CSP-TAP-MFA-BYPASS
+  name: Compromised CSP management credentials and Temporary Access Pass MFA bypass
+  company: Southern Cross Cloud Distribution
+  profile: 640 staff · ANZ Microsoft CSP distributor · Entra ID Partner Center, GDAP management tenant, Azure CLI, Sentinel
+  brief: Overnight, scripted Azure CLI and Python sign-ins hit the CSP management tenant from foreign ASNs. Directory audit then shows Temporary Access Passes issued and redeemed for privileged CSP admin accounts that normally enforce FIDO2 MFA.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    ENTRA-CSP-MGMT-01:
+      owner: Cloud Operations
+      criticality: critical
+      os: Microsoft Entra ID
+      services: CSP management tenant, Partner Center GDAP broker, Conditional Access
+    APP-CSP-PROVISIONER:
+      owner: Cloud Operations
+      criticality: critical
+      os: Entra ID application
+      services: Partner provisioning automation, privileged directory API permissions
+    AUTH-POLICY-TAP:
+      owner: Identity
+      criticality: critical
+      os: Entra ID Authentication Methods
+      services: Temporary Access Pass (TAP) policy, FIDO2 enforcement, Conditional Access
+    CA-ADMIN-NET-01:
+      owner: Security Engineering
+      criticality: high
+      os: Entra ID Conditional Access
+      services: Approved corporate egress policy for CSP administrators
+  users:
+    r.patel:
+      name: Rohan Patel
+      dept: Cloud Operations
+      role: Lead CSP Administrator
+      mfa: fido2
+      notes: Holds GDAP admin roles across partner tenants; on weekend leave since Friday 18:00
+    c.mitchell:
+      name: Claire Mitchell
+      dept: Identity
+      role: Entra ID Authentication Admin
+      mfa: fido2
+      notes: Authorised to issue TAPs only via approved ServiceNow onboarding tickets
+    t.nguyen:
+      name: Tien Nguyen
+      dept: Cloud Operations
+      role: CSP Support Engineer
+      mfa: fido2
+      notes: Performs scheduled partner license provisioning from corporate Sydney egress
+    sp-csp-provisioner:
+      name: CSP Provisioning Automation
+      dept: Cloud Operations
+      role: Service principal
+      mfa: none
+      notes: App ID 6b2d9a41-3e18-4f22-9c71-8e04a1b5d309; normally authenticates only from 198.51.100.14
+  iocs:
+    38.179.74.42:
+      verdict: malicious
+      note: External host authenticating with compromised CSP application credentials via python-requests
+      mitre:
+      - T1078.004
+      - T1199
+    149.126.93.18:
+      verdict: malicious
+      note: External host redeeming unauthorized Temporary Access Pass via Azure CLI (04b07795-8ddb-461a-bbee-02f9e1bf7b46)
+      mitre:
+      - T1556.006
+      - T1078.004
+    154.64.155.77:
+      verdict: malicious
+      note: External host querying Partner Center GDAP relationships with curl/8.21.0
+      mitre:
+      - T1087.004
+      - T1199
+    198.51.100.14:
+      verdict: benign
+      note: Approved Sydney corporate egress NAT for CSP administration and provisioning
+      mitre: []
+  alerts:
+  - id: ALT-32000
+    title: CSP provisioning application sign-in from unapproved external ASN
+    source: Entra ID · Service principal sign-in logs
+    severity: high
+    entity: sp-csp-provisioner
+    entity_type: user
+    signal: Privileged CSP management application authenticated outside corporate egress using scripted Python client
+    evidence:
+    - 02:14 Service principal sp-csp-provisioner signed in from 38.179.74.42 (ASN outside AU/NZ corporate baseline)
+    - User agent python-requests/2.34.2; baseline traffic originates exclusively from 198.51.100.14
+    - Application holds privileged directory authentication method management permissions
+    - No scheduled maintenance or credential rotation ticket open for Cloud Operations
+    ground_truth: true_positive
+    attack_type: Compromised CSP application credentials
+    arrival_min: 0
+    recommended_action:
+      action: rotate_access_key
+      target: sp-csp-provisioner
+    mitre:
+    - T1078.004
+    - T1199
+  - id: ALT-32001
+    title: Unauthorized Temporary Access Pass (TAP) created for Lead CSP Administrator
+    source: Entra ID · Directory audit
+    severity: critical
+    entity: r.patel
+    entity_type: user
+    signal: Single-use TAP registered on a FIDO2-enforced CSP admin account outside change window
+    evidence:
+    - 02:19 Audit 'Admin registered security info' — Temporary Access Pass created for r.patel (lifetime 60 min)
+    - Initiating identity sp-csp-provisioner from IP 38.179.74.42 via Python-urllib/3.12
+    - No ServiceNow onboarding or account-recovery ticket exists; c.mitchell did not approve issuance
+    - r.patel is on weekend leave and has had no interactive sign-ins since Friday 17:45
+    ground_truth: true_positive
+    attack_type: MFA bypass preparation via Temporary Access Pass
+    arrival_min: 6
+    recommended_action:
+      action: disable_user
+      target: r.patel
+    mitre:
+    - T1556.006
+    - T1098
+  - id: ALT-32002
+    title: Temporary Access Pass redeemed via Microsoft Azure CLI from external IP
+    source: Entra ID · Interactive sign-in logs
+    severity: critical
+    entity: r.patel
+    entity_type: user
+    signal: Enforced FIDO2 MFA bypassed via TAP redemption on Azure CLI from untrusted network
+    evidence:
+    - 02:21 Interactive sign-in for r.patel satisfied MFA claim using TemporaryAccessPass from 149.126.93.18
+    - Target application Microsoft Azure CLI (04b07795-8ddb-461a-bbee-02f9e1bf7b46)
+    - User agent curl/7.88.1 followed by Azure CLI token exchange; normal device is corporate-managed macOS with FIDO2
+    - Conditional Access location restriction was not enforced for TAP bootstrap sessions
+    ground_truth: true_positive
+    attack_type: MFA bypass via Temporary Access Pass
+    arrival_min: 11
+    recommended_action:
+      action: reset_credentials
+      target: r.patel
+    mitre:
+    - T1556.006
+    - T1078.004
+  - id: ALT-32003
+    title: Rapid enumeration of Partner Center Default GDAP relationships
+    source: Microsoft Graph activity logs
+    severity: high
+    entity: ENTRA-CSP-MGMT-01
+    entity_type: host
+    signal: TAP-authenticated CSP admin session enumerating delegated admin relationships across partner tenants
+    evidence:
+    - 02:24–02:29 62 GET requests to /tenantRelationships/delegatedAdminRelationships from 154.64.155.77
+    - User agent curl/8.21.0; session token correlates to r.patel TAP sign-in at 02:21
+    - Filtered specifically for active Default GDAP relationships holding Global Administrator or Privileged Role Administrator
+    - Normal Partner Center queries occur via browser from 198.51.100.14 during AU business hours
+    ground_truth: true_positive
+    attack_type: Delegated admin relationship discovery
+    arrival_min: 18
+    recommended_action:
+      action: block_ip
+      target: 154.64.155.77
+    mitre:
+    - T1087.004
+    - T1526
+    - T1199
+  - id: ALT-32004
+    title: Second TAP issuance attempt on CSP Support Engineer account
+    source: Entra ID · Directory audit
+    severity: high
+    entity: t.nguyen
+    entity_type: user
+    signal: Follow-on TAP creation targeting additional GDAP-enabled support account
+    evidence:
+    - 02:33 Audit 'Admin registered security info' — Temporary Access Pass created for t.nguyen
+    - Initiated by r.patel session from 149.126.93.18 using Mozilla/5.0 (X11; Linux x86_64; rv:120.0) Gecko/20100101 Firefox/120.0
+    - t.nguyen confirmed out-of-band he did not request a TAP or device enrollment
+    - Indicates expansion of MFA-bypassed foothold across multiple CSP operator identities
+    ground_truth: true_positive
+    attack_type: Secondary TAP MFA bypass
+    arrival_min: 27
+    recommended_action:
+      action: disable_user
+      target: t.nguyen
+    mitre:
+    - T1556.006
+    - T1098
+  - id: ALT-32005
+    title: Scheduled TAP issuance for new hire laptop FIDO2 enrollment
+    source: Entra ID · Directory audit
+    severity: low
+    entity: c.mitchell
+    entity_type: user
+    signal: Approved single-use TAP issued during business hours for documented onboarding ticket
+    evidence:
+    - 08:50 Audit 'Admin registered security info' — TAP created for new hire a.brooks (non-privileged role)
+    - Initiated by c.mitchell from 198.51.100.14 with FIDO2 MFA; ServiceNow ticket REQ-9812 approved 08:30
+    - Redeemed 12 minutes later from corporate Sydney office IP to register a corporate YubiKey
+    - Account holds no CSP or GDAP delegated administrative permissions
+    ground_truth: false_positive
+    attack_type: Approved onboarding TAP issuance
+    arrival_min: 48
+    mitre:
+    - T1556.006
