@@ -1,0 +1,213 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on GTIG reporting (May and August 2026) on UNC6671, stages 3–4: a hijacked user
+# session is used for automated bulk collection from SharePoint, OneDrive and connected SaaS,
+# password resets for non-SSO applications, and deletion of security notifications, followed
+# by a data-extortion demand. Mechanics are kept at the reporting level.
+# Fictional analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-SAAS-BULK-EXFIL-DATA-EXTORTION:
+  id: T-SAAS-BULK-EXFIL-DATA-EXTORTION
+  name: Hijacked SSO session bulk SaaS exfiltration and data extortion
+  company: Meridian Ridge Capital
+  profile: 320 staff · private equity · Microsoft 365, Okta, Salesforce, Zendesk, legacy expense portal
+  brief: An investment associate's Microsoft 365 session, already flagged for an unusual sign-in, is reading thousands of SharePoint and OneDrive files through a scripting client. Most events are recorded as file access rather than downloads. Security notification emails are disappearing from her mailbox, and executives then receive an extortion demand threatening to publish stolen data.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    M365-MR-01:
+      owner: IT
+      criticality: critical
+      os: Microsoft 365 (SaaS)
+      services: Exchange Online, SharePoint, OneDrive, Teams
+    CRM-MR-01:
+      owner: Investor Relations
+      criticality: high
+      os: Salesforce (SaaS)
+      services: Investor and customer records
+    EXPENSE-MR-01:
+      owner: Finance
+      criticality: medium
+      os: Legacy expense portal (SaaS)
+      services: Expense reports; local passwords, not integrated with SSO
+    SOC-MR-01:
+      owner: Security
+      criticality: high
+      os: Ubuntu 24.04
+      services: SIEM correlation, data-loss alerts
+  users:
+    e.carter:
+      name: Elena Carter
+      dept: Investments
+      role: Investment associate
+      mfa: push
+      notes: Account flagged for an anomalous SSO session earlier today
+    l.grant:
+      name: Laura Grant
+      dept: Legal
+      role: General counsel
+      mfa: fido2
+      notes: Leads breach assessment and extortion response
+    s.patel:
+      name: Sara Patel
+      dept: Security
+      role: SOC analyst
+      mfa: fido2
+      notes: Triages SaaS audit alerts
+    b.nguyen:
+      name: Bao Nguyen
+      dept: IT
+      role: Microsoft 365 administrator
+      mfa: fido2
+      notes: Runs the approved weekly SharePoint backup
+  iocs:
+    203.0.113.41:
+      verdict: malicious
+      note: Commercial VPN exit associated with the hijacked session
+      mitre:
+      - T1078.004
+      - T1550.004
+    python-requests:
+      verdict: dual-use
+      note: Scripting user agent seen on bulk file access; also used by approved automation
+      mitre:
+      - T1020
+      - T1059.006
+    extortion-notice-sender.example:
+      verdict: malicious
+      note: Fictional sender domain of the extortion demand
+      mitre:
+      - T1657
+    198.51.100.30:
+      verdict: benign
+      note: Approved backup service egress
+      mitre: []
+  alerts:
+  - id: ALT-33500
+    title: Compromised account searches SharePoint for sensitive terms
+    source: M365 · Unified Audit Log
+    severity: medium
+    entity: e.carter
+    entity_type: user
+    signal: User session searches for sensitive documents across multiple SharePoint sites
+    evidence:
+    - 08:22 SharePoint — e.carter searched several deal and legal sites for confidential and personal-identifier terms
+    - Searches originate from 203.0.113.41 on an unmanaged device
+    - User does not normally access most of these sites
+    - Same session was flagged for an anomalous SSO sign-in
+    ground_truth: true_positive
+    attack_type: Sensitive data discovery
+    arrival_min: 5
+    recommended_action:
+      action: disable_user
+      target: e.carter
+    mitre:
+    - T1213.002
+    - T1078.004
+  - id: ALT-33501
+    title: High-volume scripted file access recorded as FileAccessed
+    source: M365 · Unified Audit Log
+    severity: critical
+    entity: M365-MR-01
+    entity_type: host
+    signal: Thousands of SharePoint and OneDrive files accessed in minutes by a scripting client
+    evidence:
+    - 08:30–08:50 Unified Audit Log — 18,400 FileAccessed events and 120 FileDownloaded events for e.carter
+    - User agent python-requests while the client application identifies as Microsoft Office
+    - Source 203.0.113.41; device unmanaged
+    - Volume far exceeds the user's normal daily activity
+    ground_truth: true_positive
+    attack_type: Automated SaaS data exfiltration
+    arrival_min: 30
+    recommended_action:
+      action: disable_user
+      target: e.carter
+    mitre:
+    - T1530
+    - T1020
+    - T1550.004
+    - T1213.002
+  - id: ALT-33502
+    title: CRM records exported through connected SaaS application
+    source: Salesforce · Event Monitoring
+    severity: high
+    entity: CRM-MR-01
+    entity_type: host
+    signal: Same user exports an unusually large set of investor records
+    evidence:
+    - 08:55 Salesforce — e.carter exported investor contact and billing records
+    - Export session established through Okta SSO from 203.0.113.41
+    - No previous CRM exports by this user
+    - Investor relations confirms no export was requested
+    ground_truth: true_positive
+    attack_type: Connected SaaS data theft
+    arrival_min: 40
+    recommended_action:
+      action: disable_user
+      target: e.carter
+    mitre:
+    - T1213
+    - T1567
+  - id: ALT-33503
+    title: Non-SSO application password reset and security emails deleted
+    source: M365 · Exchange Online
+    severity: high
+    entity: e.carter
+    entity_type: mailbox
+    signal: Password-reset and security notification messages deleted from the user's mailbox
+    evidence:
+    - 09:02 legacy expense portal — password reset requested for e.carter
+    - 09:03–09:06 Exchange — password-reset confirmation and MFA change notifications deleted from e.carter's mailbox
+    - A company-wide security alert was also deleted from the same mailbox
+    - Deletions originate from 203.0.113.41
+    ground_truth: true_positive
+    attack_type: Account expansion and concealment
+    arrival_min: 50
+    recommended_action:
+      action: reset_credentials
+      target: e.carter
+    mitre:
+    - T1098
+    - T1070.008
+    - T1114
+  - id: ALT-33504
+    title: Extortion demand threatens publication of stolen data
+    source: Email Security · Gateway
+    severity: critical
+    entity: l.grant
+    entity_type: mailbox
+    signal: External email claims theft of company data and demands cryptocurrency
+    evidence:
+    - 10:15 email from extortion-notice-sender.example sent to executives and legal
+    - Message lists SharePoint, OneDrive and CRM data categories consistent with the morning's access
+    - Sender gives a 72-hour deadline and threatens publication on a leak site
+    - No file encryption or service disruption observed
+    ground_truth: true_positive
+    attack_type: Data theft extortion
+    arrival_min: 120
+    recommended_action:
+      action: quarantine_email
+      target: l.grant
+    mitre:
+    - T1657
+  - id: ALT-33505
+    title: Weekly approved SharePoint backup reads many files
+    source: M365 · Unified Audit Log
+    severity: low
+    entity: b.nguyen
+    entity_type: user
+    signal: Scripting client accesses a large number of SharePoint files
+    evidence:
+    - 11:00 Unified Audit Log — scheduled backup accessed SharePoint files
+    - Source 198.51.100.30, the approved backup service
+    - Activity matches the weekly backup change record owned by b.nguyen
+    - No mailbox deletions or authentication changes
+    ground_truth: false_positive
+    attack_type: Scheduled SaaS backup
+    arrival_min: 165
+    mitre:
+    - T1530
