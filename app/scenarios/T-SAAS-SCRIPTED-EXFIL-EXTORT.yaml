@@ -1,0 +1,186 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the Redact / Falcon (UNC6671) data theft extortion reported by Google Threat
+# Intelligence Group (2026-08-06) and ZachXBT (2026-12-28), stage 4: automated scripting
+# against Microsoft 365 and Okta at machine speed, then an extortion demand that cites
+# stolen file names and a data leak site.
+# Fictional asset manager analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-SAAS-SCRIPTED-EXFIL-EXTORT:
+  id: T-SAAS-SCRIPTED-EXFIL-EXTORT
+  name: Scripted SaaS collection at machine speed followed by a data-extortion demand
+  company: Thamesmere Capital
+  profile: 1,100 staff · asset manager · Microsoft 365, Okta, Sentinel, email gateway with message trace
+  brief: A replayed SSO session is pulling files from SharePoint and Okta with a scripting user agent. By late morning an extortion email names twelve of the documents and points at a leak-site listing.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    M365-CORP-01:
+      owner: IT Collaboration
+      criticality: critical
+      os: Microsoft 365 tenant
+      services: SharePoint Online, OneDrive, Exchange Online, Teams
+    IDP-OKTA-01:
+      owner: Identity & Access
+      criticality: critical
+      os: Okta tenant
+      services: SSO, directory export, system log
+    MBX-CEO:
+      owner: Executive Office
+      criticality: critical
+      os: Exchange Online mailbox
+      services: Chief executive and general counsel correspondence
+    SIEM-01:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Sentinel workspace, SaaS audit ingestion, DLP correlation
+  users:
+    l.harrington:
+      name: Laura Harrington
+      dept: Investment Operations
+      role: Settlement Manager
+      mfa: push
+      notes: Session captured at the passkey portal; account now driving the scripted access
+    j.whitfield:
+      name: James Whitfield
+      dept: Executive Office
+      role: Chief Executive
+      mfa: fido2
+      notes: Recipient of the extortion email at 11:02
+  iocs:
+    203.0.113.77:
+      verdict: malicious
+      note: VPN exit issuing the scripted Graph and SharePoint requests
+      mitre:
+      - T1530
+      - T1078.004
+    203.0.113.131:
+      verdict: malicious
+      note: Second VPN exit used after the first address was blocked
+      mitre:
+      - T1530
+      - T1090
+    python-requests/2.31.0:
+      verdict: suspicious
+      note: User agent on 14,800 SharePoint FileAccessed events; no human client uses it
+      mitre:
+      - T1119
+      - T1213.002
+  alerts:
+  - id: ALT-34200
+    title: Bulk SharePoint FileAccessed events from a scripting user agent
+    source: M365 · Unified audit log
+    severity: critical
+    entity: M365-CORP-01
+    entity_type: host
+    signal: Machine-speed file access across finance document libraries with a python-requests user agent
+    evidence:
+    - 09:30-09:58 14,800 FileAccessed events across six sites and 2,100 unique documents
+    - UserAgent python-requests/2.31.0; every request from 203.0.113.77
+    - No FileDownloaded events; access pattern is enumerate-and-read, not browsing
+    - Volume is roughly 90 times the busiest legitimate hour in the last 30 days
+    ground_truth: true_positive
+    attack_type: Scripted SaaS data collection
+    arrival_min: 90
+    recommended_action:
+      action: disable_user
+      target: l.harrington
+    mitre:
+    - T1530
+    - T1213.002
+    - T1119
+  - id: ALT-34201
+    title: Okta directory export and privileged group listing in six minutes
+    source: Okta · System log
+    severity: high
+    entity: IDP-OKTA-01
+    entity_type: host
+    signal: Bulk user and group export issued from the replayed session
+    evidence:
+    - 10:02 API calls from the l.harrington session export 4,200 user records and every group membership
+    - Groups listed include Finance, Deal Team and M&A Working Group
+    - User agent python-requests/2.31.0; no export job exists in the Okta admin change log
+    ground_truth: true_positive
+    attack_type: Cloud account and group discovery
+    arrival_min: 122
+    mitre:
+    - T1087.004
+    - T1069.003
+  - id: ALT-34202
+    title: Mailbox items exported through Graph from the replayed session
+    source: Microsoft Graph activity logs
+    severity: high
+    entity: MBX-LHARRINGTON
+    entity_type: mailbox
+    signal: Remote mailbox collection from a scripting client
+    evidence:
+    - 10:05-10:20 Graph /messages retrieval of about 2,300 items across l.harrington and three shared finance mailboxes
+    - User agent python-requests/2.31.0 from 203.0.113.77
+    - Retrieval uses message IDs, not search; no mailbox rule or forward was created in this window
+    ground_truth: true_positive
+    attack_type: Remote email collection
+    arrival_min: 125
+    mitre:
+    - T1114.002
+  - id: ALT-34203
+    title: Extortion email cites stolen document names and a leak-site listing
+    source: Email gateway · message trace
+    severity: critical
+    entity: MBX-CEO
+    entity_type: mailbox
+    signal: Demand referencing specific stolen filenames, a leak site and a bitcoin payment deadline
+    evidence:
+    - 11:02 Email to the chief executive and general counsel from a Proton address
+    - Names twelve documents that appear in the 09:30 access set; attaches screenshots of the leak-site listing for the firm
+    - Demands payment in bitcoin within 72 hours and quotes an address
+    - No ransomware or encryption activity on any endpoint
+    ground_truth: true_positive
+    attack_type: Data extortion demand
+    arrival_min: 182
+    recommended_action:
+      action: quarantine_email
+      target: MBX-CEO
+    mitre:
+    - T1657
+    - T1660
+  - id: ALT-34204
+    title: Scripted collection resumes from a second address after the first is blocked
+    source: M365 · Unified audit log
+    severity: high
+    entity: M365-CORP-01
+    entity_type: host
+    signal: Same user agent and session resume from a new VPN exit after the block
+    evidence:
+    - 11:20 FileAccessed events resume from 203.0.113.131 with the same python-requests user agent
+    - Same session identifier and same document set; the earlier address was blocked at 11:10
+    - Session has still not been revoked
+    ground_truth: true_positive
+    attack_type: Continued scripted SaaS collection
+    arrival_min: 200
+    recommended_action:
+      action: block_ip
+      target: 203.0.113.131
+    mitre:
+    - T1530
+    - T1090
+  - id: ALT-34205
+    title: Deal team bulk document access during board-pack window
+    source: M365 · Unified audit log
+    severity: low
+    entity: M365-CORP-01
+    entity_type: host
+    signal: Bulk access by a named user from a managed device during a documented board-pack window
+    evidence:
+    - 13:20 About 3,100 FileAccessed events by a named deal-team member from 198.51.100.24
+    - Browser user agent; managed device; board-pack preparation ticket CHG-2210 open
+    - No access outside the deal-team site library and no external share created
+    ground_truth: false_positive
+    attack_type: Documented board-pack preparation
+    arrival_min: 320
+    mitre:
+    - T1213.002

@@ -1,0 +1,191 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the Redact / Falcon (UNC6671) intrusions described by Google Threat
+# Intelligence Group (2026-08-06), stage 3: SSO session replay from commercial VPN
+# exits, password resets raised for non-SSO applications from the compromised mailbox,
+# and deletion of password-reset confirmations and security notifications.
+# Fictional asset manager analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-SSO-SESSION-REPLAY-NOTICE-SUPPRESSION:
+  id: T-SSO-SESSION-REPLAY-NOTICE-SUPPRESSION
+  name: SSO session replay, non-SSO password resets and deletion of security notices
+  company: Thamesmere Capital
+  profile: 1,100 staff · asset manager · Entra ID, Okta, Microsoft 365, expense platform without SSO, Sentinel
+  brief: The replayed Okta session from the passkey-portal call is still active. Audit shows password resets for a non-SSO expense platform issued from the mailbox, and the security notices that would have told the employee have been deleted.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    MBX-LHARRINGTON:
+      owner: Investment Operations
+      criticality: high
+      os: Exchange Online mailbox
+      services: Settlement correspondence, identity security notices
+    ENTRA-ID-01:
+      owner: Identity & Access
+      criticality: critical
+      os: Microsoft Entra ID
+      services: Conditional Access, sign-in logs, directory audit
+    APP-EXPENSE-01:
+      owner: Finance Systems
+      criticality: high
+      os: SaaS expense platform
+      services: Local password store, no SSO integration, no MFA
+    SIEM-01:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Sentinel workspace, identity and mail audit rules
+  users:
+    l.harrington:
+      name: Laura Harrington
+      dept: Investment Operations
+      role: Settlement Manager
+      mfa: push
+      notes: Password and one-time code entered on the lookalike portal at 08:16
+    d.mensah:
+      name: Daniel Mensah
+      dept: Fund Accounting
+      role: Senior Fund Accountant
+      mfa: fido2
+      notes: Reported the same call at 08:36 without entering credentials
+    t.abara:
+      name: Tobi Abara
+      dept: Treasury
+      role: Treasury Analyst
+      mfa: push
+      notes: Left the firm on Friday; expense platform account pending closure
+  iocs:
+    203.0.113.77:
+      verdict: malicious
+      note: Commercial VPN exit holding the replayed SSO session
+      mitre:
+      - T1550.004
+      - T1078.004
+    203.0.113.91:
+      verdict: malicious
+      note: Second VPN exit used for a blocked sign-in attempt with captured credentials
+      mitre:
+      - T1078.004
+      - T1557
+    198.51.100.24:
+      verdict: benign
+      note: Corporate egress NAT for managed devices
+      mitre: []
+  alerts:
+  - id: ALT-34100
+    title: SSO session reused from a VPN exit with no new MFA prompt
+    source: Entra ID · Sign-in logs
+    severity: high
+    entity: l.harrington
+    entity_type: user
+    signal: Web session token replayed from a new address; same session identifier, no authentication challenge
+    evidence:
+    - 08:52 Graph and SharePoint calls from 203.0.113.77 carry the session issued at 08:17
+    - No new MFA challenge; no device identifier in the corporate inventory
+    - Address is a commercial VPN exit; baseline for this user is 198.51.100.24 on a managed laptop
+    - Token replay continues after the employee has been told to reset her password
+    ground_truth: true_positive
+    attack_type: Web session token replay
+    arrival_min: 52
+    recommended_action:
+      action: reset_credentials
+      target: l.harrington
+    mitre:
+    - T1550.004
+    - T1539
+    - T1078.004
+  - id: ALT-34101
+    title: Password reset for the non-SSO expense platform issued from the mailbox
+    source: M365 · Unified audit log
+    severity: high
+    entity: APP-EXPENSE-01
+    entity_type: host
+    signal: Reset email sent to the mailbox, then confirmation link opened from the VPN exit within a minute
+    evidence:
+    - 09:04 'Send' event from the l.harrington session requesting a password reset for APP-EXPENSE-01
+    - 09:05 Reset confirmation link opened from 203.0.113.77
+    - APP-EXPENSE-01 has no SSO integration and no MFA, so mailbox access alone completes the reset
+    - No ticket exists for this account change
+    ground_truth: true_positive
+    attack_type: Password reset on non-SSO application from compromised mailbox
+    arrival_min: 64
+    recommended_action:
+      action: reset_credentials
+      target: l.harrington
+    mitre:
+    - T1098
+    - T1078.004
+  - id: ALT-34102
+    title: Security notifications and reset confirmations deleted from the mailbox
+    source: M365 · Unified audit log (HardDelete)
+    severity: high
+    entity: MBX-LHARRINGTON
+    entity_type: mailbox
+    signal: Targeted deletion of identity security notices and password-reset confirmations
+    evidence:
+    - 09:06-09:09 Six HardDelete and SoftDelete events on messages from the identity provider and the expense platform
+    - Deletions issued through Graph from 203.0.113.77 using the replayed session
+    - Other mail in the mailbox untouched; only security and reset notices removed
+    - Pattern matches the notice-suppression step reported for UNC6671 intrusions
+    ground_truth: true_positive
+    attack_type: Indicator removal of mailbox security notifications
+    arrival_min: 69
+    mitre:
+    - T1070.008
+    - T1564.008
+  - id: ALT-34103
+    title: Inbox rule moves security-alert mail to an unused folder
+    source: M365 · Unified audit log (New-InboxRule)
+    severity: medium
+    entity: MBX-LHARRINGTON
+    entity_type: mailbox
+    signal: Email hiding rule created for identity and expense-platform senders
+    evidence:
+    - 09:11 New-InboxRule 'Archive security notices' moves mail from the identity provider and expense platform to the RSS Feeds folder
+    - Rule created from 203.0.113.77; no rule exists on this mailbox in the last 12 months
+    ground_truth: true_positive
+    attack_type: Email hiding rule for security notices
+    arrival_min: 71
+    mitre:
+    - T1564.008
+    - T1114.003
+  - id: ALT-34104
+    title: Captured credentials replayed for a second employee from another VPN exit
+    source: Entra ID · Sign-in logs
+    severity: medium
+    entity: d.mensah
+    entity_type: user
+    signal: Sign-in attempt with the captured password blocked by the managed-device requirement
+    evidence:
+    - 09:20 Failed sign-in for d.mensah from 203.0.113.91 (residential proxy pool); password matched
+    - Blocked by Conditional Access device requirement; no MFA prompt raised
+    - d.mensah had reported the 08:31 call and never completed a login
+    ground_truth: true_positive
+    attack_type: Attempted account takeover with captured credentials
+    arrival_min: 80
+    recommended_action:
+      action: block_ip
+      target: 203.0.113.91
+    mitre:
+    - T1078.004
+    - T1557
+  - id: ALT-34105
+    title: Service desk resets a leaver's expense-platform password
+    source: IT service desk · ticket export
+    severity: low
+    entity: t.abara
+    entity_type: user
+    signal: Reset performed from corporate egress under an approved offboarding ticket
+    evidence:
+    - 11:10 Password reset for t.abara on APP-EXPENSE-01 under offboarding ticket REQ-44188
+    - Performed from 198.51.100.24 by the service desk with the caller verified by manager callback
+    - No sign-in from a VPN exit for this account
+    ground_truth: false_positive
+    attack_type: Approved offboarding password reset
+    arrival_min: 190
+    mitre:
+    - T1098

@@ -1,0 +1,170 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the Redact / Falcon (UNC6671) bitcoin extortion payments traced by ZachXBT
+# and reported on 2026-12-28, stages 5-6: payments to flagged addresses, rapid sweeping
+# and consolidation, then a BTC-to-ETH bridge through a cross-chain service.
+# Fictional asset manager analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-BTC-RANSOM-SWEEP-BRIDGE:
+  id: T-BTC-RANSOM-SWEEP-BRIDGE
+  name: Bitcoin ransom collection swept within hours and bridged to Ethereum
+  company: Thamesmere Capital
+  profile: 1,100 staff · asset manager · blockchain analytics, treasury operations, legal hold, Sentinel
+  brief: An on-chain investigator published payment addresses this morning. Two match treasury payments made in December. Both were swept within two hours and the consolidated balance went out through a cross-chain bridge.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    CHAIN-AN-01:
+      owner: Financial Crime
+      criticality: high
+      os: Ubuntu 24.04
+      services: Blockchain analytics, address clustering, exchange and bridge labels
+    TREASURY-OPS-01:
+      owner: Treasury
+      criticality: critical
+      os: Windows 11 24H2
+      services: Settlement wallet operations, payment approvals, banking portals
+    CASE-FC-01:
+      owner: Financial Crime
+      criticality: medium
+      os: Ubuntu 24.04
+      services: Investigation case file, law-enforcement liaison record
+  users:
+    s.ferreira:
+      name: Sofia Ferreira
+      dept: Treasury
+      role: Treasury Operations Lead
+      mfa: fido2
+      notes: Made the December settlement payments under an executive instruction
+    m.oyelaran:
+      name: Michael Oyelaran
+      dept: Financial Crime
+      role: Financial Crime Analyst
+      mfa: fido2
+      notes: Runs the blockchain analytics platform and freeze requests
+  iocs:
+    bc1qd5s3sanaf8zs337pqx0hp6xcue7qll7vaclr0n:
+      verdict: malicious
+      note: Payment address published by ZachXBT on 2026-12-28; received 21.06 BTC on 2026-12-06
+      mitre:
+      - T1657
+    bc1q5yk4jdy73zcazwpqk938ah3sh7uu22tzfu0vc6:
+      verdict: malicious
+      note: Published address; received 148.02 BTC on 2026-12-07, emptied in 1 h 44 min
+      mitre:
+      - T1657
+    bc1qfp03h424xnmgprduv3tf3gtne0aran3q53fxpf:
+      verdict: malicious
+      note: Published address; received 138.35 BTC on 2026-12-09, emptied in 1 h 21 min
+      mitre:
+      - T1657
+    wagyu:
+      verdict: suspicious
+      note: Cross-chain service named in reporting as the BTC-to-ETH route for the consolidated funds
+      mitre:
+      - T1102
+      - T1657
+  alerts:
+  - id: ALT-34300
+    title: December payment of 21.06 BTC matches an address published this morning
+    source: Blockchain analytics
+    severity: critical
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: Firm settlement payment sent to an address now published as part of a 38-payment extortion cluster
+    evidence:
+    - 2026-12-06 14:22 UTC 21.06 BTC sent from a treasury settlement wallet to bc1qd5s3...aclr0n
+    - Address published by ZachXBT on 2026-12-28 as one of 38 extortion payments totalling 1,604 BTC
+    - No invoice, contract or approved payment record exists for the transfer
+    - Treasury says the instruction came by email from an executive during the extortion correspondence
+    ground_truth: true_positive
+    attack_type: Extortion payment in bitcoin
+    arrival_min: 0
+    mitre:
+    - T1657
+  - id: ALT-34301
+    title: Payment address emptied 1 h 44 min after receipt
+    source: Blockchain analytics
+    severity: high
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: Full-balance sweep of a ransom address to a shared consolidation address
+    evidence:
+    - 2026-12-07 Payment of 148.02 BTC received; balance swept to a single consolidation address 1 h 44 min later
+    - Same consolidation address receives the 2026-12-06 and 2026-12-09 payments
+    - Sweep transaction pays an elevated fee; no change output returned to the original address
+    ground_truth: true_positive
+    attack_type: Rapid consolidation of ransom payments
+    arrival_min: 5
+    mitre:
+    - T1657
+  - id: ALT-34302
+    title: Consolidated balance bridged from Bitcoin to Ethereum
+    source: Blockchain analytics
+    severity: high
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: Cross-chain service transfers move consolidated funds from BTC to ETH into one wallet
+    evidence:
+    - Swaps of 10 BTC and 5 BTC traced from the consolidation address into a cross-chain service labelled Wagyu
+    - Resulting ether credited to a single Ethereum wallet
+    - Reporting describes the same route for the Redact and Falcon payments
+    - Funds remain in the Ethereum wallet; no further hops observed yet
+    ground_truth: true_positive
+    attack_type: Cross-chain laundering from bitcoin to ether
+    arrival_min: 12
+    mitre:
+    - T1657
+    - T1102
+  - id: ALT-34303
+    title: Freeze requests on flagged flows; about $1M held across services
+    source: Blockchain analytics
+    severity: medium
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: Service providers confirm holds on funds linked to the published cluster
+    evidence:
+    - Freeze requests raised with three services after the investigator's alerts; about $1M held, including one 14 BTC order
+    - One exchange confirms a hold on ether received from the bridge wallet
+    - Firm's own payment is not among the held amounts
+    ground_truth: true_positive
+    attack_type: Asset freezing and recovery
+    arrival_min: 20
+    mitre:
+    - T1657
+  - id: ALT-34304
+    title: Second and third payments of 148.02 BTC and 138.35 BTC from the same wallet
+    source: Blockchain analytics
+    severity: critical
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: Repeat payments two and four days later to two further published addresses
+    evidence:
+    - 2026-12-07 148.02 BTC and 2026-12-09 138.35 BTC sent from the same treasury settlement wallet
+    - Both addresses published on 2026-12-28; both emptied within two hours of receipt
+    - Combined with the 2026-12-06 payment, 307 BTC (about $14.76M) in total
+    ground_truth: true_positive
+    attack_type: Repeat extortion payments in bitcoin
+    arrival_min: 30
+    mitre:
+    - T1657
+  - id: ALT-34305
+    title: Client redemption to a new exchange deposit address flagged by clustering
+    source: Blockchain analytics
+    severity: low
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: KYC-verified client withdrawal with no overlap to the extortion cluster
+    evidence:
+    - 15:10 2.4 BTC sent to a newly created exchange deposit address for a KYC-verified client redemption
+    - Address has no transaction overlap with the 38-payment cluster or the consolidation address
+    - Client has an approved redemption request dated 2026-12-27
+    ground_truth: false_positive
+    attack_type: Legitimate client redemption
+    arrival_min: 45
+    mitre:
+    - T1657

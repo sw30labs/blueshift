@@ -1,0 +1,207 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the Redact / Falcon (UNC6671) vishing-led data extortion reported by ZachXBT
+# on 2026-12-28 and by Google Threat Intelligence Group on 2026-08-06, stages 1-2:
+# IT-helpdesk voice phishing to an employee's personal mobile, then a lookalike passkey /
+# MFA enrolment subdomain with adversary-in-the-middle credential and MFA capture.
+# Fictional asset manager analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-HELPDESK-VISHING-PASSKEY-AITM:
+  id: T-HELPDESK-VISHING-PASSKEY-AITM
+  name: Helpdesk voice phishing to a lookalike passkey enrolment portal
+  company: Thamesmere Capital
+  profile: 1,100 staff · asset manager · Entra ID, Okta, Microsoft 365, secure web gateway, Sentinel
+  brief: Two employees took a call from the IT helpdesk on their personal mobiles about an urgent passkey enrolment deadline. Both opened the same lookalike enrolment page. One entered her password and a one-time code.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    IDP-OKTA-01:
+      owner: Identity & Access
+      criticality: critical
+      os: Okta tenant
+      services: SSO, MFA policy, system log
+    ENTRA-ID-01:
+      owner: Identity & Access
+      criticality: critical
+      os: Microsoft Entra ID
+      services: Conditional Access, MFA registration, directory audit
+    SWG-EDGE-01:
+      owner: Security Engineering
+      criticality: high
+      os: Ubuntu 24.04
+      services: Secure web gateway, URL and DNS logging
+    IT-SERVICEDESK:
+      owner: IT Operations
+      criticality: medium
+      os: Service desk platform
+      services: Inbound helpdesk queue, telephony caller ID, ticketing
+  users:
+    l.harrington:
+      name: Laura Harrington
+      dept: Investment Operations
+      role: Settlement Manager
+      mfa: push
+      notes: Called on her personal mobile at 08:12; no helpdesk ticket open for her
+    d.mensah:
+      name: Daniel Mensah
+      dept: Fund Accounting
+      role: Senior Fund Accountant
+      mfa: fido2
+      notes: Called at 08:31 with the same passkey pretext; hung up and reported it
+    r.okonkwo:
+      name: Rachel Okonkwo
+      dept: Portfolio Management
+      role: Portfolio Analyst
+      mfa: fido2
+      notes: Scheduled laptop refresh; replacement key enrolment booked for today
+    it-helpdesk:
+      name: IT Service Desk Queue
+      dept: IT
+      role: Service desk
+      mfa: fido2
+      notes: Published helpdesk caller ID is +44 20 7946 0100
+  iocs:
+    thamesmere.createssopasskey.com:
+      verdict: malicious
+      note: Victim-specific subdomain of a lookalike passkey enrolment domain; createssopasskey.com root published by GTIG as UNC6671 phishing infrastructure
+      mitre:
+      - T1566.004
+      - T1598
+      - T1660
+    passkeyhelpdesk.com:
+      verdict: malicious
+      note: Root domain GTIG reported as reused across Falcon- and Helix-branded targeting
+      mitre:
+      - T1583.001
+      - T1566.004
+    203.0.113.77:
+      verdict: malicious
+      note: Commercial VPN exit that completed the SSO sign-in after the portal visit
+      mitre:
+      - T1078.004
+      - T1090
+    198.51.100.24:
+      verdict: benign
+      note: Corporate egress NAT for managed devices
+      mitre: []
+  alerts:
+  - id: ALT-34000
+    title: Lookalike passkey enrolment portal opened during an inbound helpdesk call
+    source: Secure web gateway · URL logs
+    severity: high
+    entity: l.harrington
+    entity_type: user
+    signal: Victim-specific lookalike subdomain visited four minutes after an inbound call presenting the helpdesk caller ID
+    evidence:
+    - 08:12 Inbound call to l.harrington personal mobile, caller ID +44 20 7946 0100 (published helpdesk number)
+    - 08:16 HTTPS request for thamesmere.createssopasskey.com from a home broadband browser; page titled Passkey Enrolment with a countdown banner
+    - No ServiceNow ticket, change record or outbound helpdesk call exists for l.harrington
+    - Root domain createssopasskey.com matches published UNC6671 phishing infrastructure
+    ground_truth: true_positive
+    attack_type: Helpdesk voice phishing to credential-harvesting portal
+    arrival_min: 16
+    recommended_action:
+      action: reset_credentials
+      target: l.harrington
+    mitre:
+    - T1566.004
+    - T1660
+    - T1598
+  - id: ALT-34001
+    title: SSO sign-in satisfied from a commercial VPN exit minutes after the portal visit
+    source: Okta · System log
+    severity: critical
+    entity: l.harrington
+    entity_type: user
+    signal: Password and MFA satisfied from an unfamiliar VPN ASN on an unknown device while the employee was on the phone
+    evidence:
+    - 08:17 Successful sign-in for l.harrington from 203.0.113.77 (commercial VPN ASN); device not in inventory
+    - MFA satisfied by push; no push prompt was delivered to the enrolled corporate device
+    - New session ID issued; baseline sessions for this user originate from 198.51.100.24 on a managed laptop
+    - l.harrington told the service desk she entered her password and one code on the page the caller sent
+    ground_truth: true_positive
+    attack_type: Adversary-in-the-middle credential and MFA capture
+    arrival_min: 17
+    recommended_action:
+      action: reset_credentials
+      target: l.harrington
+    mitre:
+    - T1557
+    - T1539
+    - T1078.004
+  - id: ALT-34002
+    title: Second employee directed to the same lookalike subdomain 19 minutes later
+    source: Secure web gateway · URL logs
+    severity: high
+    entity: d.mensah
+    entity_type: user
+    signal: Repeat targeting of a second employee with the same passkey enrolment pretext
+    evidence:
+    - 08:31 Inbound call to d.mensah personal mobile presenting the helpdesk caller ID
+    - 08:33 DNS query and HTTPS request for thamesmere.createssopasskey.com from a personal phone browser
+    - d.mensah hung up without entering anything and reported the call to the service desk at 08:36
+    ground_truth: true_positive
+    attack_type: Repeat helpdesk voice phishing
+    arrival_min: 33
+    mitre:
+    - T1566.004
+    - T1660
+    - T1598
+  - id: ALT-34003
+    title: New authenticator registered on the account from the VPN session
+    source: Entra ID · Directory audit
+    severity: high
+    entity: l.harrington
+    entity_type: user
+    signal: MFA method registered outside any enrolment ticket from the session opened at 08:17
+    evidence:
+    - 08:24 Audit 'User registered security info' — new push authenticator added to l.harrington
+    - Registration initiated from 203.0.113.77 with the session issued at 08:17
+    - No enrolment ticket; the last legitimate MFA change for this account was 2026-09-02
+    - This is the step that would survive a password reset
+    ground_truth: true_positive
+    attack_type: MFA method registration for persistence
+    arrival_min: 24
+    recommended_action:
+      action: disable_user
+      target: l.harrington
+    mitre:
+    - T1098
+    - T1556.006
+  - id: ALT-34004
+    title: Telephony record shows no outbound helpdesk call and no ticket for either employee
+    source: Telephony CDR · service desk platform
+    severity: medium
+    entity: IT-SERVICEDESK
+    entity_type: user
+    signal: Caller ID matched the published helpdesk number but no call originated from the desk
+    evidence:
+    - 08:12 and 08:31 inbound calls presented +44 20 7946 0100
+    - Call detail records show zero outbound calls from the desk to either employee number this morning
+    - No incident or change ticket references passkey enrolment for either user
+    ground_truth: true_positive
+    attack_type: Caller ID spoofing and helpdesk impersonation
+    arrival_min: 40
+    mitre:
+    - T1660
+    - T1684
+  - id: ALT-34005
+    title: Replacement FIDO2 key enrolled after booked laptop refresh
+    source: Entra ID · Directory audit
+    severity: low
+    entity: r.okonkwo
+    entity_type: user
+    signal: Security-info registration completed under a booked ticket from a managed device
+    evidence:
+    - 10:05 Temporary Access Pass issued by the service desk under ticket REQ-44120 for a laptop refresh
+    - Registration completed from corporate egress 198.51.100.24 on a managed device with compliant posture
+    - Account holds no privileged role and no mailbox rule was created
+    ground_truth: false_positive
+    attack_type: Approved authenticator replacement
+    arrival_min: 125
+    mitre:
+    - T1098
