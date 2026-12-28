@@ -1,0 +1,223 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the December 2026 MSP/SaaS trusted-integration credential wave, stages 1–3:
+# an MSP SaaS vendor (AI service desk / quoting / partner portal) reports unauthorized
+# activity and says the PSA/RMM/documentation API keys customers stored with it may be
+# exposed (Thread, Dec 20; Zomentum, Dec 23; ConnectWise Portal for Australia, Dec 26);
+# downstream PSA audit then shows those integration keys used from unfamiliar IPs while
+# key rotation is still pending. Fictional MSP analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-MSP-INTEGRATION-API-KEY-EXPOSURE:
+  id: T-MSP-INTEGRATION-API-KEY-EXPOSURE
+  name: MSP SaaS vendor integration API key exposure and downstream PSA key abuse
+  company: Northgate Managed Services
+  profile: 210 staff · regional MSP · ConnectWise PSA and Automate, Datto RMM, IT Glue, Thread-class AI service desk, Zomentum-class quoting, M365, Sentinel
+  brief: An AI service-desk vendor used by Northgate reports unauthorized activity in its production environment and asks partners to revoke and rotate every API key they connected to it. Within hours the PSA audit log shows Northgate's service-desk integration API member calling the PSA API from unfamiliar addresses, before the key has been rotated.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    SAAS-SERVICEDESK-01:
+      owner: Service Delivery
+      criticality: high
+      os: AI service desk SaaS (vendor-hosted)
+      services: MSP ticket triage, stored PSA / RMM / documentation integration API keys
+    PSA-CW-01:
+      owner: Service Delivery
+      criticality: critical
+      os: ConnectWise PSA (cloud)
+      services: Tickets, companies, contacts, configurations, integration API members
+    RMM-AUTOMATE-01:
+      owner: Endpoint Operations
+      criticality: critical
+      os: ConnectWise Automate (cloud)
+      services: Remote monitoring and management, agent inventory, script deployment
+    DOC-ITGLUE-01:
+      owner: Service Delivery
+      criticality: high
+      os: IT Glue (SaaS)
+      services: Client documentation, configurations, stored passwords
+  users:
+    m.okafor:
+      name: Miriam Okafor
+      dept: Service Delivery
+      role: PSA platform owner
+      mfa: fido2
+      notes: Created the service-desk integration API member; received the vendor notice at 23:58
+    d.laurent:
+      name: Denis Laurent
+      dept: Endpoint Operations
+      role: RMM administrator
+      mfa: push
+      notes: Owns the Automate API key connected to the service desk
+    p.singh:
+      name: Priya Singh
+      dept: Security
+      role: SOC lead
+      mfa: fido2
+      notes: On-call for vendor-incident escalations
+    api-servicedesk-psa:
+      name: Service Desk PSA Integration
+      dept: Service Delivery
+      role: PSA integration API member
+      mfa: none
+      notes: API member used by the AI service desk; public/private key pair stored encrypted at the vendor
+    api-servicedesk-rmm:
+      name: Service Desk RMM Integration
+      dept: Endpoint Operations
+      role: RMM API integration
+      mfa: none
+      notes: Automate API key connected to the service desk; rotation pending vendor confirmation
+  iocs:
+    47.74.8.171:
+      verdict: malicious
+      note: Address published by the service-desk vendor with its Dec 20 unauthorized-activity notice
+      mitre:
+      - T1199
+      - T1552
+    203.0.113.77:
+      verdict: malicious
+      note: Synthetic documentation IP standing in for the vendor's published attack addresses; PSA API calls with the service-desk integration key
+      mitre:
+      - T1078
+      - T1199
+    198.51.100.140:
+      verdict: suspicious
+      note: Synthetic documentation IP standing in for a published pre-attack probing address
+      mitre:
+      - T1595
+    192.0.2.30:
+      verdict: benign
+      note: Documented service-desk vendor egress used for scheduled PSA ticket sync
+      mitre: []
+    Python-urllib/3.12:
+      verdict: dual-use
+      note: Scripted HTTP client user agent listed among the vendor's published user agents
+      mitre:
+      - T1078
+  alerts:
+  - id: ALT-33000
+    title: Service-desk vendor notice — connected PSA/RMM API keys may be exposed
+    source: Threat Intel · Vendor advisory
+    severity: high
+    entity: SAAS-SERVICEDESK-01
+    entity_type: host
+    signal: Vendor reports unauthorized activity in production and asks partners to revoke and rotate all connected API keys
+    evidence:
+    - 23:58 vendor status notice — unauthorized activity detected in the vendor's production environment; platform taken offline
+    - Notice asks partners to revoke and cycle all API keys connected to the service desk
+    - Vendor later told the PSA vendor that API credentials connecting it to PSA, Automate and RMM for some partners may have been exposed
+    - Northgate has the service desk connected to PSA-CW-01, RMM-AUTOMATE-01 and DOC-ITGLUE-01
+    ground_truth: true_positive
+    attack_type: Trusted-vendor integration credential exposure
+    arrival_min: 0
+    recommended_action:
+      action: rotate_access_key
+      target: api-servicedesk-psa
+    mitre:
+    - T1199
+    - T1552
+  - id: ALT-33001
+    title: PSA integration API member used from unfamiliar address
+    source: ConnectWise PSA · API audit log
+    severity: critical
+    entity: api-servicedesk-psa
+    entity_type: key
+    signal: Service-desk integration key authenticates to the PSA API from an address outside the vendor's documented egress
+    evidence:
+    - 00:21 PSA API authentication by api-servicedesk-psa from 203.0.113.77
+    - Baseline source for this key is 192.0.2.30 (documented vendor egress)
+    - User agent Python-urllib/3.12; normal vendor sync uses the vendor product agent
+    - Key not yet rotated; rotation ticket opened 00:05 and still pending
+    ground_truth: true_positive
+    attack_type: Exposed integration API key use
+    arrival_min: 23
+    recommended_action:
+      action: rotate_access_key
+      target: api-servicedesk-psa
+    mitre:
+    - T1078
+    - T1199
+    - T1552
+  - id: ALT-33002
+    title: Bulk read of PSA companies, contacts and configurations by integration key
+    source: ConnectWise PSA · API audit log
+    severity: high
+    entity: PSA-CW-01
+    entity_type: host
+    signal: Integration key enumerates PSA records far beyond its scheduled ticket-sync pattern
+    evidence:
+    - 00:26–00:41 api-servicedesk-psa read companies, contacts, configurations and ticket notes across all clients
+    - Scheduled sync reads only tickets updated in the last 15 minutes
+    - Source 203.0.113.77; 1,900 API calls versus a nightly baseline of about 120
+    - Vendor notice says some partners' credentials and ticket content were accessed
+    ground_truth: true_positive
+    attack_type: Bulk collection via trusted integration
+    arrival_min: 31
+    recommended_action:
+      action: block_ip
+      target: 203.0.113.77
+    mitre:
+    - T1213
+    - T1119
+  - id: ALT-33003
+    title: RMM API key connected to service desk used from vendor-published address
+    source: ConnectWise Automate · API access log
+    severity: high
+    entity: api-servicedesk-rmm
+    entity_type: key
+    signal: RMM integration key authenticates from the address published in the vendor notice
+    evidence:
+    - 00:48 Automate API authentication by api-servicedesk-rmm from 47.74.8.171
+    - Address matches the IOC in the vendor's Dec 20 notice
+    - Requests list agents and clients; no scheduled RMM sync was due
+    - RMM key rotation not started; owner d.laurent not yet reached
+    ground_truth: true_positive
+    attack_type: Exposed RMM integration key use
+    arrival_min: 50
+    recommended_action:
+      action: rotate_access_key
+      target: api-servicedesk-rmm
+    mitre:
+    - T1078
+    - T1199
+  - id: ALT-33004
+    title: Second MSP SaaS vendor reports unusual activity and asks for API key rotation
+    source: Threat Intel · Vendor advisory
+    severity: medium
+    entity: SAAS-SERVICEDESK-01
+    entity_type: host
+    signal: Quoting vendor reports unusual activity in a small number of accounts; affected customers told to rotate API keys
+    evidence:
+    - Quoting vendor status notice — unusual activity in a small number of accounts; incident contained
+    - Affected customers asked to generate new API keys and reconnect
+    - Northgate uses the quoting tool with a PSA integration key
+    - Vendor has not disclosed the nature of the activity or whether keys were used
+    ground_truth: true_positive
+    attack_type: Vendor-reported integration key exposure risk
+    arrival_min: 64
+    recommended_action:
+      action: rotate_access_key
+      target: api-servicedesk-psa
+    mitre:
+    - T1199
+  - id: ALT-33005
+    title: PSA integration key activity spike during approved key rotation
+    source: ConnectWise PSA · API audit log
+    severity: low
+    entity: api-servicedesk-psa
+    entity_type: key
+    signal: Integration key calls rise briefly while the platform owner rotates and re-tests the key
+    evidence:
+    - 09:10–09:25 api-servicedesk-psa made 140 calls from 192.0.2.30 (documented vendor egress)
+    - Change ticket CHG-4417 approved 08:40 for rotating the service-desk PSA key
+    - m.okafor confirmed she re-ran the ticket sync twice to verify the new key
+    - Calls limited to tickets updated in the sync window; no company or contact enumeration
+    ground_truth: false_positive
+    attack_type: Approved integration key rotation test
+    arrival_min: 95
+    mitre:
+    - T1078
