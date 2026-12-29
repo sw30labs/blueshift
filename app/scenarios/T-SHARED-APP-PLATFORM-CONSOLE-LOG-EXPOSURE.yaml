@@ -1,0 +1,208 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the SBI Neo Banking System / HCL Volt MX incident (Dec 2026): a shared white-label
+# banking-app platform's admin console is exploited, server logs holding customer data and app tokens
+# are taken, patching is uneven across client banks, and the platform is suspended for every bank.
+# Fictional bank analog. Detection and analyst context only. After review, paste under scenarios: in scenarios.yaml.
+# Real response was to suspend the client banks' apps. Token counts below follow a client-bank analog
+# (about 1,600 affected customers); they are not a platform-wide total from the vendor notices.
+T-SHARED-APP-PLATFORM-CONSOLE-LOG-EXPOSURE:
+  id: T-SHARED-APP-PLATFORM-CONSOLE-LOG-EXPOSURE
+  name: Shared banking-app platform console breach with customer data in vendor logs
+  company: Seto Regional Bank
+  profile: 1,900 staff · regional retail bank · white-label mobile app from AppBridge (fourth-party low-code platform), Okta, CrowdStrike, M365
+  brief: AppBridge, the app provider that runs Seto's mobile banking app on a reseller's low-code platform, reports an intrusion into the platform's development console. Server logs that held customer data and app tokens may have left. Seto is one of several client banks, and a security fix from the autumn review is still pending here.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    MBAPP-AUTH:
+      owner: Digital Channels
+      criticality: critical
+      os: Ubuntu 24.04
+      services: App token issuance and revocation
+    APPBRIDGE-CONSOLE:
+      owner: Vendor (AppBridge)
+      criticality: critical
+      os: Vendor-hosted low-code platform
+      services: Development management console, app build and config for client banks
+    MBAPP-GW-01:
+      owner: Digital Channels
+      criticality: critical
+      os: Ubuntu 24.04
+      services: Mobile banking API gateway, app session token validation
+    MBAPP-LOGS:
+      owner: Vendor (AppBridge)
+      criticality: high
+      os: Object storage
+      services: Platform server and trace logs
+    DC-WS-07:
+      owner: Digital Channels
+      criticality: medium
+      os: Windows 11 24H2
+      services: Vendor management, patch tracker
+  users:
+    k.tanaka:
+      name: Kenji Tanaka
+      dept: Digital Channels
+      role: Mobile channel owner
+      mfa: push
+      notes: Vendor contact for AppBridge; owns the pending autumn remediation ticket
+    svc-appbridge:
+      name: AppBridge Integration Account
+      dept: IT
+      role: Service account
+      mfa: none
+      notes: Platform-to-core integration identity; rotation last done in spring
+    m.sato:
+      name: Mika Sato
+      dept: Security Operations
+      role: SOC lead
+      mfa: push
+      notes: Running the vendor incident bridge
+  iocs:
+    203.0.113.77:
+      verdict: malicious
+      note: Source of console sessions listed in the AppBridge incident notice
+      mitre:
+      - T1190
+      - T1199
+    MBAPP-LOGS/trace-2026-12:
+      verdict: compromised
+      note: Log set the vendor says was read; contains customer fields and app token values
+      mitre:
+      - T1005
+      - T1552
+      - T1530
+    appbridge.example:
+      verdict: benign
+      note: Production vendor domain
+      mitre:
+      - T1199
+    10.60.4.20:
+      verdict: benign
+      note: MBAPP-GW-01 internal address
+      mitre: []
+  alerts:
+  - id: ALT-34000
+    title: Vendor notice — intrusion into shared app platform development console
+    source: Vendor notice
+    severity: high
+    entity: APPBRIDGE-CONSOLE
+    entity_type: host
+    signal: App provider reports unauthorized access to the platform console used for all client banks
+    evidence:
+    - 09:05 AppBridge notice AB-1216 — unauthorized access to development management console detected
+    - Seto listed among client banks whose configurations are managed in the console
+    - Notice says server log data was taken; contents still being reviewed
+    - Reseller statement attached says no intrusion into platform servers has been found
+    ground_truth: true_positive
+    attack_type: Fourth-party platform exploitation
+    arrival_min: 0
+    recommended_action:
+      action: isolate_host
+      target: MBAPP-GW-01
+    mitre:
+    - T1190
+    - T1199
+    - T1195
+  - id: ALT-34001
+    title: Autumn platform fix still pending for this bank
+    source: Service desk
+    severity: high
+    entity: k.tanaka
+    entity_type: user
+    signal: Remediation from the vendor's autumn vulnerability review not yet applied to Seto's tenant
+    evidence:
+    - CHG-8831 opened in October for AppBridge platform fix; status awaiting vendor window
+    - AppBridge notice says banks that applied the fix are not in the first affected group
+    - No compensating control recorded on the change
+    - Risk register entry R-214 marked accepted until year-end
+    ground_truth: true_positive
+    attack_type: Uneven remediation across client banks
+    arrival_min: 8
+    recommended_action:
+      action: isolate_host
+      target: MBAPP-GW-01
+    mitre:
+    - T1190
+  - id: ALT-34002
+    title: Customer fields and app tokens present in vendor trace logs
+    source: Vendor notice
+    severity: critical
+    entity: MBAPP-LOGS
+    entity_type: bucket
+    signal: Vendor confirms taken logs held customer data and session token values
+    evidence:
+    - 10:12 AppBridge update — logs include name, date of birth, email, account number, payee notes
+    - Token values for app sessions present in the same log lines
+    - Log retention 30 days; Seto customers appear in the sample the vendor shared
+    - No passwords or PINs in the sample
+    ground_truth: true_positive
+    attack_type: Sensitive data and tokens exposed through vendor logs
+    arrival_min: 20
+    recommended_action:
+      action: reset_credentials
+      target: MBAPP-AUTH
+    mitre:
+    - T1005
+    - T1552
+    - T1530
+  - id: ALT-34003
+    title: Vendor reseller reports no server intrusion while console traces grow
+    source: Ops call
+    severity: high
+    entity: APPBRIDGE-CONSOLE
+    entity_type: host
+    signal: Conflicting vendor statements on scope while new traces appear on other platform servers
+    evidence:
+    - 11:30 bridge call — reseller repeats no intrusion on platform servers
+    - AppBridge says it has found traces on several server environments overnight
+    - Seto has no direct telemetry on the vendor-hosted platform
+    - SOC decision pending on suspending the mobile app channel
+    ground_truth: true_positive
+    attack_type: Vendor scope dispute during active compromise
+    arrival_min: 35
+    recommended_action:
+      action: isolate_host
+      target: MBAPP-GW-01
+    mitre:
+    - T1199
+    - T1046
+  - id: ALT-34004
+    title: Spike in app login failures after channel suspension
+    source: APM
+    severity: medium
+    entity: MBAPP-GW-01
+    entity_type: host
+    signal: Login failures climb right after the app channel was suspended
+    evidence:
+    - 12:05 mobile channel set to maintenance per SOC decision
+    - Failures are maintenance-page responses to existing app installs
+    - No new source IPs; distribution matches normal customer geography
+    - Contact centre volumes rising in line with the outage notice
+    ground_truth: false_positive
+    attack_type: Expected errors during planned suspension
+    arrival_min: 50
+    mitre:
+    - T1110
+  - id: ALT-34005
+    title: Bulk customer export from vendor management workstation
+    source: DLP
+    severity: medium
+    entity: DC-WS-07
+    entity_type: host
+    signal: Customer list exported for breach-notification mailing
+    evidence:
+    - 12:40 k.tanaka exported affected-customer list from the core CRM
+    - Ticket PRIV-552 from Compliance requests the list for regulator and customer notices
+    - Destination is the compliance share; no external upload
+    - Export scope matches the vendor-provided affected set
+    ground_truth: false_positive
+    attack_type: Approved notification preparation
+    arrival_min: 62
+    mitre:
+    - T1530

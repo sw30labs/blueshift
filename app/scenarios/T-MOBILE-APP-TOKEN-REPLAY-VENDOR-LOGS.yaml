@@ -1,0 +1,197 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the SBI Neo Banking System / HCL Volt MX incident (Dec 2026): app access tokens taken
+# from a vendor's server logs are used to probe for further access, the bank invalidates tokens, and
+# phishing that impersonates the bank rises during the outage.
+# Client banks warned customers about impersonation. The lookalike SMS campaign in this
+# draft is simulated. Token counts follow a client-bank analog of about 1,600 affected customers.
+# Fictional bank analog. Detection and analyst context only. After review, paste under scenarios: in scenarios.yaml.
+T-MOBILE-APP-TOKEN-REPLAY-VENDOR-LOGS:
+  id: T-MOBILE-APP-TOKEN-REPLAY-VENDOR-LOGS
+  name: Replay of mobile banking tokens harvested from vendor logs
+  company: Seto Regional Bank
+  profile: 1,900 staff · regional retail bank · white-label mobile app from AppBridge, API gateway, Okta, CrowdStrike, M365
+  brief: A day after AppBridge reported its console breach, Seto's API gateway sees app session tokens presented from unfamiliar infrastructure. The tokens match values the vendor says were in its taken logs. No transfers have gone through yet.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    MBAPP-GW-01:
+      owner: Digital Channels
+      criticality: critical
+      os: Ubuntu 24.04
+      services: Mobile banking API gateway, token validation
+    MBAPP-AUTH:
+      owner: Digital Channels
+      criticality: critical
+      os: Ubuntu 24.04
+      services: App token issuance and revocation
+    PAY-API-02:
+      owner: Payments
+      criticality: critical
+      os: RHEL 9
+      services: Transfer initiation API, payee registration
+  users:
+    svc-appbridge:
+      name: AppBridge Integration Account
+      dept: IT
+      role: Service account
+      mfa: none
+      notes: Platform-to-core identity; rotation requested yesterday, still pending
+    m.sato:
+      name: Mika Sato
+      dept: Security Operations
+      role: SOC lead
+      mfa: push
+      notes: Owns token-invalidation decision
+    cust-884120:
+      name: Retail customer 884120
+      dept: Customer
+      role: App user
+      mfa: sms
+      notes: In the vendor's affected set
+  iocs:
+    198.51.100.42:
+      verdict: malicious
+      note: Presented multiple affected-customer tokens within minutes
+      mitre:
+      - T1550
+      - T1528
+    203.0.113.77:
+      verdict: malicious
+      note: Console-breach source from the vendor notice
+      mitre:
+      - T1199
+    seto-bank-secure.example:
+      verdict: malicious
+      note: Lookalike domain in SMS phishing during the outage
+      mitre:
+      - T1566.002
+    tok_app_7f3e:
+      verdict: compromised
+      note: App session token found in vendor trace log sample
+      mitre:
+      - T1552
+      - T1528
+  alerts:
+  - id: ALT-34010
+    title: App tokens from vendor log set presented from unfamiliar IP
+    source: API Gateway
+    severity: critical
+    entity: MBAPP-GW-01
+    entity_type: host
+    signal: Several affected-customer tokens used from one address with no matching device binding
+    evidence:
+    - 02:14 198.51.100.42 presented 14 distinct app tokens in 6 minutes
+    - All 14 tokens appear in the vendor's affected-token list
+    - Device IDs missing or mismatched on every request
+    - Calls limited to balance and payee-list endpoints; no transfer calls
+    ground_truth: true_positive
+    attack_type: Stolen app token replay
+    arrival_min: 0
+    recommended_action:
+      action: block_ip
+      target: 198.51.100.42
+    mitre:
+    - T1550
+    - T1528
+  - id: ALT-34011
+    title: Token revocation not yet applied to affected set
+    source: Banking app audit
+    severity: high
+    entity: MBAPP-AUTH
+    entity_type: host
+    signal: Affected tokens still valid hours after the vendor shared the list
+    evidence:
+    - 02:30 token store shows 1,540 of 1,600 affected tokens still active
+    - Revocation job blocked on change approval
+    - Token lifetime 30 days with silent refresh
+    - Vendor advised invalidation in yesterday's update
+    ground_truth: true_positive
+    attack_type: Incomplete token invalidation
+    arrival_min: 10
+    recommended_action:
+      action: reset_credentials
+      target: MBAPP-AUTH
+    mitre:
+    - T1528
+    - T1550
+  - id: ALT-34012
+    title: Probe of payee-registration endpoint with replayed token
+    source: API Gateway
+    severity: high
+    entity: PAY-API-02
+    entity_type: host
+    signal: Replayed token used to read payee registration options without completing a change
+    evidence:
+    - 02:41 GET payee-registration config with tok_app_7f3e from 198.51.100.42
+    - No POST; step-up SMS prompt returned and not completed
+    - Same token used earlier for balance reads
+    - Pattern matches discovery before a transfer attempt
+    ground_truth: true_positive
+    attack_type: Further access probing with stolen tokens
+    arrival_min: 22
+    recommended_action:
+      action: block_ip
+      target: 198.51.100.42
+    mitre:
+    - T1550
+    - T1526
+  - id: ALT-34013
+    title: Integration service account still holds old secret
+    source: Cloud audit
+    severity: medium
+    entity: svc-appbridge
+    entity_type: user
+    signal: Vendor integration secret unchanged after the vendor breach notice
+    evidence:
+    - Secret age 212 days; rotation ticket open since yesterday
+    - No use from unknown IPs yet
+    - No cited source says an AppBridge integration secret was exposed
+    - Simulated precaution — rotate the bank-side secret; this is not a confirmed theft
+    ground_truth: false_positive
+    attack_type: Precautionary credential hygiene without confirmed exposure
+    arrival_min: 30
+    mitre:
+    - T1552
+    - T1078
+  - id: ALT-34014
+    title: Simulated SMS phishing impersonating Seto during app outage
+    source: Customer reports · SMS
+    severity: medium
+    entity: seto-bank-secure.example
+    entity_type: host
+    signal: Simulated outage-themed SMS campaign; client banks warned customers, a confirmed attacker campaign was not reported
+    evidence:
+    - Simulated event — 12 customer reports of SMS linking seto-bank-secure.example
+    - Domain registered 2 days ago; not owned by Seto
+    - Text references the app suspension notice
+    - Client-bank notices warned of impersonation; they did not confirm this lookalike campaign
+    ground_truth: true_positive
+    attack_type: Simulated outage-themed phishing
+    arrival_min: 45
+    recommended_action:
+      action: block_ip
+      target: seto-bank-secure.example
+    mitre:
+    - T1566.002
+  - id: ALT-34015
+    title: Burst of token refreshes after maintenance window
+    source: Banking app audit
+    severity: medium
+    entity: MBAPP-AUTH
+    entity_type: host
+    signal: Many token refreshes from known devices after maintenance
+    evidence:
+    - 08:20 refresh volume 6x baseline after the gateway maintenance ended
+    - All refreshes from bound devices in normal geographies
+    - None of the tokens are in the vendor's affected list
+    - Matches app behavior after a forced logout
+    ground_truth: false_positive
+    attack_type: Expected refresh after maintenance
+    arrival_min: 60
+    mitre:
+    - T1550
