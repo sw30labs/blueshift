@@ -1,0 +1,259 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the Citrix Endpoint Management cloud service breach disclosed December 28, 2026:
+# customer-side review and replacement of Apple enrollment and distribution tokens and device push certificates after the vendor notice.
+# All events are simulated. Customer-side misuse was not reported in the Citrix incident.
+# Generic integration API key exposure is covered by T-MSP-INTEGRATION-API-KEY-EXPOSURE (PR #15).
+# Fictional analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-MDM-APPLE-ENROLLMENT-CERT-ROTATION-GAP:
+  id: T-MDM-APPLE-ENROLLMENT-CERT-ROTATION-GAP
+  name: Incomplete rotation after device-management vendor breach exposes Apple
+    enrollment trust
+  company: Larkspur Federal Credit Union
+  profile: 650 staff · financial services · hosted mobile device management, Apple
+    device enrollment, Microsoft Entra ID
+  brief: The credit union's hosted device-management vendor reports that customer
+    data and stored secrets, including encrypted values, were copied. The vendor
+    has rebuilt its own service, but customer-configured Apple enrollment and
+    app-distribution tokens and the device push certificate still need
+    replacement. The security team has not received a direct notice and must
+    determine whether the institution is affected while reviewing new device
+    enrollments.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    MDM-LF-01:
+      owner: Endpoint Engineering
+      criticality: critical
+      os: Hosted device management (SaaS)
+      services: Device enrollment, application distribution and device push notifications
+    APPLE-LF-01:
+      owner: Endpoint Engineering
+      criticality: critical
+      os: Apple device management services
+      services: Automated device enrollment (DEP), volume purchasing (VPP) and push
+        certificate (APNs)
+    SELFHOST-LF-01:
+      owner: Endpoint Engineering
+      criticality: high
+      os: Linux
+      services: Legacy self-hosted device management server; separate from the
+        hosted-service data incident
+    PRIVACY-LF-01:
+      owner: Legal
+      criticality: high
+      os: Privacy case management (SaaS)
+      services: Personal data and privacy notification assessments
+  users:
+    h.moreno:
+      name: Hannah Moreno
+      dept: Endpoint Engineering
+      role: Device management administrator
+      mfa: fido2
+      notes: Owns Apple enrollment tokens and push certificate
+    j.reyes:
+      name: Julian Reyes
+      dept: Legal
+      role: Privacy counsel
+      mfa: fido2
+      notes: Assesses breach notification obligations
+    r.ellis:
+      name: Robert Ellis
+      dept: Endpoint Engineering
+      role: Endpoint support technician
+      mfa: fido2
+      notes: Enrolls new employee devices under approved tickets
+    apple-dep-vpp-tokens:
+      name: Apple DEP and VPP tokens
+      dept: Endpoint Engineering
+      role: Customer-configured enrollment and distribution tokens
+      mfa: none
+      notes: Customer must replace these after the vendor notice; vendor rebuild does not rotate them
+    apple-apns-cert:
+      name: Apple push certificate
+      dept: Endpoint Engineering
+      role: Device push certificate
+      mfa: none
+      notes: Renewal must use the original organization and Apple account
+    rogue-enrolled-devices:
+      name: Unauthorized enrolled devices
+      dept: Endpoint Engineering
+      role: Devices enrolled outside inventory
+      mfa: none
+      notes: Enrolled from 203.0.113.77 with no matching asset or ticket; remove after token rotation
+  iocs:
+    203.0.113.77:
+      verdict: malicious
+      note: Fictional unfamiliar address seen using the credit union's
+        device-management tokens
+      mitre:
+        - T1199
+        - T1550.001
+    device-security-check.example:
+      verdict: malicious
+      note: Fictional domain in personalized messages warning employees about their
+        managed devices
+      mitre:
+        - T1566.002
+    198.51.100.30:
+      verdict: benign
+      note: Approved endpoint support network
+      mitre: []
+  alerts:
+    - id: ALT-36100
+      title: Device-management vendor reports customer secrets copied
+      source: Threat Intelligence · Vendor advisory
+      severity: high
+      entity: MDM-LF-01
+      entity_type: host
+      signal: Vendor says customer data and every stored credential of affected
+        customers must be treated as exposed
+      evidence:
+        - 08:05 vendor advisory — hosted device-management service copied
+          customer data after an intrusion
+        - Vendor rebuilt its service and replaced vendor-managed secrets
+        - Customer-configured tokens and certificates remain the customer's
+          responsibility
+        - The credit union should ask the vendor whether its tenant is affected
+      ground_truth: true_positive
+      attack_type: Trusted device-management vendor compromise
+      arrival_min: 5
+      recommended_action:
+        action: rotate_access_key
+        target: apple-dep-vpp-tokens
+      mitre:
+        - T1199
+    - id: ALT-36101
+      title: Apple enrollment and app tokens remain unrotated after vendor notice
+      source: MDM · Configuration audit
+      severity: high
+      entity: APPLE-LF-01
+      entity_type: host
+      signal: DEP and VPP tokens predate the reported vendor incident
+      evidence:
+        - 08:20 configuration audit — DEP and VPP tokens were last replaced
+          before the incident
+        - The push certificate associated with the device-management instance is
+          also unchanged
+        - h.moreno notes that push certificate renewal must use the original
+          organization and Apple account to avoid re-enrolling devices
+      ground_truth: true_positive
+      attack_type: Incomplete credential rotation
+      arrival_min: 20
+      recommended_action:
+        action: rotate_access_key
+        target: APPLE-LF-01
+      mitre:
+        - T1552.004
+        - T1528
+    - id: ALT-36102
+      title: Unfamiliar source uses device enrollment token
+      source: MDM · Audit log
+      severity: critical
+      entity: MDM-LF-01
+      entity_type: host
+      signal: Enrollment token used from an unfamiliar address to enroll new devices
+      evidence:
+        - 08:40 audit log — several devices enrolled outside the credit union's
+          inventory
+        - Enrollment requests associated with 203.0.113.77
+        - No asset purchase or enrollment ticket matches these devices
+        - Rotate the enrollment token and remove rogue-enrolled-devices; token rotation alone leaves the attacker's devices enrolled
+      ground_truth: true_positive
+      attack_type: Unauthorized device enrollment
+      arrival_min: 40
+      recommended_action:
+        action: disable_user
+        target: rogue-enrolled-devices
+      mitre:
+        - T1199
+        - T1550.001
+        - T1098.005
+    - id: ALT-36103
+      title: Device push certificate used outside normal management service
+      source: Apple Management · Audit
+      severity: high
+      entity: APPLE-LF-01
+      entity_type: host
+      signal: Device-management communication uses the existing push certificate from
+        an unexpected source
+      evidence:
+        - 09:00 audit — push authentication from 203.0.113.77
+        - The hosted service identifier differs from the approved management
+          connection
+        - h.moreno did not authorize any change to the certificate
+      ground_truth: true_positive
+      attack_type: Device management certificate abuse
+      arrival_min: 60
+      recommended_action:
+        action: rotate_access_key
+        target: APPLE-LF-01
+      mitre:
+        - T1649
+        - T1199
+    - id: ALT-36104
+      title: Phishing messages ask employees to recheck managed devices
+      source: Email Security · Gateway
+      severity: medium
+      entity: j.reyes
+      entity_type: mailbox
+      signal: External messages address employees by name and refer to their mobile
+        devices
+      evidence:
+        - 09:20 email gateway — messages link to device-security-check.example
+        - Several recipients also report text messages to their mobile numbers
+        - Messages do not come from the credit union's endpoint support team
+      ground_truth: true_positive
+      attack_type: Phishing
+      arrival_min: 80
+      recommended_action:
+        action: block_ip
+        target: device-security-check.example
+      mitre:
+        - T1566.002
+        - T1660
+    - id: ALT-36105
+      title: Self-hosted device management server lacks corrective hotfix
+      source: Vulnerability Management
+      severity: high
+      entity: SELFHOST-LF-01
+      entity_type: host
+      signal: Separate self-hosted server is on a base version that still requires a
+        security hotfix
+      evidence:
+        - 09:40 vulnerability scan — SELFHOST-LF-01 has the base patch level but
+          not the required security hotfix
+        - Vendor reports exploitation of the same underlying flaw against
+          unpatched self-hosted servers
+        - The vendor states the hosted-service data incident did not involve
+          self-hosted deployments
+      ground_truth: true_positive
+      attack_type: Unpatched self-hosted device management
+      arrival_min: 100
+      recommended_action:
+        action: isolate_host
+        target: SELFHOST-LF-01
+      mitre:
+        - T1190
+    - id: ALT-36106
+      title: Approved enrollment of new employee devices
+      source: MDM · Audit log
+      severity: low
+      entity: MDM-LF-01
+      entity_type: host
+      signal: New employee devices enrolled in the management service
+      evidence:
+        - 10:00 audit log — r.ellis enrolled three devices from 198.51.100.30
+        - All serial numbers match newly assigned assets and an approved
+          onboarding ticket
+        - No unusual token or certificate activity
+      ground_truth: false_positive
+      attack_type: Approved device enrollment
+      arrival_min: 120
+      mitre:
+        - T1098.005
