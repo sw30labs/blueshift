@@ -129,8 +129,9 @@ feed (`Runbook Guard`), dossier and adherence metric.
 
 ### Scenarios (`app/scenarios/scenarios.yaml`)
 
-Current slate: **39 scenarios / 244 alerts** — 4 authored plus 35 materialized from the ADR-0009 coverage
-analysis ([report](docs/plans/0009-coverage-analysis-v1.md); drafts in `data/graph_proposals.json`).
+Current slate: **60 scenarios / 371 alerts** — 4 authored, 35 materialized from the ADR-0009 coverage
+analysis ([report](docs/plans/0009-coverage-analysis-v1.md); drafts in `data/graph_proposals.json`), and 21
+threat-intel gap scenarios promoted from the December 2026 standalone drafts.
 
 Scenario content lives in `app/scenarios/scenarios.yaml`, validated by Pydantic (`ScenariosFile`). Edit the YAML to add or
 change scenarios — company context, assets, users, IOCs, alerts, evidence, SLAs, threat level, ATT&CK mappings and

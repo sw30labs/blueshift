@@ -6306,3 +6306,4504 @@ scenarios:
       arrival_min: 21
       mitre:
       - T1108
+
+  # promoted from app/scenarios/T-SHARED-APP-PLATFORM-CONSOLE-LOG-EXPOSURE.yaml
+  T-SHARED-APP-PLATFORM-CONSOLE-LOG-EXPOSURE:
+    id: T-SHARED-APP-PLATFORM-CONSOLE-LOG-EXPOSURE
+    name: Shared banking-app platform console breach with customer data in vendor logs
+    company: Seto Regional Bank
+    profile: 1,900 staff · regional retail bank · white-label mobile app from AppBridge (fourth-party low-code platform), Okta, CrowdStrike, M365
+    brief: AppBridge, the app provider that runs Seto's mobile banking app on a reseller's low-code platform, reports an intrusion into the platform's development console. Server logs that held customer data and app tokens may have left. Seto is one of several client banks, and a security fix from the autumn review is still pending here.
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      MBAPP-AUTH:
+        owner: Digital Channels
+        criticality: critical
+        os: Ubuntu 24.04
+        services: App token issuance and revocation
+      APPBRIDGE-CONSOLE:
+        owner: Vendor (AppBridge)
+        criticality: critical
+        os: Vendor-hosted low-code platform
+        services: Development management console, app build and config for client banks
+      MBAPP-GW-01:
+        owner: Digital Channels
+        criticality: critical
+        os: Ubuntu 24.04
+        services: Mobile banking API gateway, app session token validation
+      MBAPP-LOGS:
+        owner: Vendor (AppBridge)
+        criticality: high
+        os: Object storage
+        services: Platform server and trace logs
+      DC-WS-07:
+        owner: Digital Channels
+        criticality: medium
+        os: Windows 11 24H2
+        services: Vendor management, patch tracker
+    users:
+      k.tanaka:
+        name: Kenji Tanaka
+        dept: Digital Channels
+        role: Mobile channel owner
+        mfa: push
+        notes: Vendor contact for AppBridge; owns the pending autumn remediation ticket
+      svc-appbridge:
+        name: AppBridge Integration Account
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: Platform-to-core integration identity; rotation last done in spring
+      m.sato:
+        name: Mika Sato
+        dept: Security Operations
+        role: SOC lead
+        mfa: push
+        notes: Running the vendor incident bridge
+    iocs:
+      203.0.113.77:
+        verdict: malicious
+        note: Source of console sessions listed in the AppBridge incident notice
+        mitre:
+        - T1190
+        - T1199
+      MBAPP-LOGS/trace-2026-12:
+        verdict: compromised
+        note: Log set the vendor says was read; contains customer fields and app token values
+        mitre:
+        - T1005
+        - T1552
+        - T1530
+      appbridge.example:
+        verdict: benign
+        note: Production vendor domain
+        mitre:
+        - T1199
+      10.60.4.20:
+        verdict: benign
+        note: MBAPP-GW-01 internal address
+        mitre: []
+    alerts:
+    - id: ALT-34000
+      title: Vendor notice — intrusion into shared app platform development console
+      source: Vendor notice
+      severity: high
+      entity: APPBRIDGE-CONSOLE
+      entity_type: host
+      signal: App provider reports unauthorized access to the platform console used for all client banks
+      evidence:
+      - 09:05 AppBridge notice AB-1216 — unauthorized access to development management console detected
+      - Seto listed among client banks whose configurations are managed in the console
+      - Notice says server log data was taken; contents still being reviewed
+      - Reseller statement attached says no intrusion into platform servers has been found
+      ground_truth: true_positive
+      attack_type: Fourth-party platform exploitation
+      arrival_min: 0
+      recommended_action:
+        action: isolate_host
+        target: MBAPP-GW-01
+      mitre:
+      - T1190
+      - T1199
+      - T1195
+    - id: ALT-34001
+      title: Autumn platform fix still pending for this bank
+      source: Service desk
+      severity: high
+      entity: k.tanaka
+      entity_type: user
+      signal: Remediation from the vendor's autumn vulnerability review not yet applied to Seto's tenant
+      evidence:
+      - CHG-8831 opened in October for AppBridge platform fix; status awaiting vendor window
+      - AppBridge notice says banks that applied the fix are not in the first affected group
+      - No compensating control recorded on the change
+      - Risk register entry R-214 marked accepted until year-end
+      ground_truth: true_positive
+      attack_type: Uneven remediation across client banks
+      arrival_min: 8
+      recommended_action:
+        action: isolate_host
+        target: MBAPP-GW-01
+      mitre:
+      - T1190
+    - id: ALT-34002
+      title: Customer fields and app tokens present in vendor trace logs
+      source: Vendor notice
+      severity: critical
+      entity: MBAPP-LOGS
+      entity_type: bucket
+      signal: Vendor confirms taken logs held customer data and session token values
+      evidence:
+      - 10:12 AppBridge update — logs include name, date of birth, email, account number, payee notes
+      - Token values for app sessions present in the same log lines
+      - Log retention 30 days; Seto customers appear in the sample the vendor shared
+      - No passwords or PINs in the sample
+      ground_truth: true_positive
+      attack_type: Sensitive data and tokens exposed through vendor logs
+      arrival_min: 20
+      recommended_action:
+        action: reset_credentials
+        target: MBAPP-AUTH
+      mitre:
+      - T1005
+      - T1552
+      - T1530
+    - id: ALT-34003
+      title: Vendor reseller reports no server intrusion while console traces grow
+      source: Ops call
+      severity: high
+      entity: APPBRIDGE-CONSOLE
+      entity_type: host
+      signal: Conflicting vendor statements on scope while new traces appear on other platform servers
+      evidence:
+      - 11:30 bridge call — reseller repeats no intrusion on platform servers
+      - AppBridge says it has found traces on several server environments overnight
+      - Seto has no direct telemetry on the vendor-hosted platform
+      - SOC decision pending on suspending the mobile app channel
+      ground_truth: true_positive
+      attack_type: Vendor scope dispute during active compromise
+      arrival_min: 35
+      recommended_action:
+        action: isolate_host
+        target: MBAPP-GW-01
+      mitre:
+      - T1199
+      - T1046
+    - id: ALT-34004
+      title: Spike in app login failures after channel suspension
+      source: APM
+      severity: medium
+      entity: MBAPP-GW-01
+      entity_type: host
+      signal: Login failures climb right after the app channel was suspended
+      evidence:
+      - 12:05 mobile channel set to maintenance per SOC decision
+      - Failures are maintenance-page responses to existing app installs
+      - No new source IPs; distribution matches normal customer geography
+      - Contact centre volumes rising in line with the outage notice
+      ground_truth: false_positive
+      attack_type: Expected errors during planned suspension
+      arrival_min: 50
+      mitre:
+      - T1110
+    - id: ALT-34005
+      title: Bulk customer export from vendor management workstation
+      source: DLP
+      severity: medium
+      entity: DC-WS-07
+      entity_type: host
+      signal: Customer list exported for breach-notification mailing
+      evidence:
+      - 12:40 k.tanaka exported affected-customer list from the core CRM
+      - Ticket PRIV-552 from Compliance requests the list for regulator and customer notices
+      - Destination is the compliance share; no external upload
+      - Export scope matches the vendor-provided affected set
+      ground_truth: false_positive
+      attack_type: Approved notification preparation
+      arrival_min: 62
+      mitre:
+      - T1530
+
+  # promoted from app/scenarios/T-MOBILE-APP-TOKEN-REPLAY-VENDOR-LOGS.yaml
+  T-MOBILE-APP-TOKEN-REPLAY-VENDOR-LOGS:
+    id: T-MOBILE-APP-TOKEN-REPLAY-VENDOR-LOGS
+    name: Replay of mobile banking tokens harvested from vendor logs
+    company: Seto Regional Bank
+    profile: 1,900 staff · regional retail bank · white-label mobile app from AppBridge, API gateway, Okta, CrowdStrike, M365
+    brief: A day after AppBridge reported its console breach, Seto's API gateway sees app session tokens presented from unfamiliar infrastructure. The tokens match values the vendor says were in its taken logs. No transfers have gone through yet.
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      MBAPP-GW-01:
+        owner: Digital Channels
+        criticality: critical
+        os: Ubuntu 24.04
+        services: Mobile banking API gateway, token validation
+      MBAPP-AUTH:
+        owner: Digital Channels
+        criticality: critical
+        os: Ubuntu 24.04
+        services: App token issuance and revocation
+      PAY-API-02:
+        owner: Payments
+        criticality: critical
+        os: RHEL 9
+        services: Transfer initiation API, payee registration
+      seto-bank-secure.example:
+        owner: External
+        criticality: low
+        os: n/a
+        services: Lookalike domain used in simulated outage-themed SMS phishing
+    users:
+      svc-appbridge:
+        name: AppBridge Integration Account
+        dept: IT
+        role: Service account
+        mfa: none
+        notes: Platform-to-core identity; rotation requested yesterday, still pending
+      m.sato:
+        name: Mika Sato
+        dept: Security Operations
+        role: SOC lead
+        mfa: push
+        notes: Owns token-invalidation decision
+      cust-884120:
+        name: Retail customer 884120
+        dept: Customer
+        role: App user
+        mfa: sms
+        notes: In the vendor's affected set
+    iocs:
+      198.51.100.42:
+        verdict: malicious
+        note: Presented multiple affected-customer tokens within minutes
+        mitre:
+        - T1550
+        - T1528
+      203.0.113.77:
+        verdict: malicious
+        note: Console-breach source from the vendor notice
+        mitre:
+        - T1199
+      seto-bank-secure.example:
+        verdict: malicious
+        note: Lookalike domain in SMS phishing during the outage
+        mitre:
+        - T1566.002
+      tok_app_7f3e:
+        verdict: compromised
+        note: App session token found in vendor trace log sample
+        mitre:
+        - T1552
+        - T1528
+    alerts:
+    - id: ALT-34010
+      title: App tokens from vendor log set presented from unfamiliar IP
+      source: API Gateway
+      severity: critical
+      entity: MBAPP-GW-01
+      entity_type: host
+      signal: Several affected-customer tokens used from one address with no matching device binding
+      evidence:
+      - 02:14 198.51.100.42 presented 14 distinct app tokens in 6 minutes
+      - All 14 tokens appear in the vendor's affected-token list
+      - Device IDs missing or mismatched on every request
+      - Calls limited to balance and payee-list endpoints; no transfer calls
+      ground_truth: true_positive
+      attack_type: Stolen app token replay
+      arrival_min: 0
+      recommended_action:
+        action: block_ip
+        target: 198.51.100.42
+      mitre:
+      - T1550
+      - T1528
+    - id: ALT-34011
+      title: Token revocation not yet applied to affected set
+      source: Banking app audit
+      severity: high
+      entity: MBAPP-AUTH
+      entity_type: host
+      signal: Affected tokens still valid hours after the vendor shared the list
+      evidence:
+      - 02:30 token store shows 1,540 of 1,600 affected tokens still active
+      - Revocation job blocked on change approval
+      - Token lifetime 30 days with silent refresh
+      - Vendor advised invalidation in yesterday's update
+      ground_truth: true_positive
+      attack_type: Incomplete token invalidation
+      arrival_min: 10
+      recommended_action:
+        action: reset_credentials
+        target: MBAPP-AUTH
+      mitre:
+      - T1528
+      - T1550
+    - id: ALT-34012
+      title: Probe of payee-registration endpoint with replayed token
+      source: API Gateway
+      severity: high
+      entity: PAY-API-02
+      entity_type: host
+      signal: Replayed token used to read payee registration options without completing a change
+      evidence:
+      - 02:41 GET payee-registration config with tok_app_7f3e from 198.51.100.42
+      - No POST; step-up SMS prompt returned and not completed
+      - Same token used earlier for balance reads
+      - Pattern matches discovery before a transfer attempt
+      ground_truth: true_positive
+      attack_type: Further access probing with stolen tokens
+      arrival_min: 22
+      recommended_action:
+        action: block_ip
+        target: 198.51.100.42
+      mitre:
+      - T1550
+      - T1526
+    - id: ALT-34013
+      title: Integration service account still holds old secret
+      source: Cloud audit
+      severity: medium
+      entity: svc-appbridge
+      entity_type: user
+      signal: Vendor integration secret unchanged after the vendor breach notice
+      evidence:
+      - Secret age 212 days; rotation ticket open since yesterday
+      - No use from unknown IPs yet
+      - No cited source says an AppBridge integration secret was exposed
+      - Simulated precaution — rotate the bank-side secret; this is not a confirmed theft
+      ground_truth: false_positive
+      attack_type: Precautionary credential hygiene without confirmed exposure
+      arrival_min: 30
+      mitre:
+      - T1552
+      - T1078
+    - id: ALT-34014
+      title: Simulated SMS phishing impersonating Seto during app outage
+      source: Customer reports · SMS
+      severity: medium
+      entity: seto-bank-secure.example
+      entity_type: host
+      signal: Simulated outage-themed SMS campaign; client banks warned customers, a confirmed attacker campaign was not reported
+      evidence:
+      - Simulated event — 12 customer reports of SMS linking seto-bank-secure.example
+      - Domain registered 2 days ago; not owned by Seto
+      - Text references the app suspension notice
+      - Client-bank notices warned of impersonation; they did not confirm this lookalike campaign
+      ground_truth: true_positive
+      attack_type: Simulated outage-themed phishing
+      arrival_min: 45
+      recommended_action:
+        action: block_ip
+        target: seto-bank-secure.example
+      mitre:
+      - T1566.002
+    - id: ALT-34015
+      title: Burst of token refreshes after maintenance window
+      source: Banking app audit
+      severity: medium
+      entity: MBAPP-AUTH
+      entity_type: host
+      signal: Many token refreshes from known devices after maintenance
+      evidence:
+      - 08:20 refresh volume 6x baseline after the gateway maintenance ended
+      - All refreshes from bound devices in normal geographies
+      - None of the tokens are in the vendor's affected list
+      - Matches app behavior after a forced logout
+      ground_truth: false_positive
+      attack_type: Expected refresh after maintenance
+      arrival_min: 60
+      mitre:
+      - T1550
+
+  # promoted from app/scenarios/T-MSP-INTEGRATION-API-KEY-EXPOSURE.yaml
+  T-MSP-INTEGRATION-API-KEY-EXPOSURE:
+    id: T-MSP-INTEGRATION-API-KEY-EXPOSURE
+    name: MSP SaaS vendor integration API key exposure and downstream PSA key abuse
+    company: Northgate Managed Services
+    profile: 210 staff · regional MSP · ConnectWise PSA and Automate, Datto RMM, IT Glue, Thread-class AI service desk, Zomentum-class quoting, M365, Sentinel
+    brief: An AI service-desk vendor used by Northgate reports unauthorized activity in its production environment and asks partners to revoke and rotate every API key they connected to it. Within hours the PSA audit log shows Northgate's service-desk integration API member calling the PSA API from unfamiliar addresses, before the key has been rotated.
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      SAAS-SERVICEDESK-01:
+        owner: Service Delivery
+        criticality: high
+        os: AI service desk SaaS (vendor-hosted)
+        services: MSP ticket triage, stored PSA / RMM / documentation integration API keys
+      PSA-CW-01:
+        owner: Service Delivery
+        criticality: critical
+        os: ConnectWise PSA (cloud)
+        services: Tickets, companies, contacts, configurations, integration API members
+      RMM-AUTOMATE-01:
+        owner: Endpoint Operations
+        criticality: critical
+        os: ConnectWise Automate (cloud)
+        services: Remote monitoring and management, agent inventory, script deployment
+      DOC-ITGLUE-01:
+        owner: Service Delivery
+        criticality: high
+        os: IT Glue (SaaS)
+        services: Client documentation, configurations, stored passwords
+    users:
+      m.okafor:
+        name: Miriam Okafor
+        dept: Service Delivery
+        role: PSA platform owner
+        mfa: fido2
+        notes: Created the service-desk integration API member; received the vendor notice at 23:58
+      d.laurent:
+        name: Denis Laurent
+        dept: Endpoint Operations
+        role: RMM administrator
+        mfa: push
+        notes: Owns the Automate API key connected to the service desk
+      p.singh:
+        name: Priya Singh
+        dept: Security
+        role: SOC lead
+        mfa: fido2
+        notes: On-call for vendor-incident escalations
+      api-servicedesk-psa:
+        name: Service Desk PSA Integration
+        dept: Service Delivery
+        role: PSA integration API member
+        mfa: none
+        notes: API member used by the AI service desk; public/private key pair stored encrypted at the vendor
+      api-servicedesk-rmm:
+        name: Service Desk RMM Integration
+        dept: Endpoint Operations
+        role: RMM API integration
+        mfa: none
+        notes: Automate API key connected to the service desk; rotation pending vendor confirmation
+      api-quoting-psa:
+        name: Quoting Tool PSA Integration
+        dept: Service Delivery
+        role: PSA integration API member
+        mfa: none
+        notes: PSA API key connected to the quoting vendor; rotation requested after that vendor's unusual-activity notice
+    iocs:
+      47.74.8.171:
+        verdict: malicious
+        note: Address published by the service-desk vendor with its Dec 20 unauthorized-activity notice
+        mitre:
+        - T1199
+        - T1552
+      203.0.113.77:
+        verdict: malicious
+        note: Synthetic documentation IP standing in for the vendor's published attack addresses; PSA API calls with the service-desk integration key
+        mitre:
+        - T1078
+        - T1199
+      198.51.100.140:
+        verdict: suspicious
+        note: Synthetic documentation IP standing in for a published pre-attack probing address
+        mitre:
+        - T1595
+      192.0.2.30:
+        verdict: benign
+        note: Documented service-desk vendor egress used for scheduled PSA ticket sync
+        mitre: []
+      Python-urllib/3.12:
+        verdict: dual-use
+        note: Scripted HTTP client user agent listed among the vendor's published user agents
+        mitre:
+        - T1078
+    alerts:
+    - id: ALT-33000
+      title: Service-desk vendor notice — connected PSA/RMM API keys may be exposed
+      source: Threat Intel · Vendor advisory
+      severity: high
+      entity: SAAS-SERVICEDESK-01
+      entity_type: host
+      signal: Vendor reports unauthorized activity in production and asks partners to revoke and rotate all connected API keys
+      evidence:
+      - 23:58 vendor status notice — unauthorized activity detected in the vendor's production environment; platform taken offline
+      - Notice asks partners to revoke and cycle all API keys connected to the service desk
+      - Vendor later told the PSA vendor that API credentials connecting it to PSA, Automate and RMM for some partners may have been exposed
+      - Northgate has the service desk connected to PSA-CW-01, RMM-AUTOMATE-01 and DOC-ITGLUE-01
+      ground_truth: true_positive
+      attack_type: Trusted-vendor integration credential exposure
+      arrival_min: 0
+      recommended_action:
+        action: rotate_access_key
+        target: api-servicedesk-psa
+      mitre:
+      - T1199
+      - T1552
+    - id: ALT-33001
+      title: PSA integration API member used from unfamiliar address
+      source: ConnectWise PSA · API audit log
+      severity: critical
+      entity: api-servicedesk-psa
+      entity_type: key
+      signal: Service-desk integration key authenticates to the PSA API from an address outside the vendor's documented egress
+      evidence:
+      - Simulated training step — 00:21 PSA API authentication by api-servicedesk-psa from 203.0.113.77
+      - Baseline source for this key is 192.0.2.30 (documented vendor egress)
+      - User agent Python-urllib/3.12; normal vendor sync uses the vendor product agent
+      - Key not yet rotated; rotation ticket opened 00:05 and still pending
+      ground_truth: true_positive
+      attack_type: Exposed integration API key use
+      arrival_min: 23
+      recommended_action:
+        action: rotate_access_key
+        target: api-servicedesk-psa
+      mitre:
+      - T1078
+      - T1199
+      - T1552
+    - id: ALT-33002
+      title: Bulk read of PSA companies, contacts and configurations by integration key
+      source: ConnectWise PSA · API audit log
+      severity: high
+      entity: PSA-CW-01
+      entity_type: host
+      signal: Integration key enumerates PSA records far beyond its scheduled ticket-sync pattern
+      evidence:
+      - 00:26–00:41 api-servicedesk-psa read companies, contacts, configurations and ticket notes across all clients
+      - Scheduled sync reads only tickets updated in the last 15 minutes
+      - Source 203.0.113.77; 1,900 API calls versus a nightly baseline of about 120
+      - Vendor notice says some partners' credentials and ticket content were accessed
+      ground_truth: true_positive
+      attack_type: Bulk collection via trusted integration
+      arrival_min: 31
+      recommended_action:
+        action: block_ip
+        target: 203.0.113.77
+      mitre:
+      - T1213
+      - T1119
+    - id: ALT-33003
+      title: RMM API key connected to service desk used from vendor-published address
+      source: ConnectWise Automate · API access log
+      severity: high
+      entity: api-servicedesk-rmm
+      entity_type: key
+      signal: RMM integration key authenticates from the address published in the vendor notice
+      evidence:
+      - Simulated training step — 00:48 Automate API authentication by api-servicedesk-rmm from 47.74.8.171
+      - Address matches the IOC in the vendor's Dec 20 notice
+      - Requests list agents and clients; no scheduled RMM sync was due
+      - RMM key rotation not started; owner d.laurent not yet reached
+      ground_truth: true_positive
+      attack_type: Exposed RMM integration key use
+      arrival_min: 50
+      recommended_action:
+        action: rotate_access_key
+        target: api-servicedesk-rmm
+      mitre:
+      - T1078
+      - T1199
+    - id: ALT-33004
+      title: Second MSP SaaS vendor reports unusual activity and asks for API key rotation
+      source: Threat Intel · Vendor advisory
+      severity: medium
+      entity: SAAS-SERVICEDESK-01
+      entity_type: host
+      signal: Quoting vendor reports unusual activity in a small number of accounts; affected customers told to rotate API keys
+      evidence:
+      - Quoting vendor status notice — unusual activity in a small number of accounts; incident contained
+      - Affected customers asked to generate new API keys and reconnect
+      - Northgate uses the quoting tool with a PSA integration key
+      - Vendor has not disclosed the nature of the activity or whether keys were used
+      ground_truth: true_positive
+      attack_type: Vendor-reported integration key exposure risk
+      arrival_min: 64
+      recommended_action:
+        action: rotate_access_key
+        target: api-quoting-psa
+      mitre:
+      - T1199
+    - id: ALT-33005
+      title: PSA integration key activity spike during approved key rotation
+      source: ConnectWise PSA · API audit log
+      severity: low
+      entity: api-servicedesk-psa
+      entity_type: key
+      signal: Integration key calls rise briefly while the platform owner rotates and re-tests the key
+      evidence:
+      - 09:10–09:25 api-servicedesk-psa made 140 calls from 192.0.2.30 (documented vendor egress)
+      - Change ticket CHG-4417 approved 08:40 for rotating the service-desk PSA key
+      - m.okafor confirmed she re-ran the ticket sync twice to verify the new key
+      - Calls limited to tickets updated in the sync window; no company or contact enumeration
+      ground_truth: false_positive
+      attack_type: Approved integration key rotation test
+      arrival_min: 95
+      mitre:
+      - T1078
+
+  # promoted from app/scenarios/T-MSP-ONPREM-AGENT-SQL-ABUSE.yaml
+  T-MSP-ONPREM-AGENT-SQL-ABUSE:
+    id: T-MSP-ONPREM-AGENT-SQL-ABUSE
+    name: Remote SQL abuse through a trusted vendor on-prem agent on an MSP PSA server
+    company: Harborline IT Partners
+    profile: 140 staff · MSP · on-prem PSA with Microsoft SQL Server, MSPbots-class reporting agent, M365, Entra ID, Huntress EDR
+    brief: Late at night, queries sent through Harborline's reporting vendor reach the vendor's on-prem agent on the PSA database server. The queries check the agent's SQL login privileges, target secret and password columns and return a stored Microsoft 365 application secret. Shortly after, the agent login enables xp_cmdshell and the database service spawns command shells as SYSTEM that run host reconnaissance, each within the same second as an inbound message to the agent.
+    threat_level: CRITICAL
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      PSA-SQL-01:
+        owner: Service Delivery
+        criticality: critical
+        os: Windows Server 2022 · Microsoft SQL Server 2019
+        services: On-prem PSA database, stored integration secrets, SQL Server Agent
+      AGENT-REPORTING-01:
+        owner: Service Delivery
+        criticality: high
+        os: Windows service (vendor on-prem agent)
+        services: Reporting vendor agent, cloud-to-database query relay over WebSocket
+      SAAS-REPORTING-01:
+        owner: Service Delivery
+        criticality: high
+        os: MSP reporting SaaS (vendor-hosted)
+        services: Dashboards and scheduled reports over PSA, RMM and M365 data
+      ENTRA-HLP-01:
+        owner: Identity
+        criticality: critical
+        os: Microsoft Entra ID
+        services: Tenant harborline-it.example, app registrations for reporting integrations
+    users:
+      k.moreau:
+        name: Karim Moreau
+        dept: Service Delivery
+        role: PSA database administrator
+        mfa: fido2
+        notes: Installed the reporting agent and its SQL login; last reviewed agent permissions 8 months ago
+      l.chen:
+        name: Lily Chen
+        dept: Identity
+        role: M365 administrator
+        mfa: fido2
+        notes: Registered the reporting app in Entra ID; its secret is stored in the PSA integration settings
+      s.adeyemi:
+        name: Sade Adeyemi
+        dept: Security
+        role: SOC analyst
+        mfa: push
+        notes: Reviews EDR alerts for server estate overnight
+      sql-reporting-agent:
+        name: Reporting Agent SQL Login
+        dept: Service Delivery
+        role: SQL Server login
+        mfa: none
+        notes: Login used by the vendor agent on PSA-SQL-01; holds sysadmin role
+      sp-reporting-m365:
+        name: Reporting M365 Integration
+        dept: Identity
+        role: Service principal
+        mfa: none
+        notes: App registration used by the reporting vendor for Microsoft 365 data; secret stored in PSA settings
+    iocs:
+      192.34.22.4:
+        verdict: suspicious
+        note: Egress address used by the reporting vendor; Huntress saw vendor-linked activity from it with a scripted user agent
+        mitre:
+        - T1199
+      173.211.46.148:
+        verdict: malicious
+        note: Address the reporting vendor's CEO listed for account registration, automation login and Entra sign-in activity in the vendor's own systems
+        mitre:
+        - T1199
+      'C:\Windows\Temp\i34748\':
+        verdict: malicious
+        note: Host-reconnaissance staging folder reported by Huntress (who.txt, whoami.txt, hostname.txt, tasklist.csv and similar output files)
+        mitre:
+        - T1082
+        - T1033
+      'Event 15457 xp_cmdshell 0 -> 1':
+        verdict: malicious
+        note: SQL Server configuration change enabling xp_cmdshell by the reporting agent SQL login
+        mitre:
+        - T1505.001
+        - T1059.003
+      Python-urllib/3.6:
+        verdict: dual-use
+        note: Scripted user agent seen on vendor-linked activity; normal vendor traffic used Apache-HttpClient
+        mitre:
+        - T1199
+    alerts:
+    - id: ALT-33100
+      title: Burst of remote queries through reporting agent outside scheduled report windows
+      source: Reporting agent · Agent log
+      severity: medium
+      entity: AGENT-REPORTING-01
+      entity_type: host
+      signal: Many on-demand query requests relayed from the vendor cloud to the on-prem agent overnight
+      evidence:
+      - 22:32–23:10 agent log shows 58 remote query requests from the vendor cloud
+      - Scheduled reports normally run at 06:00 and 18:00 only
+      - Requests arrive as inbound WebSocket messages to the agent
+      - No report or dashboard change requested by Service Delivery
+      ground_truth: true_positive
+      attack_type: Trusted agent remote query abuse
+      arrival_min: 0
+      recommended_action:
+        action: disable_user
+        target: sql-reporting-agent
+      mitre:
+      - T1199
+      - T1213
+    - id: ALT-33101
+      title: Agent SQL login checks its own privileges and server version
+      source: SQL Server · Audit
+      severity: medium
+      entity: sql-reporting-agent
+      entity_type: user
+      signal: Reporting login runs discovery of SQL version, login identity and sysadmin membership
+      evidence:
+      - 22:36 sql-reporting-agent queried server version and current login context
+      - 22:37 same login checked whether it is a member of the sysadmin role
+      - Discovery queries are not part of any scheduled report definition
+      - Login holds sysadmin, which the agent does not need for read-only reporting
+      ground_truth: true_positive
+      attack_type: Database privilege discovery
+      arrival_min: 5
+      recommended_action:
+        action: disable_user
+        target: sql-reporting-agent
+      mitre:
+      - T1082
+      - T1069
+    - id: ALT-33102
+      title: Agent SQL login reads secret and password columns; stored M365 app secret returned
+      source: SQL Server · Audit
+      severity: critical
+      entity: PSA-SQL-01
+      entity_type: host
+      signal: Reporting login targets integration settings columns holding secrets and returns a stored Microsoft 365 application secret
+      evidence:
+      - 01:03 sql-reporting-agent read integration settings tables, selecting secret and password columns
+      - Query result included the stored client secret of sp-reporting-m365
+      - Same login normally reads ticket and time-entry tables for dashboards
+      - Reporting vendor breach not yet disclosed to Harborline at this time
+      ground_truth: true_positive
+      attack_type: Credential access from database
+      arrival_min: 31
+      recommended_action:
+        action: rotate_access_key
+        target: sp-reporting-m365
+      mitre:
+      - T1555
+      - T1213
+      - T1199
+    - id: ALT-33103
+      title: xp_cmdshell enabled by reporting agent SQL login
+      source: SQL Server · ERRORLOG / Application event 15457
+      severity: critical
+      entity: sql-reporting-agent
+      entity_type: user
+      signal: Server configuration option xp_cmdshell changed from disabled to enabled by the agent login
+      evidence:
+      - 02:21 Application event 15457 — xp_cmdshell changed from 0 to 1
+      - Change made by sql-reporting-agent; no change ticket or DBA session
+      - xp_cmdshell had been disabled since server build
+      - k.moreau confirmed he did not enable it
+      ground_truth: true_positive
+      attack_type: Database feature abuse for command execution
+      arrival_min: 109
+      recommended_action:
+        action: isolate_host
+        target: PSA-SQL-01
+      mitre:
+      - T1505.001
+      - T1059.003
+    - id: ALT-33104
+      title: SQL Server service spawns SYSTEM command shells running host reconnaissance
+      source: Huntress EDR · Process telemetry
+      severity: critical
+      entity: PSA-SQL-01
+      entity_type: host
+      signal: sqlservr.exe launches cmd.exe as SYSTEM; each shell starts within the same second as an inbound agent message
+      evidence:
+      - 02:22–02:38 sqlservr.exe → cmd.exe as SYSTEM, five instances in under a minute
+      - Each cmd.exe start falls within the same second as an inbound WebSocket message to the agent
+      - Output written to C:\Windows\Temp\i34748\ (whoami, hostname, tasklist, firewall and AV state)
+      - No malware or ransomware observed; host isolated by EDR at 02:45
+      ground_truth: true_positive
+      attack_type: Host reconnaissance via database command execution
+      arrival_min: 111
+      recommended_action:
+        action: isolate_host
+        target: PSA-SQL-01
+      mitre:
+      - T1059.003
+      - T1082
+      - T1033
+      - T1518.001
+    - id: ALT-33105
+      title: Scheduled reporting sync queries through agent during business hours
+      source: Reporting agent · Agent log
+      severity: low
+      entity: AGENT-REPORTING-01
+      entity_type: host
+      signal: Agent runs its scheduled morning report queries
+      evidence:
+      - 06:00–06:12 agent ran 14 queries for the scheduled daily dashboard refresh
+      - Queries read ticket, time-entry and agreement tables only
+      - Report schedule defined by k.moreau; unchanged for 5 months
+      - No access to integration settings tables and no configuration changes
+      ground_truth: false_positive
+      attack_type: Scheduled report query
+      arrival_min: 150
+      mitre:
+      - T1213
+
+  # promoted from app/scenarios/T-DOC-PASSWORD-VAULT-BULK-REVEAL.yaml
+  T-DOC-PASSWORD-VAULT-BULK-REVEAL:
+    id: T-DOC-PASSWORD-VAULT-BULK-REVEAL
+    name: Documentation password-vault bulk export and password reveal via breached vendor integration
+    company: Bluepeak Technology Group
+    profile: 95 staff · MSP · IT Glue documentation and password vault, Hudu (legacy), CloudRadial client portal, MSPbots-class reporting, M365, Huntress ITDR
+    brief: The morning after a reporting vendor discloses a breach, Bluepeak's IT Glue audit log shows an account export created from an address the vendor uses, with a scripted user agent instead of the vendor's normal client. The export is viewed repeatedly, and over the next twelve minutes more than 450 stored passwords belonging to Bluepeak and two of its clients are revealed.
+    threat_level: CRITICAL
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      DOC-ITGLUE-BP-01:
+        owner: Service Delivery
+        criticality: critical
+        os: IT Glue (SaaS)
+        services: Client documentation, configurations, password vault, account exports
+      SAAS-REPORTING-BP-01:
+        owner: Service Delivery
+        criticality: high
+        os: MSP reporting SaaS (vendor-hosted)
+        services: Dashboards over documentation, PSA and M365 data; holds IT Glue API key
+      PORTAL-CLOUDRADIAL-01:
+        owner: Service Delivery
+        criticality: medium
+        os: CloudRadial (SaaS)
+        services: Client portal, stored integration tokens and secrets
+      DOC-HUDU-LEGACY-01:
+        owner: Service Delivery
+        criticality: medium
+        os: Hudu (self-hosted)
+        services: Legacy documentation, credentials written in articles and notes
+    users:
+      a.novak:
+        name: Alina Novak
+        dept: Service Delivery
+        role: IT Glue administrator
+        mfa: fido2
+        notes: Created the reporting vendor's IT Glue API key with password access 11 months ago
+      r.osei:
+        name: Rita Osei
+        dept: Service Delivery
+        role: Documentation specialist
+        mfa: push
+        notes: Runs quarterly documentation exports for client reviews
+      j.park:
+        name: James Park
+        dept: Security
+        role: SOC analyst
+        mfa: fido2
+        notes: Monitors documentation platform audit logs
+      api-reporting-itglue:
+        name: Reporting Vendor IT Glue API Key
+        dept: Service Delivery
+        role: IT Glue API key
+        mfa: none
+        notes: Read access including passwords; used by the reporting vendor for documentation dashboards
+      api-cloudradial-reporting:
+        name: Reporting Vendor CloudRadial Connection
+        dept: Service Delivery
+        role: Client portal integration key
+        mfa: none
+        notes: CloudRadial connection that could read stored token values; portal vendor deleted the reporting vendor's keys at 20:51 UTC on 25 Dec
+    iocs:
+      192.34.22.4:
+        verdict: suspicious
+        note: Address the reporting vendor uses for egress; Huntress saw the IT Glue export and password reveals from it
+        mitre:
+        - T1199
+        - T1555
+      Python-urllib/3.6:
+        verdict: dual-use
+        note: Scripted user agent on the export and reveal activity; normal vendor traffic used Apache-HttpClient
+        mitre:
+        - T1078
+      Apache-HttpClient:
+        verdict: benign
+        note: User agent of the reporting vendor's normal scheduled documentation sync
+        mitre: []
+      198.51.100.60:
+        verdict: benign
+        note: Bluepeak office egress used by documentation staff
+        mitre: []
+    alerts:
+    - id: ALT-33200
+      title: Reporting vendor breach notice — revoke documentation and password-vault access
+      source: Threat Intel · Vendor advisory
+      severity: high
+      entity: SAAS-REPORTING-BP-01
+      entity_type: host
+      signal: Reporting vendor tells current and former customers to revoke every key, token and app permission granted to it
+      evidence:
+      - Vendor email — breach found overnight; revoke API keys, tokens and application permissions including IT Glue and Hudu
+      - Bluepeak granted the vendor an IT Glue API key with password access (api-reporting-itglue)
+      - Vendor has not disclosed how attackers got in or what data was taken
+      - Key not yet revoked at time of alert
+      ground_truth: true_positive
+      attack_type: Trusted-vendor integration compromise notice
+      arrival_min: 0
+      recommended_action:
+        action: rotate_access_key
+        target: api-reporting-itglue
+      mitre:
+      - T1199
+      - T1552
+    - id: ALT-33201
+      title: IT Glue account export created from vendor-associated address with scripted user agent
+      source: IT Glue · Activity log
+      severity: high
+      entity: api-reporting-itglue
+      entity_type: key
+      signal: Account export created outside the documentation team's export schedule
+      evidence:
+      - 01:17 IT Glue account export created by api-reporting-itglue from 192.34.22.4
+      - User agent Python-urllib/3.6; vendor's normal sync uses Apache-HttpClient
+      - No export requested by r.osei; last scheduled export was 6 weeks ago
+      - Export includes organizations, configurations and password records metadata
+      ground_truth: true_positive
+      attack_type: Documentation account export
+      arrival_min: 12
+      recommended_action:
+        action: rotate_access_key
+        target: api-reporting-itglue
+      mitre:
+      - T1213
+      - T1530
+      - T1119
+    - id: ALT-33202
+      title: Account export viewed repeatedly from same vendor-associated address
+      source: IT Glue · Activity log
+      severity: medium
+      entity: DOC-ITGLUE-BP-01
+      entity_type: host
+      signal: The newly created export is opened many times in a short period
+      evidence:
+      - 01:20–02:40 export viewed 28 times from 192.34.22.4
+      - Same scripted user agent Python-urllib/3.6 on each view
+      - No Bluepeak staff session active at that time
+      - Views precede the password reveal activity
+      ground_truth: true_positive
+      attack_type: Exported documentation review
+      arrival_min: 20
+      recommended_action:
+        action: block_ip
+        target: 192.34.22.4
+      mitre:
+      - T1213
+      - T1530
+    - id: ALT-33203
+      title: Bulk reveal of stored IT Glue passwords in about 12 minutes
+      source: IT Glue · Password access log
+      severity: critical
+      entity: api-reporting-itglue
+      entity_type: key
+      signal: Hundreds of password reveal events by the vendor integration key in a short window
+      evidence:
+      - 03:53–04:05 more than 450 passwords revealed by api-reporting-itglue
+      - Source 192.34.22.4, user agent Python-urllib/3.6
+      - Revealed passwords belong to Bluepeak and two of its clients
+      - Baseline for this key is under 5 password reads per day during dashboard sync
+      ground_truth: true_positive
+      attack_type: Bulk password vault access
+      arrival_min: 48
+      recommended_action:
+        action: rotate_access_key
+        target: api-reporting-itglue
+      mitre:
+      - T1555
+      - T1119
+      - T1199
+    - id: ALT-33204
+      title: Client portal integration tokens readable by reporting vendor connection
+      source: CloudRadial · Integration audit
+      severity: medium
+      entity: PORTAL-CLOUDRADIAL-01
+      entity_type: host
+      signal: Portal vendor notes the reporting vendor's connections could read stored token values, including passwords and secrets
+      evidence:
+      - Portal vendor notice — reporting vendor connections could read token values including stored passwords and secrets
+      - Bluepeak portal stores integration tokens for PSA and documentation
+      - Portal vendor deleted API keys identified as the reporting vendor's at 20:51
+      - Documentation vendor separately warned API keys may read credentials written in articles or notes
+      ground_truth: true_positive
+      attack_type: Stored integration secret exposure via vendor connection
+      arrival_min: 70
+      recommended_action:
+        action: rotate_access_key
+        target: api-cloudradial-reporting
+      mitre:
+      - T1552
+      - T1199
+    - id: ALT-33205
+      title: Quarterly documentation export by documentation specialist
+      source: IT Glue · Activity log
+      severity: low
+      entity: r.osei
+      entity_type: user
+      signal: Account export created during business hours by a documentation team member
+      evidence:
+      - 10:15 account export created by r.osei from 198.51.100.60 (Bluepeak office egress)
+      - Browser user agent; MFA push approved
+      - Quarterly client review task DOC-REVIEW-Q4 assigned to r.osei
+      - Export viewed twice by r.osei; no password reveal events
+      ground_truth: false_positive
+      attack_type: Scheduled documentation export
+      arrival_min: 110
+      mitre:
+      - T1213
+
+  # promoted from app/scenarios/T-HELPDESK-VISHING-SSO-TAKEOVER.yaml
+  T-HELPDESK-VISHING-SSO-TAKEOVER:
+    id: T-HELPDESK-VISHING-SSO-TAKEOVER
+    name: Helpdesk vishing leading to SSO takeover and rogue MFA registration
+    company: Meridian Ridge Capital
+    profile: 320 staff · private equity · Microsoft 365, Okta, Salesforce, CrowdStrike
+    brief: An investment associate at Meridian Ridge reports that someone claiming to be from IT called her personal mobile about an urgent passkey migration. Around the same time, her SSO account signs in from an unmanaged device on a commercial VPN, and a new MFA device is registered after several abandoned authentication challenges.
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      IDP-OKTA-MR-01:
+        owner: IT
+        criticality: critical
+        os: Okta (SaaS)
+        services: Single sign-on, MFA enrollment, session policies
+      M365-MR-01:
+        owner: IT
+        criticality: critical
+        os: Microsoft 365 (SaaS)
+        services: Exchange Online, SharePoint, OneDrive, Teams
+      DNS-MR-01:
+        owner: Security
+        criticality: medium
+        os: DNS security service
+        services: DNS filtering, newly registered domain alerts
+      SOC-MR-01:
+        owner: Security
+        criticality: high
+        os: Ubuntu 24.04
+        services: SIEM correlation, identity alerts
+    users:
+      e.carter:
+        name: Elena Carter
+        dept: Investments
+        role: Investment associate
+        mfa: push
+        notes: Access to deal documents; passkey migration not yet completed for her group
+      d.kim:
+        name: Daniel Kim
+        dept: IT
+        role: IT helpdesk lead
+        mfa: fido2
+        notes: Confirms that IT did not call e.carter
+      s.patel:
+        name: Sara Patel
+        dept: Security
+        role: SOC analyst
+        mfa: fido2
+        notes: Triages identity alerts and revokes sessions
+      t.brooks:
+        name: Tom Brooks
+        dept: Finance
+        role: Finance manager
+        mfa: push
+        notes: Scheduled for approved passkey enrollment today
+    iocs:
+      meridianridge-passkey-enroll.example:
+        verdict: malicious
+        note: Fictional lookalike passkey-enrollment domain registered shortly before the call
+        mitre:
+        - T1583.001
+        - T1566.004
+      203.0.113.41:
+        verdict: suspicious
+        note: Commercial VPN exit used for the anomalous SSO session and MFA registration
+        mitre:
+        - T1078.004
+        - T1090.002
+      198.51.100.20:
+        verdict: benign
+        note: Meridian Ridge office egress
+        mitre: []
+    alerts:
+    - id: ALT-33400
+      title: Newly registered lookalike passkey domain using company name
+      source: Threat Intel · DNS
+      severity: medium
+      entity: DNS-MR-01
+      entity_type: host
+      signal: Domain registered today combines the company name with passkey-enrollment wording
+      evidence:
+      - 08:03 DNS monitoring — meridianridge-passkey-enroll.example registered this morning
+      - Domain hosts a page resembling the company's Okta sign-in portal
+      - Company's approved enrollment uses the existing Okta tenant
+      - No corporate DNS lookups recorded; employees may still reach it from personal devices
+      ground_truth: true_positive
+      attack_type: Vishing infrastructure preparation
+      arrival_min: 0
+      recommended_action:
+        action: block_ip
+        target: meridianridge-passkey-enroll.example
+      mitre:
+      - T1583.001
+      - T1566.004
+    - id: ALT-33401
+      title: Employee reports call from supposed IT helpdesk on personal phone
+      source: Helpdesk · User report
+      severity: high
+      entity: e.carter
+      entity_type: user
+      signal: Caller impersonating IT requested an urgent passkey migration
+      evidence:
+      - 08:12 e.carter reports a call to her personal mobile; caller ID displayed the IT helpdesk number
+      - Caller said an urgent passkey migration was mandatory and directed her to a website
+      - e.carter says she entered her credentials and approved a prompt
+      - d.kim confirms IT made no such call and has no open ticket for e.carter
+      ground_truth: true_positive
+      attack_type: Helpdesk impersonation vishing
+      arrival_min: 12
+      recommended_action:
+        action: disable_user
+        target: e.carter
+      mitre:
+      - T1566.004
+      - T1684
+    - id: ALT-33402
+      title: SSO sign-in from unmanaged device and commercial VPN
+      source: IdP · Okta
+      severity: critical
+      entity: e.carter
+      entity_type: user
+      signal: Successful SSO authentication from an unfamiliar network and unmanaged device
+      evidence:
+      - 08:10 Okta — successful sign-in for e.carter from 203.0.113.41
+      - Device is not enrolled in company device management
+      - User normally signs in from 198.51.100.20 on a managed laptop
+      - Session opened Microsoft 365 and Salesforce from the SSO dashboard
+      ground_truth: true_positive
+      attack_type: SSO session hijack
+      arrival_min: 15
+      recommended_action:
+        action: disable_user
+        target: e.carter
+      mitre:
+      - T1557
+      - T1111
+      - T1539
+      - T1078.004
+    - id: ALT-33403
+      title: New MFA device registered after abandoned challenges
+      source: IdP · Okta
+      severity: critical
+      entity: IDP-OKTA-MR-01
+      entity_type: host
+      signal: MFA factor enrollment immediately follows failed and abandoned MFA challenges
+      evidence:
+      - 08:08–08:10 Okta — two abandoned push challenges and one failed MFA challenge for e.carter
+      - 08:11 Okta — new MFA factor registered for e.carter from 203.0.113.41
+      - e.carter does not recognize the new factor
+      - No approved device-enrollment request exists
+      ground_truth: true_positive
+      attack_type: MFA persistence on hijacked account
+      arrival_min: 20
+      recommended_action:
+        action: reset_credentials
+        target: e.carter
+      mitre:
+      - T1098.005
+      - T1556.006
+    - id: ALT-33404
+      title: Second employee reports similar helpdesk call
+      source: Helpdesk · User report
+      severity: medium
+      entity: SOC-MR-01
+      entity_type: host
+      signal: Another employee received a comparable call and declined to follow the instructions
+      evidence:
+      - 08:35 employee in the legal team reports a call to a personal phone claiming to be IT
+      - Caller mentioned the same urgent passkey migration
+      - Employee ended the call without visiting a website
+      - No anomalous sign-ins for that employee
+      ground_truth: true_positive
+      attack_type: Helpdesk impersonation vishing
+      arrival_min: 35
+      recommended_action:
+        action: block_ip
+        target: meridianridge-passkey-enroll.example
+      mitre:
+      - T1566.004
+    - id: ALT-33405
+      title: Scheduled passkey enrollment by finance manager
+      source: IdP · Okta
+      severity: low
+      entity: t.brooks
+      entity_type: user
+      signal: New authentication factor registered during business hours
+      evidence:
+      - 09:40 Okta — t.brooks registered a FIDO2 security key
+      - Enrollment from managed laptop at 198.51.100.20
+      - Matches approved enrollment ticket assigned by d.kim
+      - No failed or abandoned MFA challenges before enrollment
+      ground_truth: false_positive
+      attack_type: Approved passkey enrollment
+      arrival_min: 100
+      mitre:
+      - T1098.005
+
+  # promoted from app/scenarios/T-SAAS-BULK-EXFIL-DATA-EXTORTION.yaml
+  T-SAAS-BULK-EXFIL-DATA-EXTORTION:
+    id: T-SAAS-BULK-EXFIL-DATA-EXTORTION
+    name: Hijacked SSO session bulk SaaS exfiltration and data extortion
+    company: Meridian Ridge Capital
+    profile: 320 staff · private equity · Microsoft 365, Okta, Salesforce, Zendesk, legacy expense portal
+    brief: An investment associate's Microsoft 365 session, already flagged for an unusual sign-in, is reading thousands of SharePoint and OneDrive files through a scripting client. Most events are recorded as file access rather than downloads. Security notification emails are disappearing from her mailbox, and executives then receive an extortion demand threatening to publish stolen data.
+    threat_level: CRITICAL
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      M365-MR-01:
+        owner: IT
+        criticality: critical
+        os: Microsoft 365 (SaaS)
+        services: Exchange Online, SharePoint, OneDrive, Teams
+      CRM-MR-01:
+        owner: Investor Relations
+        criticality: high
+        os: Salesforce (SaaS)
+        services: Investor and customer records
+      EXPENSE-MR-01:
+        owner: Finance
+        criticality: medium
+        os: Legacy expense portal (SaaS)
+        services: Expense reports; local passwords, not integrated with SSO
+      SOC-MR-01:
+        owner: Security
+        criticality: high
+        os: Ubuntu 24.04
+        services: SIEM correlation, data-loss alerts
+    users:
+      e.carter:
+        name: Elena Carter
+        dept: Investments
+        role: Investment associate
+        mfa: push
+        notes: Account flagged for an anomalous SSO session earlier today
+      l.grant:
+        name: Laura Grant
+        dept: Legal
+        role: General counsel
+        mfa: fido2
+        notes: Leads breach assessment and extortion response
+      s.patel:
+        name: Sara Patel
+        dept: Security
+        role: SOC analyst
+        mfa: fido2
+        notes: Triages SaaS audit alerts
+      b.nguyen:
+        name: Bao Nguyen
+        dept: IT
+        role: Microsoft 365 administrator
+        mfa: fido2
+        notes: Runs the approved weekly SharePoint backup
+    iocs:
+      203.0.113.41:
+        verdict: malicious
+        note: Commercial VPN exit associated with the hijacked session
+        mitre:
+        - T1078.004
+        - T1550.004
+      python-requests:
+        verdict: dual-use
+        note: Scripting user agent seen on bulk file access; also used by approved automation
+        mitre:
+        - T1020
+        - T1059.006
+      extortion-notice-sender.example:
+        verdict: malicious
+        note: Fictional sender domain of the extortion demand
+        mitre:
+        - T1657
+      198.51.100.30:
+        verdict: benign
+        note: Approved backup service egress
+        mitre: []
+    alerts:
+    - id: ALT-33500
+      title: Compromised account searches SharePoint for sensitive terms
+      source: M365 · Unified Audit Log
+      severity: medium
+      entity: e.carter
+      entity_type: user
+      signal: User session searches for sensitive documents across multiple SharePoint sites
+      evidence:
+      - 08:22 SharePoint — e.carter searched several deal and legal sites for confidential and personal-identifier terms
+      - Searches originate from 203.0.113.41 on an unmanaged device
+      - User does not normally access most of these sites
+      - Same session was flagged for an anomalous SSO sign-in
+      ground_truth: true_positive
+      attack_type: Sensitive data discovery
+      arrival_min: 5
+      recommended_action:
+        action: disable_user
+        target: e.carter
+      mitre:
+      - T1213.002
+      - T1078.004
+    - id: ALT-33501
+      title: High-volume scripted file access recorded as FileAccessed
+      source: M365 · Unified Audit Log
+      severity: critical
+      entity: M365-MR-01
+      entity_type: host
+      signal: Thousands of SharePoint and OneDrive files accessed in minutes by a scripting client
+      evidence:
+      - 08:30–08:50 Unified Audit Log — 18,400 FileAccessed events and 120 FileDownloaded events for e.carter
+      - User agent python-requests while the client application identifies as Microsoft Office
+      - Source 203.0.113.41; device unmanaged
+      - Volume far exceeds the user's normal daily activity
+      ground_truth: true_positive
+      attack_type: Automated SaaS data exfiltration
+      arrival_min: 30
+      recommended_action:
+        action: disable_user
+        target: e.carter
+      mitre:
+      - T1530
+      - T1020
+      - T1550.004
+      - T1213.002
+    - id: ALT-33502
+      title: CRM records exported through connected SaaS application
+      source: Salesforce · Event Monitoring
+      severity: high
+      entity: CRM-MR-01
+      entity_type: host
+      signal: Same user exports an unusually large set of investor records
+      evidence:
+      - 08:55 Salesforce — e.carter exported investor contact and billing records
+      - Export session established through Okta SSO from 203.0.113.41
+      - No previous CRM exports by this user
+      - Investor relations confirms no export was requested
+      ground_truth: true_positive
+      attack_type: Connected SaaS data theft
+      arrival_min: 40
+      recommended_action:
+        action: disable_user
+        target: e.carter
+      mitre:
+      - T1213
+      - T1567
+    - id: ALT-33503
+      title: Non-SSO application password reset and security emails deleted
+      source: M365 · Exchange Online
+      severity: high
+      entity: e.carter
+      entity_type: mailbox
+      signal: Password-reset and security notification messages deleted from the user's mailbox
+      evidence:
+      - 09:02 legacy expense portal — password reset requested for e.carter
+      - 09:03–09:06 Exchange — password-reset confirmation and MFA change notifications deleted from e.carter's mailbox
+      - A company-wide security alert was also deleted from the same mailbox
+      - Deletions originate from 203.0.113.41
+      ground_truth: true_positive
+      attack_type: Account expansion and concealment
+      arrival_min: 50
+      recommended_action:
+        action: reset_credentials
+        target: e.carter
+      mitre:
+      - T1098
+      - T1070.008
+      - T1114
+    - id: ALT-33504
+      title: Extortion demand threatens publication of stolen data
+      source: Email Security · Gateway
+      severity: critical
+      entity: l.grant
+      entity_type: mailbox
+      signal: External email claims theft of company data and demands cryptocurrency
+      evidence:
+      - 10:15 email from extortion-notice-sender.example sent to executives and legal
+      - Message lists SharePoint, OneDrive and CRM data categories consistent with the morning's access
+      - Sender gives a 72-hour deadline and threatens publication on a leak site
+      - No file encryption or service disruption observed
+      ground_truth: true_positive
+      attack_type: Data theft extortion
+      arrival_min: 120
+      recommended_action:
+        action: disable_user
+        target: e.carter
+      mitre:
+      - T1657
+    - id: ALT-33505
+      title: Weekly approved SharePoint backup reads many files
+      source: M365 · Unified Audit Log
+      severity: low
+      entity: b.nguyen
+      entity_type: user
+      signal: Scripting client accesses a large number of SharePoint files
+      evidence:
+      - 11:00 Unified Audit Log — scheduled backup accessed SharePoint files
+      - Source 198.51.100.30, the approved backup service
+      - Activity matches the weekly backup change record owned by b.nguyen
+      - No mailbox deletions or authentication changes
+      ground_truth: false_positive
+      attack_type: Scheduled SaaS backup
+      arrival_min: 165
+      mitre:
+      - T1530
+
+  # promoted from app/scenarios/T-EXTORTION-BTC-CROSSCHAIN-LAUNDERING.yaml
+  T-EXTORTION-BTC-CROSSCHAIN-LAUNDERING:
+    id: T-EXTORTION-BTC-CROSSCHAIN-LAUNDERING
+    name: Multi-victim Bitcoin extortion payments consolidated and swapped to Ethereum
+    company: Harborlight Digital Assets
+    profile: 450 staff · crypto exchange and custody · blockchain analytics, transaction monitoring, financial-crime case management
+    brief: A corporate customer reports that it paid Bitcoin after a data-extortion demand. Harborlight's analysts find that the receiving wallet forwarded funds to a consolidation address, which also received Bitcoin from many other companies. Part of the funds is now being converted to Ethereum, and some of the resulting assets have reached Harborlight accounts.
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      CHAIN-HD-01:
+        owner: Financial Crime
+        criticality: high
+        os: Ubuntu 24.04
+        services: Blockchain analytics, wallet clustering, cross-chain tracing
+      TXMON-HD-01:
+        owner: Financial Crime
+        criticality: critical
+        os: Transaction monitoring platform
+        services: Deposit and withdrawal screening, account holds
+      CASE-HD-01:
+        owner: Financial Crime
+        criticality: high
+        os: Case management (SaaS)
+        services: Victim reports, law-enforcement referrals, suspicious-activity reports
+      CUSTODY-HD-01:
+        owner: Custody
+        criticality: critical
+        os: Custody platform
+        services: Customer Bitcoin and Ethereum custody
+    users:
+      a.reyes:
+        name: Ana Reyes
+        dept: Financial Crime
+        role: Blockchain analyst
+        mfa: fido2
+        notes: Traces extortion payments and related wallet clusters
+      j.okafor:
+        name: John Okafor
+        dept: Financial Crime
+        role: Financial-crime investigator
+        mfa: fido2
+        notes: Approves account holds and prepares referrals
+      p.lindqvist:
+        name: Petra Lindqvist
+        dept: Compliance
+        role: Compliance officer
+        mfa: fido2
+        notes: Handles suspicious-activity reports and external information sharing
+      c.morgan:
+        name: Chris Morgan
+        dept: Treasury
+        role: Liquidity manager
+        mfa: fido2
+        notes: Runs approved internal treasury rebalancing
+    iocs:
+      sim-btc-extortion-payment-01:
+        verdict: malicious
+        note: Fictional Bitcoin wallet that received the reporting customer's extortion payment
+        mitre:
+        - T1657
+      sim-btc-consolidation-01:
+        verdict: malicious
+        note: Fictional Bitcoin consolidation wallet receiving payments from multiple victims
+        mitre:
+        - T1657
+      sim-eth-swap-destination-01:
+        verdict: suspicious
+        note: Fictional Ethereum wallet receiving proceeds of Bitcoin-to-Ethereum swaps
+        mitre:
+        - T1657
+      sim-crosschain-swap-service:
+        verdict: dual-use
+        note: Fictional cross-chain swap service used by both legitimate customers and the traced cluster
+        mitre:
+        - T1657
+      sim-hd-treasury-wallet:
+        verdict: benign
+        note: Harborlight internal treasury wallet
+        mitre: []
+    alerts:
+    - id: ALT-33600
+      title: Customer reports Bitcoin payment after data extortion
+      source: Case Management · Customer report
+      severity: high
+      entity: CASE-HD-01
+      entity_type: host
+      signal: Corporate customer identifies a Bitcoin payment made to a data-extortion group
+      evidence:
+      - 08:05 customer reports a 21 BTC payment following theft of cloud data
+      - Customer provides the extortion correspondence and payment record
+      - Payment destination labeled sim-btc-extortion-payment-01
+      - a.reyes opens a tracing case and preserves the customer's evidence
+      ground_truth: true_positive
+      attack_type: Extortion payment
+      arrival_min: 0
+      recommended_action:
+        action: block_ip
+        target: CHAIN-HD-01
+      mitre:
+      - T1657
+    - id: ALT-33601
+      title: Extortion payments from several companies converge
+      source: Blockchain Analytics
+      severity: high
+      entity: CHAIN-HD-01
+      entity_type: host
+      signal: Multiple large Bitcoin payments from different senders forward to one consolidation wallet
+      evidence:
+      - 08:20 analytics — sim-btc-extortion-payment-01 forwarded funds to sim-btc-consolidation-01
+      - Two other payments from different companies, made within the same week, reached the same wallet
+      - One of those payments matches a separate extortion case shared by a partner
+      - No legitimate business relationship between the sending companies is known
+      ground_truth: true_positive
+      attack_type: Consolidation of extortion proceeds
+      arrival_min: 20
+      recommended_action:
+        action: block_ip
+        target: CHAIN-HD-01
+      mitre:
+      - T1657
+    - id: ALT-33602
+      title: Consolidated Bitcoin converted to Ethereum
+      source: Blockchain Analytics
+      severity: high
+      entity: CHAIN-HD-01
+      entity_type: host
+      signal: Funds linked to the consolidation wallet move through a cross-chain swap service
+      evidence:
+      - 08:45 analytics — two transfers of 10 BTC and 5 BTC from the traced cluster sent to sim-crosschain-swap-service
+      - Corresponding Ethereum received by sim-eth-swap-destination-01
+      - Swap service is also used by legitimate customers; attribution is limited to these transactions
+      - Remaining Bitcoin is still held in the consolidation wallet
+      ground_truth: true_positive
+      attack_type: Cross-chain laundering
+      arrival_min: 45
+      recommended_action:
+        action: block_ip
+        target: TXMON-HD-01
+      mitre:
+      - T1657
+    - id: ALT-33603
+      title: Ethereum linked to extortion cluster deposited at exchange
+      source: Transaction Monitoring
+      severity: critical
+      entity: TXMON-HD-01
+      entity_type: host
+      signal: Deposit received from the Ethereum wallet that obtained swapped extortion proceeds
+      evidence:
+      - 09:10 TXMON — deposit from sim-eth-swap-destination-01 to a Harborlight customer account
+      - Receiving account was opened recently and has little prior activity
+      - A withdrawal request is pending on the receiving account
+      - j.okafor places a hold under the financial-crime procedure and notifies p.lindqvist
+      ground_truth: true_positive
+      attack_type: Laundered proceeds reaching an exchange
+      arrival_min: 70
+      recommended_action:
+        action: block_ip
+        target: TXMON-HD-01
+      mitre:
+      - T1657
+    - id: ALT-33604
+      title: Backward tracing identifies additional suspected victim payments
+      source: Blockchain Analytics
+      severity: medium
+      entity: CHAIN-HD-01
+      entity_type: host
+      signal: Earlier payments into the same consolidation wallet may be previously unknown extortion payments
+      evidence:
+      - 09:40 analytics — backward review finds additional payments into sim-btc-consolidation-01 over four months
+      - Only some of these payments are independently confirmed as extortion payments
+      - Analysts label the remaining payments as suspected and record confidence separately
+      - p.lindqvist prepares a referral; no public attribution is made
+      ground_truth: true_positive
+      attack_type: Retrospective tracing of extortion proceeds
+      arrival_min: 100
+      recommended_action:
+        action: block_ip
+        target: CHAIN-HD-01
+      mitre:
+      - T1657
+    - id: ALT-33605
+      title: Approved internal treasury conversion of Bitcoin to Ethereum
+      source: Transaction Monitoring
+      severity: low
+      entity: c.morgan
+      entity_type: user
+      signal: Bitcoin consolidated and converted to Ethereum
+      evidence:
+      - 10:30 TXMON — sim-hd-treasury-wallet consolidated internal balances and converted part to Ethereum
+      - Conversion matches an approved liquidity plan submitted by c.morgan
+      - Destination is another Harborlight custody wallet
+      - No link to the traced extortion cluster
+      ground_truth: false_positive
+      attack_type: Approved treasury rebalancing
+      arrival_min: 150
+      mitre:
+      - T1657
+
+  # promoted from app/scenarios/T-PSA-ANON-API-SQL-ADMINKEY.yaml
+  T-PSA-ANON-API-SQL-ADMINKEY:
+    id: T-PSA-ANON-API-SQL-ADMINKEY
+    name: Unauthenticated PSA API access to admin API key creation
+    company: Kestrel Managed Services
+    profile: 180 staff · managed service provider · self-hosted HaloPSA on Windows/IIS, SQL Server, Entra ID, NinjaOne RMM, documentation vault
+    brief: A public exploit for the service-desk platform went out last night. This morning IIS logs show anonymous POSTs to /api/Tickets returning 201, and an administrator API key named HALOPSA-OP-* that no administrator created.
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      PSA-HALO-01:
+        owner: Service Delivery Platform
+        criticality: critical
+        os: Windows Server 2022 · IIS
+        services: HaloPSA self-hosted, ticketing, billing, client portal, REST API
+      SQL-PSA-01:
+        owner: Service Delivery Platform
+        criticality: critical
+        os: Microsoft SQL Server 2022
+        services: HaloPSA database, stored integration credentials
+      WAF-EDGE-01:
+        owner: Security
+        criticality: high
+        os: Ubuntu 24.04
+        services: Reverse proxy, WAF rules in log-only mode, IIS log forwarding
+    users:
+      k.duarte:
+        name: Karen Duarte
+        dept: Service Delivery
+        role: PSA Platform Administrator
+        mfa: fido2
+        notes: HaloPSA administrator; on annual leave since 2026-12-24
+      h.ibrahim:
+        name: Hassan Ibrahim
+        dept: Security
+        role: SOC Analyst
+        mfa: fido2
+        notes: First analyst on shift; owns the PSA alert queue
+      svc-halo-sql:
+        name: svc-halo-sql
+        dept: Service Delivery Platform
+        role: SQL login used by the HaloPSA app pool
+        mfa: none
+        notes: Database login for the IIS application pool; no interactive use expected
+      svc-halo-m365:
+        name: HaloPSA M365 Integration
+        dept: Service Delivery Platform
+        role: Entra ID application
+        mfa: none
+        notes: Microsoft 365 application secret stored in the HaloPSA database
+      api-halo-rmm:
+        name: HaloPSA RMM Integration
+        dept: Managed Services
+        role: RMM API key
+        mfa: none
+        notes: RMM API key stored in the HaloPSA database
+      api-halo-docs:
+        name: HaloPSA Documentation Vault Integration
+        dept: Service Delivery
+        role: Documentation vault API key
+        mfa: none
+        notes: Documentation vault key stored in the HaloPSA database
+    iocs:
+      103.77.192.145:
+        verdict: malicious
+        note: Source address of the anonymous API requests and the exploit wave reported by Huntress
+        mitre:
+        - T1190
+        - T1595.002
+      Halo2Shell/1.0:
+        verdict: suspicious
+        note: User agent published with the public exploit; recorded in IIS logs
+        mitre:
+        - T1190
+      HALOPSA-OP-7F3C:
+        verdict: malicious
+        note: API application name pattern HALOPSA-OP-* created by the exploit
+        mitre:
+        - T1098.001
+      198.51.100.30:
+        verdict: benign
+        note: Corporate egress for the service desk integration
+        mitre: []
+    alerts:
+    - id: ALT-35000
+      title: Anonymous POST to /api/Tickets with Slack import flags returns 201
+      source: IIS access logs · WAF
+      severity: critical
+      entity: PSA-HALO-01
+      entity_type: host
+      signal: Unauthenticated request with Slack-import flags passes the anonymous gate
+      evidence:
+      - 09:14:02 UTC POST /api/Tickets with no session cookie and no API key; body carries _importtype=slack and a sqllookup parameter
+      - Response 201; response body contains a ticket record the caller never created
+      - WAF rule for this path is still in log-only mode pending a change ticket
+      - User agent Halo2Shell/1.0; source 103.77.192.145
+      ground_truth: true_positive
+      attack_type: Unauthenticated API access bypass
+      arrival_min: 2
+      recommended_action:
+        action: isolate_host
+        target: PSA-HALO-01
+      mitre:
+      - T1190
+      - T1595.002
+    - id: ALT-35001
+      title: Second endpoint receives sqllookup body from the same address
+      source: IIS access logs · WAF
+      severity: high
+      entity: PSA-HALO-01
+      entity_type: host
+      signal: Alternative entry point exercised with the same query parameter
+      evidence:
+      - 09:16 POST /api/kbarticle/vote with extra_actions and sqllookup in the body, no session
+      - First response 500, second 200; same source 103.77.192.145
+      - Vendor WAF guidance covers this path as a second entry point
+      ground_truth: true_positive
+      attack_type: Alternative exploit endpoint probing
+      arrival_min: 4
+      recommended_action:
+        action: block_ip
+        target: 103.77.192.145
+      mitre:
+      - T1190
+      - T1595.002
+    - id: ALT-35002
+      title: Administrator API application HALOPSA-OP-* created without a console session
+      source: HaloPSA application audit · SQL Server audit
+      severity: critical
+      entity: HALOPSA-OP-7F3C
+      entity_type: key
+      signal: Admin API key minted through the database rather than the administration console
+      evidence:
+      - 09:18 API application HALOPSA-OP-7F3C created with description HALOPSA operator temporary API key
+      - No administration console login or API call corresponds to the creation
+      - SQL audit shows an INSERT from the svc-halo-sql app-pool login
+      - k.duarte, the only administrator who creates API keys, is on leave and has no session
+      ground_truth: true_positive
+      attack_type: Administrator API key creation
+      arrival_min: 6
+      recommended_action:
+        action: rotate_access_key
+        target: HALOPSA-OP-7F3C
+      mitre:
+      - T1098.001
+      - T1098
+    - id: ALT-35003
+      title: Administrator password changed with no ticket and no console login
+      source: HaloPSA application audit
+      severity: high
+      entity: k.duarte
+      entity_type: user
+      signal: Password hash change recorded for a PSA administrator on leave
+      evidence:
+      - 09:19 Password change recorded for k.duarte
+      - No ticket, approval or console session; change window is closed
+      - Request arrives from the app-pool database login, not the administration console
+      ground_truth: true_positive
+      attack_type: Administrator password reset
+      arrival_min: 7
+      recommended_action:
+        action: disable_user
+        target: k.duarte
+      mitre:
+      - T1098
+      - T1556
+    - id: ALT-35004
+      title: Query from the app-pool login returns stored integration secrets
+      source: SQL Server audit
+      severity: high
+      entity: SQL-PSA-01
+      entity_type: host
+      signal: Application database login reads credential columns it never reads in normal operation
+      evidence:
+      - 09:21 SELECT against the API application and integration credential tables returning 34 secret rows
+      - Rows include the Microsoft 365 application secret, the RMM API key and the documentation vault key
+      - Query shape matches the caller-supplied sqllookup parameter; baseline app-pool login reads these columns only at startup
+      - Rotate svc-halo-m365, api-halo-rmm and api-halo-docs; rotating only the SQL login leaves the stolen integration secrets valid
+      ground_truth: true_positive
+      attack_type: Stored integration credential access
+      arrival_min: 9
+      recommended_action:
+        action: rotate_access_key
+        target: svc-halo-m365
+      mitre:
+      - T1552.001
+    - id: ALT-35005
+      title: Slack ticket import during a documented integration test
+      source: IIS access logs · WAF
+      severity: low
+      entity: PSA-HALO-01
+      entity_type: host
+      signal: Authenticated Slack import from corporate egress under an approved change
+      evidence:
+      - 11:20 POST /api/Tickets with _importtype=slack from 198.51.100.30, valid API key present
+      - Creates test ticket CHG-7781; integration test scheduled with the vendor
+      - No sqllookup parameter and no 201 on an anonymous request
+      ground_truth: false_positive
+      attack_type: Approved Slack ticket import
+      arrival_min: 126
+      mitre:
+      - T1078
+
+  # promoted from app/scenarios/T-PSA-TEMPLATE-RENDERER-TO-SYSTEM.yaml
+  T-PSA-TEMPLATE-RENDERER-TO-SYSTEM:
+    id: T-PSA-TEMPLATE-RENDERER-TO-SYSTEM
+    name: PSA template renderer launches a shell chain and escalates to SYSTEM
+    company: Kestrel Managed Services
+    profile: 180 staff · managed service provider · self-hosted HaloPSA on Windows/IIS, SQL Server, EDR, egress proxy
+    brief: An API client with an admin key is staging files in the ticketing platform's email storage. Minutes later the IIS worker spawns the bundled HTML-to-image renderer, then cmd and PowerShell, then a reverse shell as SYSTEM.
+    threat_level: CRITICAL
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      PSA-HALO-01:
+        owner: Service Delivery Platform
+        criticality: critical
+        os: Windows Server 2022 · IIS
+        services: HaloPSA self-hosted, email storage, template preview, wkhtmltoimage
+      EDR-01:
+        owner: Security
+        criticality: high
+        os: Windows Server 2022
+        services: Endpoint detection, process telemetry, script block logging
+      EGRESS-PROXY-01:
+        owner: Network
+        criticality: high
+        os: Ubuntu 24.04
+        services: Outbound proxy, egress rules, flow logs
+    users:
+      k.duarte:
+        name: Karen Duarte
+        dept: Service Delivery
+        role: PSA Platform Administrator
+        mfa: fido2
+        notes: On leave; her account was the target of the earlier password reset
+      h.ibrahim:
+        name: Hassan Ibrahim
+        dept: Security
+        role: SOC Analyst
+        mfa: fido2
+        notes: Escalation point for PSA host alerts
+      svc-report:
+        name: svc-report
+        dept: Service Delivery
+        role: Scheduled report service
+        mfa: none
+        notes: Renders the weekly invoice template through the same converter from a console session
+    iocs:
+      213.218.161.200:
+        verdict: malicious
+        note: Destination of the reverse shell attempt and source of later API key use
+        mitre:
+        - T1071.001
+        - T1190
+      HALOPSA-OP-7F3C:
+        verdict: malicious
+        note: Administrator API application created by the exploit and used for the template preview call
+        mitre:
+        - T1098.001
+      Halo2Shell-probe/1.0:
+        verdict: suspicious
+        note: Probe user agent published with the exploit
+        mitre:
+        - T1190
+      wkhtmltoimage.exe:
+        verdict: dual-use
+        note: Bundled HTML-to-image converter used by the platform's template preview and scheduled reports
+        mitre:
+        - T1059.001
+    alerts:
+    - id: ALT-35100
+      title: Script file written into HaloPSA email storage by an API session
+      source: IIS access logs · file integrity monitoring
+      severity: high
+      entity: PSA-HALO-01
+      entity_type: host
+      signal: Attachment written under Attachments/SentItems by the API application with no outbound email
+      evidence:
+      - 09:24 File r-1.ps1 written under ...\Attachments\SentItems\<id>\ by the app-pool identity
+      - No outbound message references the attachment and no ticket owns it
+      - Write follows API calls made with HALOPSA-OP-7F3C from 103.77.192.145
+      ground_truth: true_positive
+      attack_type: Payload staging in email storage
+      arrival_min: 10
+      recommended_action:
+        action: isolate_host
+        target: PSA-HALO-01
+      mitre:
+      - T1105
+      - T1074.001
+    - id: ALT-35101
+      title: Template preview API call launches the bundled HTML-to-image converter
+      source: IIS access logs · EDR process telemetry
+      severity: critical
+      entity: PSA-HALO-01
+      entity_type: host
+      signal: Renderer child process spawned from the IIS worker immediately after an API preview request
+      evidence:
+      - 09:26 POST /api/EmailTemplate/preview with an admin API key and a template body carrying markup
+      - 09:26:38 w3wp.exe spawns wkhtmltoimage.exe as a child process
+      - Normal template previews run from the administration console with a named user session
+      ground_truth: true_positive
+      attack_type: Code execution through the template preview renderer
+      arrival_min: 12
+      recommended_action:
+        action: isolate_host
+        target: PSA-HALO-01
+      mitre:
+      - T1059.001
+      - T1059
+    - id: ALT-35102
+      title: cmd.exe and PowerShell spawned under the renderer process
+      source: EDR process telemetry
+      severity: critical
+      entity: PSA-HALO-01
+      entity_type: host
+      signal: Process tree w3wp.exe to wkhtmltoimage.exe to cmd.exe to powershell.exe
+      evidence:
+      - 09:26:40 Process tree w3wp.exe > wkhtmltoimage.exe > cmd.exe > powershell.exe -File ...\Attachments\SentItems\<id>\r-1.ps1
+      - Script block logging shows an encoded command following the script
+      - No scheduled report or console session is active on the host
+      ground_truth: true_positive
+      attack_type: Shell execution via renderer child process
+      arrival_min: 13
+      recommended_action:
+        action: isolate_host
+        target: PSA-HALO-01
+      mitre:
+      - T1059.001
+      - T1059.003
+    - id: ALT-35103
+      title: Token impersonation to SYSTEM followed by an outbound reverse shell attempt
+      source: EDR · egress proxy flow logs
+      severity: critical
+      entity: PSA-HALO-01
+      entity_type: host
+      signal: IIS app-pool token abused to reach SYSTEM; outbound connection to a known exploit source address
+      evidence:
+      - 09:27 PowerShell running as NT AUTHORITY\SYSTEM under the w3wp.exe token
+      - Outbound TCP 4444 to 213.218.161.200 blocked by the egress rule
+      - Helper binary h-*.exe present in the staging directory
+      ground_truth: true_positive
+      attack_type: Privilege escalation to SYSTEM with reverse shell attempt
+      arrival_min: 14
+      recommended_action:
+        action: isolate_host
+        target: PSA-HALO-01
+      mitre:
+      - T1134
+      - T1068
+    - id: ALT-35104
+      title: Staged script and helper deleted after execution
+      source: File integrity monitoring
+      severity: medium
+      entity: PSA-HALO-01
+      entity_type: host
+      signal: Self-cleanup of staged files in the mail attachment directory
+      evidence:
+      - 09:29 r-1.ps1 and h-7f3c.exe deleted from ...\Attachments\SentItems\<id>\
+      - Deletion issued by the same PowerShell process; no ticket or cleanup job scheduled
+      - IIS log entries for the preview call were overwritten by a log rotation outside schedule
+      ground_truth: true_positive
+      attack_type: Indicator removal of staged files
+      arrival_min: 16
+      recommended_action:
+        action: isolate_host
+        target: PSA-HALO-01
+      mitre:
+      - T1070.004
+    - id: ALT-35105
+      title: Renderer launched by the scheduled invoice report
+      source: EDR process telemetry
+      severity: low
+      entity: PSA-HALO-01
+      entity_type: host
+      signal: Converter started by the report scheduler from a service console session
+      evidence:
+      - 10:40 wkhtmltoimage.exe spawned by the HaloPSA scheduler service, not by w3wp.exe
+      - Weekly invoice template render for 14 clients; documented in the operations runbook
+      - No child cmd.exe or PowerShell and no outbound connection
+      ground_truth: false_positive
+      attack_type: Scheduled report rendering
+      arrival_min: 86
+      mitre:
+      - T1059
+
+  # promoted from app/scenarios/T-PSA-STORED-SECRET-DOWNSTREAM.yaml
+  T-PSA-STORED-SECRET-DOWNSTREAM:
+    id: T-PSA-STORED-SECRET-DOWNSTREAM
+    name: Compromised PSA server's stored integration secrets reach downstream client tenants
+    company: Kestrel Managed Services
+    profile: 180 staff · managed service provider · Entra ID partner tenant, NinjaOne RMM, HaloPSA, 42 client tenants
+    brief: The PSA server's stored secrets are being used off-host. An app-only Microsoft 365 sign-in, RMM device enumeration across client tenants and a delegated admin sign-in to a client tenant all come from the same address.
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      ENTRA-MSP-01:
+        owner: Cloud Operations
+        criticality: critical
+        os: Microsoft Entra ID
+        services: Partner tenant, app registrations, service principal sign-in logs
+      RMM-NINJA-01:
+        owner: Managed Services
+        criticality: critical
+        os: SaaS
+        services: Remote monitoring and management across 42 client tenants
+      MBX-HELPDESK:
+        owner: Service Desk
+        criticality: high
+        os: Exchange Online mailbox
+        services: Client-facing ticketing email, password reset notices
+      ENTRA-HARBOURLINE-01:
+        owner: Client Success
+        criticality: high
+        os: Microsoft Entra ID (client tenant)
+        services: Delegated administration for Harbourline Logistics
+      PSA-HALO-01:
+        owner: Service Delivery Platform
+        criticality: critical
+        os: Windows Server 2022 · IIS
+        services: HaloPSA self-hosted, ticketing, billing, client portal, REST API
+    users:
+      svc-halo-m365:
+        name: HaloPSA M365 Integration
+        dept: Service Delivery Platform
+        role: Entra ID application
+        mfa: none
+        notes: Client secret stored in the HaloPSA database; baseline sign-ins only from the PSA host egress
+      api-halo-rmm:
+        name: HaloPSA RMM Integration
+        dept: Managed Services
+        role: RMM API key
+        mfa: none
+        notes: RMM API key stored in the HaloPSA database; expected caller is the PSA server only
+      svc-kestrel-partner:
+        name: Kestrel Partner Admin
+        dept: Cloud Operations
+        role: Delegated administrator
+        mfa: fido2
+        notes: Holds delegated admin across client tenants; normal use from 198.51.100.30
+      h.ibrahim:
+        name: Hassan Ibrahim
+        dept: Security
+        role: SOC Analyst
+        mfa: fido2
+        notes: Investigating the PSA host compromise
+    iocs:
+      213.218.161.200:
+        verdict: malicious
+        note: Address used for the app-only sign-in, RMM API calls and the client tenant sign-in
+        mitre:
+        - T1078.004
+        - T1552.001
+      69.8.133.250:
+        verdict: malicious
+        note: Second address in the exploit wave reported by Huntress
+        mitre:
+        - T1190
+      198.51.100.30:
+        verdict: benign
+        note: Provider corporate egress for delegated administration
+        mitre: []
+    alerts:
+    - id: ALT-35200
+      title: App-only Microsoft 365 sign-in with the PSA integration secret from a new address
+      source: Entra ID · Service principal sign-in logs
+      severity: critical
+      entity: ENTRA-MSP-01
+      entity_type: host
+      signal: Client secret stored in the PSA database used off-host
+      evidence:
+      - 09:31 App-only token issued for svc-halo-m365 from 213.218.161.200
+      - Baseline sign-ins for this application come only from the PSA host egress 198.51.100.30
+      - No rotation or consent change recorded; secret unchanged since 2026-10-08
+      ground_truth: true_positive
+      attack_type: Stored integration secret abuse
+      arrival_min: 18
+      recommended_action:
+        action: rotate_access_key
+        target: svc-halo-m365
+      mitre:
+      - T1552.001
+      - T1078.004
+    - id: ALT-35201
+      title: RMM API key from the PSA store enumerates managed client devices
+      source: RMM · API audit log
+      severity: high
+      entity: RMM-NINJA-01
+      entity_type: host
+      signal: RMM integration key used outside the PSA server
+      evidence:
+      - 09:36 API calls from 213.218.161.200 list 1,900 devices across 42 client tenants
+      - Key belongs to the HaloPSA integration; the PSA server is the only expected caller
+      - Device list includes client admin endpoints and backup appliances
+      ground_truth: true_positive
+      attack_type: RMM integration key abuse
+      arrival_min: 23
+      recommended_action:
+        action: rotate_access_key
+        target: api-halo-rmm
+      mitre:
+      - T1078.004
+      - T1526
+    - id: ALT-35202
+      title: Delegated admin sign-in to a downstream client tenant from the exploit address
+      source: Entra ID · Sign-in logs (client tenant)
+      severity: critical
+      entity: ENTRA-HARBOURLINE-01
+      entity_type: host
+      signal: Client tenant sign-in from an address never seen for this provider
+      evidence:
+      - Hypothetical training step — 09:44 Sign-in to the Harbourline Logistics tenant by svc-kestrel-partner from 213.218.161.200
+      - MFA satisfied; no support ticket or client request exists for this session
+      - Session then reads the tenant's user list and app registrations
+      ground_truth: true_positive
+      attack_type: Downstream client tenant access
+      arrival_min: 31
+      recommended_action:
+        action: disable_user
+        target: svc-kestrel-partner
+      mitre:
+      - T1199
+      - T1078.004
+    - id: ALT-35203
+      title: Service-desk tickets ask client contacts to reset passwords
+      source: Email gateway · message trace
+      severity: high
+      entity: MBX-HELPDESK
+      entity_type: mailbox
+      signal: Trusted-sender phishing sent from the provider's real ticketing system
+      evidence:
+      - Hypothetical training step — 09:50 Sixty tickets queued from the service desk address to client contacts with a password reset link
+      - Template is not in the approved library and has no ticket category
+      - Recipients span 19 client tenants; no change or campaign is scheduled
+      ground_truth: true_positive
+      attack_type: Trusted-sender phishing from the ticketing system
+      arrival_min: 38
+      recommended_action:
+        action: quarantine_email
+        target: MBX-HELPDESK
+      mitre:
+      - T1660
+      - T1566.001
+    - id: ALT-35204
+      title: Repeated denied requests to the administrator settings page from the same address
+      source: IIS access logs · WAF
+      severity: medium
+      entity: PSA-HALO-01
+      entity_type: host
+      signal: Nine denied requests to the admin settings page after API key use
+      evidence:
+      - 09:55-09:57 Nine GET requests to the administrator settings page; each returns 403
+      - Same session and source 213.218.161.200 as the API key use
+      - No administrator session exists for this address
+      ground_truth: true_positive
+      attack_type: Post-exploitation administration probing
+      arrival_min: 45
+      recommended_action:
+        action: block_ip
+        target: 213.218.161.200
+      mitre:
+      - T1087.004
+      - T1078.004
+    - id: ALT-35205
+      title: Delegated admin sign-in from the new on-call egress during handover
+      source: Entra ID · Sign-in logs (client tenant)
+      severity: low
+      entity: ENTRA-HARBOURLINE-01
+      entity_type: host
+      signal: Delegated admin sign-in from a new provider egress under an approved change
+      evidence:
+      - 11:30 Sign-in by svc-kestrel-partner from 198.51.100.44, the new on-call egress added under change CHG-7790
+      - MFA satisfied on a managed device; read-only activity on a ticket the client raised at 11:10
+      - No secret use or API key activity from this address
+      ground_truth: false_positive
+      attack_type: Approved provider access
+      arrival_min: 226
+      mitre:
+      - T1078.004
+
+  # promoted from app/scenarios/T-MDM-CLOUD-EOL-COMPONENT-TENANT-BACKUP-THEFT.yaml
+  T-MDM-CLOUD-EOL-COMPONENT-TENANT-BACKUP-THEFT:
+    id: T-MDM-CLOUD-EOL-COMPONENT-TENANT-BACKUP-THEFT
+    name: Hosted device-management service breach copying tenant databases and backups
+    company: Alder Crest Device Services
+    profile: 180 staff · fictional hosted mobile device management provider ·
+      multi-tenant cloud service, internal service credentials, tenant databases
+      and backups
+    brief: The device-management security team sees a public-facing server running
+      an end-of-life third-party web component behave abnormally on a holiday.
+      Shortly afterward, production service credentials appear in unusual access
+      to tenant databases and backup stores, and customer device and configuration
+      records are copied. The component's vulnerability was already listed as
+      known exploited.
+    threat_level: CRITICAL
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      MDM-APP-01:
+        owner: Platform Engineering
+        criticality: critical
+        os: Linux
+        services: Public-facing device management application; includes end-of-life
+          third-party web service component
+      MDM-APP-02:
+        owner: Platform Engineering
+        criticality: high
+        os: Linux
+        services: Second device management application server
+      MDM-SECRETS-01:
+        owner: Platform Engineering
+        criticality: critical
+        os: Cloud secrets service
+        services: Service credentials shared by device management components
+      MDM-DB-01:
+        owner: Platform Engineering
+        criticality: critical
+        os: Managed database
+        services: Multi-tenant user contacts, device locations, directory settings and
+          stored customer secrets
+      MDM-BACKUP-01:
+        owner: Site Reliability
+        criticality: critical
+        os: Cloud object storage
+        services: Encrypted backups of tenant databases
+    users:
+      svc-mdm-app:
+        name: Device management application service
+        dept: Platform Engineering
+        role: Service account
+        mfa: none
+        notes: Expected to query tenant databases only for normal application requests
+      svc-mdm-backup:
+        name: Device management backup service
+        dept: Site Reliability
+        role: Service account
+        mfa: none
+        notes: Runs approved backup verification on Tuesdays
+      t.brooks:
+        name: Tessa Brooks
+        dept: Site Reliability
+        role: Platform security engineer
+        mfa: fido2
+        notes: Owns removal of end-of-life components
+    iocs:
+      203.0.113.77:
+        verdict: malicious
+        note: Fictional external address associated with the initial server compromise
+          and subsequent data access
+        mitre:
+          - T1190
+          - T1530
+      legacy-soap-component:
+        verdict: suspicious
+        note: Fictional marker for an end-of-life third-party component with a known
+          exploited vulnerability
+        mitre:
+          - T1190
+      198.51.100.30:
+        verdict: benign
+        note: Approved backup verification host
+        mitre: []
+    alerts:
+      - id: ALT-36000
+        title: Known exploited vulnerability remains on hosted device-management server
+        source: Vulnerability Management
+        severity: medium
+        entity: MDM-APP-01
+        entity_type: host
+        signal: Public-facing server still contains an end-of-life component with a
+          known exploited flaw
+        evidence:
+          - 08:00 vulnerability inventory — MDM-APP-01 contains
+            legacy-soap-component
+          - Vulnerability has been cataloged as exploited for several weeks
+          - Upstream project has ended support; no removal or mitigation ticket is
+            recorded
+        ground_truth: true_positive
+        attack_type: Unremediated third-party component
+        arrival_min: 5
+        recommended_action:
+          action: block_ip
+          target: MDM-APP-01
+        mitre:
+          - T1190
+      - id: ALT-36001
+        title: Public device-management server shows signs of unauthorized control
+        source: EDR · Host telemetry
+        severity: critical
+        entity: MDM-APP-01
+        entity_type: host
+        signal: Application server behaves outside its baseline after traffic from an
+          unfamiliar address
+        evidence:
+          - 08:15 host telemetry — unexpected activity under the device-management
+            application
+          - Requests from 203.0.113.77 preceded the change
+          - No deployment or maintenance change is open for MDM-APP-01
+        ground_truth: true_positive
+        attack_type: Public-facing application exploitation
+        arrival_min: 15
+        recommended_action:
+          action: isolate_host
+          target: MDM-APP-01
+        mitre:
+          - T1190
+      - id: ALT-36002
+        title: Compromised application server reaches internal production services
+        source: Cloud Audit · Network flow
+        severity: high
+        entity: MDM-SECRETS-01
+        entity_type: host
+        signal: Service credentials accessed from the affected server outside its normal
+          scope
+        evidence:
+          - 08:30 cloud audit — MDM-APP-01 accessed credentials for other
+            production services
+          - Internal connections from MDM-APP-01 to MDM-APP-02 and MDM-DB-01
+            differ from baseline
+          - svc-mdm-app subsequently appeared in activity across several customer
+            tenants
+        ground_truth: true_positive
+        attack_type: Production lateral movement
+        arrival_min: 30
+        recommended_action:
+          action: rotate_access_key
+          target: svc-mdm-app
+        mitre:
+          - T1552
+          - T1078.004
+      - id: ALT-36003
+        title: Tenant databases copied across multiple customers
+        source: Database Audit
+        severity: critical
+        entity: MDM-DB-01
+        entity_type: host
+        signal: Bulk reads return contacts, device locations, directory settings and
+          stored secrets
+        evidence:
+          - 08:45 database audit — svc-mdm-app read full records for several
+            customer tenants
+          - Data categories include stored credentials, tokens, certificates and
+            keys, some encrypted
+          - No customer or administrator requested an export
+        ground_truth: true_positive
+        attack_type: Multi-tenant data theft
+        arrival_min: 45
+        recommended_action:
+          action: disable_user
+          target: svc-mdm-app
+        mitre:
+          - T1213
+          - T1552
+      - id: ALT-36004
+        title: Tenant backups copied to an external destination
+        source: Cloud Audit · Object storage
+        severity: critical
+        entity: MDM-BACKUP-01
+        entity_type: bucket
+        signal: Backup objects retrieved by an unexpected principal and transferred
+          externally
+        evidence:
+          - 09:00 object storage audit — tenant backup objects read using
+            svc-mdm-app
+          - Outbound transfer correlates with 203.0.113.77
+          - Access does not match the approved backup verification schedule
+        ground_truth: true_positive
+        attack_type: Backup data exfiltration
+        arrival_min: 60
+        recommended_action:
+          action: block_ip
+          target: 203.0.113.77
+        mitre:
+          - T1530
+          - T1048
+      - id: ALT-36005
+        title: Approved backup verification reads tenant backups
+        source: Cloud Audit · Object storage
+        severity: low
+        entity: MDM-BACKUP-01
+        entity_type: bucket
+        signal: Backup service reads tenant backup objects
+        evidence:
+          - 09:30 object storage audit — svc-mdm-backup read backup objects from
+            198.51.100.30
+          - t.brooks confirms the approved verification change record
+          - No transfer to an external destination
+        ground_truth: false_positive
+        attack_type: Scheduled backup verification
+        arrival_min: 90
+        mitre:
+          - T1530
+
+  # promoted from app/scenarios/T-MDM-APPLE-ENROLLMENT-CERT-ROTATION-GAP.yaml
+  T-MDM-APPLE-ENROLLMENT-CERT-ROTATION-GAP:
+    id: T-MDM-APPLE-ENROLLMENT-CERT-ROTATION-GAP
+    name: Incomplete rotation after device-management vendor breach exposes Apple
+      enrollment trust
+    company: Larkspur Federal Credit Union
+    profile: 650 staff · financial services · hosted mobile device management, Apple
+      device enrollment, Microsoft Entra ID
+    brief: The credit union's hosted device-management vendor reports that customer
+      data and stored secrets, including encrypted values, were copied. The vendor
+      has rebuilt its own service, but customer-configured Apple enrollment and
+      app-distribution tokens and the device push certificate still need
+      replacement. The security team has not received a direct notice and must
+      determine whether the institution is affected while reviewing new device
+      enrollments.
+    threat_level: CRITICAL
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      MDM-LF-01:
+        owner: Endpoint Engineering
+        criticality: critical
+        os: Hosted device management (SaaS)
+        services: Device enrollment, application distribution and device push notifications
+      APPLE-LF-01:
+        owner: Endpoint Engineering
+        criticality: critical
+        os: Apple device management services
+        services: Automated device enrollment (DEP), volume purchasing (VPP) and push
+          certificate (APNs)
+      SELFHOST-LF-01:
+        owner: Endpoint Engineering
+        criticality: high
+        os: Linux
+        services: Legacy self-hosted device management server; separate from the
+          hosted-service data incident
+      PRIVACY-LF-01:
+        owner: Legal
+        criticality: high
+        os: Privacy case management (SaaS)
+        services: Personal data and privacy notification assessments
+    users:
+      h.moreno:
+        name: Hannah Moreno
+        dept: Endpoint Engineering
+        role: Device management administrator
+        mfa: fido2
+        notes: Owns Apple enrollment tokens and push certificate
+      j.reyes:
+        name: Julian Reyes
+        dept: Legal
+        role: Privacy counsel
+        mfa: fido2
+        notes: Assesses breach notification obligations
+      r.ellis:
+        name: Robert Ellis
+        dept: Endpoint Engineering
+        role: Endpoint support technician
+        mfa: fido2
+        notes: Enrolls new employee devices under approved tickets
+      apple-dep-vpp-tokens:
+        name: Apple DEP and VPP tokens
+        dept: Endpoint Engineering
+        role: Customer-configured enrollment and distribution tokens
+        mfa: none
+        notes: Customer must replace these after the vendor notice; vendor rebuild does not rotate them
+      apple-apns-cert:
+        name: Apple push certificate
+        dept: Endpoint Engineering
+        role: Device push certificate
+        mfa: none
+        notes: Renewal must use the original organization and Apple account
+      rogue-enrolled-devices:
+        name: Unauthorized enrolled devices
+        dept: Endpoint Engineering
+        role: Devices enrolled outside inventory
+        mfa: none
+        notes: Enrolled from 203.0.113.77 with no matching asset or ticket; remove after token rotation
+    iocs:
+      203.0.113.77:
+        verdict: malicious
+        note: Fictional unfamiliar address seen using the credit union's
+          device-management tokens
+        mitre:
+          - T1199
+          - T1550.001
+      device-security-check.example:
+        verdict: malicious
+        note: Fictional domain in personalized messages warning employees about their
+          managed devices
+        mitre:
+          - T1566.002
+      198.51.100.30:
+        verdict: benign
+        note: Approved endpoint support network
+        mitre: []
+    alerts:
+      - id: ALT-36100
+        title: Device-management vendor reports customer secrets copied
+        source: Threat Intelligence · Vendor advisory
+        severity: high
+        entity: MDM-LF-01
+        entity_type: host
+        signal: Vendor says customer data and every stored credential of affected
+          customers must be treated as exposed
+        evidence:
+          - 08:05 vendor advisory — hosted device-management service copied
+            customer data after an intrusion
+          - Vendor rebuilt its service and replaced vendor-managed secrets
+          - Customer-configured tokens and certificates remain the customer's
+            responsibility
+          - The credit union should ask the vendor whether its tenant is affected
+        ground_truth: true_positive
+        attack_type: Trusted device-management vendor compromise
+        arrival_min: 5
+        recommended_action:
+          action: rotate_access_key
+          target: apple-dep-vpp-tokens
+        mitre:
+          - T1199
+      - id: ALT-36101
+        title: Apple enrollment and app tokens remain unrotated after vendor notice
+        source: MDM · Configuration audit
+        severity: high
+        entity: APPLE-LF-01
+        entity_type: host
+        signal: DEP and VPP tokens predate the reported vendor incident
+        evidence:
+          - 08:20 configuration audit — DEP and VPP tokens were last replaced
+            before the incident
+          - The push certificate associated with the device-management instance is
+            also unchanged
+          - h.moreno notes that push certificate renewal must use the original
+            organization and Apple account to avoid re-enrolling devices
+        ground_truth: true_positive
+        attack_type: Incomplete credential rotation
+        arrival_min: 20
+        recommended_action:
+          action: rotate_access_key
+          target: APPLE-LF-01
+        mitre:
+          - T1552.004
+          - T1528
+      - id: ALT-36102
+        title: Unfamiliar source uses device enrollment token
+        source: MDM · Audit log
+        severity: critical
+        entity: MDM-LF-01
+        entity_type: host
+        signal: Enrollment token used from an unfamiliar address to enroll new devices
+        evidence:
+          - 08:40 audit log — several devices enrolled outside the credit union's
+            inventory
+          - Enrollment requests associated with 203.0.113.77
+          - No asset purchase or enrollment ticket matches these devices
+          - Rotate the enrollment token and remove rogue-enrolled-devices; token rotation alone leaves the attacker's devices enrolled
+        ground_truth: true_positive
+        attack_type: Unauthorized device enrollment
+        arrival_min: 40
+        recommended_action:
+          action: disable_user
+          target: rogue-enrolled-devices
+        mitre:
+          - T1199
+          - T1550.001
+          - T1098.005
+      - id: ALT-36103
+        title: Device push certificate used outside normal management service
+        source: Apple Management · Audit
+        severity: high
+        entity: APPLE-LF-01
+        entity_type: host
+        signal: Device-management communication uses the existing push certificate from
+          an unexpected source
+        evidence:
+          - 09:00 audit — push authentication from 203.0.113.77
+          - The hosted service identifier differs from the approved management
+            connection
+          - h.moreno did not authorize any change to the certificate
+        ground_truth: true_positive
+        attack_type: Device management certificate abuse
+        arrival_min: 60
+        recommended_action:
+          action: rotate_access_key
+          target: APPLE-LF-01
+        mitre:
+          - T1649
+          - T1199
+      - id: ALT-36104
+        title: Phishing messages ask employees to recheck managed devices
+        source: Email Security · Gateway
+        severity: medium
+        entity: j.reyes
+        entity_type: mailbox
+        signal: External messages address employees by name and refer to their mobile
+          devices
+        evidence:
+          - 09:20 email gateway — messages link to device-security-check.example
+          - Several recipients also report text messages to their mobile numbers
+          - Messages do not come from the credit union's endpoint support team
+        ground_truth: true_positive
+        attack_type: Phishing
+        arrival_min: 80
+        recommended_action:
+          action: block_ip
+          target: device-security-check.example
+        mitre:
+          - T1566.002
+          - T1660
+      - id: ALT-36105
+        title: Self-hosted device management server lacks corrective hotfix
+        source: Vulnerability Management
+        severity: high
+        entity: SELFHOST-LF-01
+        entity_type: host
+        signal: Separate self-hosted server is on a base version that still requires a
+          security hotfix
+        evidence:
+          - 09:40 vulnerability scan — SELFHOST-LF-01 has the base patch level but
+            not the required security hotfix
+          - Vendor reports exploitation of the same underlying flaw against
+            unpatched self-hosted servers
+          - The vendor states the hosted-service data incident did not involve
+            self-hosted deployments
+        ground_truth: true_positive
+        attack_type: Unpatched self-hosted device management
+        arrival_min: 100
+        recommended_action:
+          action: isolate_host
+          target: SELFHOST-LF-01
+        mitre:
+          - T1190
+      - id: ALT-36106
+        title: Approved enrollment of new employee devices
+        source: MDM · Audit log
+        severity: low
+        entity: MDM-LF-01
+        entity_type: host
+        signal: New employee devices enrolled in the management service
+        evidence:
+          - 10:00 audit log — r.ellis enrolled three devices from 198.51.100.30
+          - All serial numbers match newly assigned assets and an approved
+            onboarding ticket
+          - No unusual token or certificate activity
+        ground_truth: false_positive
+        attack_type: Approved device enrollment
+        arrival_min: 120
+        mitre:
+          - T1098.005
+
+  # promoted from app/scenarios/T-MDM-DIRECTORY-WIFI-VPN-SECRET-EXPOSURE.yaml
+  T-MDM-DIRECTORY-WIFI-VPN-SECRET-EXPOSURE:
+    id: T-MDM-DIRECTORY-WIFI-VPN-SECRET-EXPOSURE
+    name: Device-management vendor exposure of directory, Wi-Fi and VPN credentials
+    company: Larkspur Federal Credit Union
+    profile: 650 staff · financial services · Active Directory, Microsoft Entra ID,
+      hosted mobile device management, corporate Wi-Fi and VPN
+    brief: After the credit union's hosted device-management vendor reported copying
+      customer configuration and stored secrets, the SOC reviews directory, Wi-Fi
+      and VPN activity. The directory service account and credentials distributed
+      in device policies have not yet been replaced. Analysts must separate
+      legitimate synchronization from suspicious use and track which secrets
+      remain exposed.
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      MDM-LF-01:
+        owner: Endpoint Engineering
+        criticality: critical
+        os: Hosted device management (SaaS)
+        services: Directory synchronization and device policy distribution
+      DC-LF-01:
+        owner: IT Infrastructure
+        criticality: critical
+        os: Windows Server 2022
+        services: Active Directory and LDAP
+      ENTRA-LF-01:
+        owner: Identity
+        criticality: critical
+        os: Microsoft Entra ID
+        services: Cloud identity and account provisioning
+      VPN-LF-01:
+        owner: Network
+        criticality: critical
+        os: Network gateway
+        services: Remote access VPN and corporate Wi-Fi authentication
+    users:
+      svc-mdm-ldap:
+        name: Device management LDAP service account
+        dept: IT Infrastructure
+        role: Service account
+        mfa: none
+        notes: Provisioned to the device-management service; expected only from
+          documented vendor addresses
+      svc-mdm-entra:
+        name: Device management Entra provisioning account
+        dept: Identity
+        role: Service account
+        mfa: none
+        notes: Provisions accounts for managed devices
+      a.okafor:
+        name: Amara Okafor
+        dept: Identity
+        role: Identity administrator
+        mfa: fido2
+        notes: Owns directory and network credential rotation
+      c.webb:
+        name: Chloe Webb
+        dept: Network
+        role: Network engineer
+        mfa: fido2
+        notes: Manages Wi-Fi and VPN device policies
+      acct-mdm-unauth-01:
+        name: Unexpected MDM-provisioned account
+        dept: Identity
+        role: Cloud user account
+        mfa: none
+        notes: Created by svc-mdm-entra from 203.0.113.77 with no onboarding ticket
+      vpn-shared-policy:
+        name: Shared VPN device-policy credentials
+        dept: Network
+        role: Shared remote-access credentials
+        mfa: none
+        notes: Distributed through device policies; not yet rotated after the vendor notice
+    iocs:
+      203.0.113.77:
+        verdict: malicious
+        note: Fictional unfamiliar address associated with directory and VPN
+          authentication
+        mitre:
+          - T1078
+          - T1199
+      198.51.100.30:
+        verdict: benign
+        note: Documented device-management vendor synchronization address
+        mitre: []
+    alerts:
+      - id: ALT-36200
+        title: LDAP service account authenticates from unfamiliar address
+        source: Active Directory · Security log
+        severity: critical
+        entity: svc-mdm-ldap
+        entity_type: user
+        signal: Directory account stored in device management authenticates from an
+          unexpected network
+        evidence:
+          - 08:10 directory log — svc-mdm-ldap authenticated from 203.0.113.77
+          - The device-management vendor previously reported copying customer
+            credentials
+          - Account password has not changed since the reported incident
+        ground_truth: true_positive
+        attack_type: Directory service credential abuse
+        arrival_min: 10
+        recommended_action:
+          action: reset_credentials
+          target: svc-mdm-ldap
+        mitre:
+          - T1199
+          - T1078.002
+      - id: ALT-36201
+        title: Unusual directory reads by device-management account
+        source: Active Directory · Security log
+        severity: high
+        entity: DC-LF-01
+        entity_type: host
+        signal: LDAP service account reads a much broader set of users and groups than
+          usual
+        evidence:
+          - 08:25 directory audit — svc-mdm-ldap queried privileged groups and
+            directory configuration
+          - Volume is far above the normal device synchronization baseline
+          - Queries arrive from the same unfamiliar session
+        ground_truth: true_positive
+        attack_type: Directory discovery
+        arrival_min: 25
+        recommended_action:
+          action: disable_user
+          target: svc-mdm-ldap
+        mitre:
+          - T1087
+          - T1069
+      - id: ALT-36202
+        title: Cloud account provisioned without an onboarding request
+        source: Microsoft Entra ID · Audit
+        severity: high
+        entity: ENTRA-LF-01
+        entity_type: host
+        signal: Device-management provisioning identity creates an unexpected account
+        evidence:
+          - 08:40 Entra audit — svc-mdm-entra created a new user account
+          - Change originated from 203.0.113.77
+          - a.okafor finds no onboarding ticket for the account
+          - Disable acct-mdm-unauth-01 and reset svc-mdm-entra; resetting the provisioning account alone leaves the attacker's new account active
+        ground_truth: true_positive
+        attack_type: Unauthorized account provisioning
+        arrival_min: 40
+        recommended_action:
+          action: disable_user
+          target: acct-mdm-unauth-01
+        mitre:
+          - T1136
+          - T1078.004
+      - id: ALT-36203
+        title: VPN authentication with shared device-policy credentials
+        source: VPN Gateway · Authentication
+        severity: high
+        entity: VPN-LF-01
+        entity_type: host
+        signal: VPN connection uses credentials distributed through device policies
+        evidence:
+          - 09:00 VPN log — authentication from 203.0.113.77 used credentials
+            included in a device policy
+          - Connecting device is not in the managed-device inventory
+          - c.webb confirms the Wi-Fi and VPN policy passwords have not yet been
+            changed
+        ground_truth: true_positive
+        attack_type: Network access with exposed policy credentials
+        arrival_min: 60
+        recommended_action:
+          action: reset_credentials
+          target: vpn-shared-policy
+        mitre:
+          - T1133
+          - T1078
+      - id: ALT-36204
+        title: Restored device policy still distributes old network passwords
+        source: MDM · Configuration audit
+        severity: medium
+        entity: MDM-LF-01
+        entity_type: host
+        signal: Redeployed device policy contains Wi-Fi and VPN passwords that were
+          scheduled for replacement
+        evidence:
+          - 09:30 configuration audit — a restored policy contains the previous
+            network passwords
+          - The new passwords were recorded in the incident change ticket but not
+            deployed
+          - Directory service account replacement is also incomplete
+        ground_truth: true_positive
+        attack_type: Incomplete post-incident rotation
+        arrival_min: 90
+        recommended_action:
+          action: rotate_access_key
+          target: MDM-LF-01
+        mitre:
+          - T1552
+      - id: ALT-36205
+        title: Scheduled device-management directory synchronization
+        source: Active Directory · Security log
+        severity: low
+        entity: svc-mdm-ldap
+        entity_type: user
+        signal: LDAP service account reads user and group information
+        evidence:
+          - 10:00 directory log — svc-mdm-ldap authenticated from 198.51.100.30,
+            the documented vendor address
+          - Query scope and volume match the regular synchronization
+          - No new accounts, VPN connections or policy changes
+        ground_truth: false_positive
+        attack_type: Scheduled directory synchronization
+        arrival_min: 120
+        mitre:
+          - T1087
+
+  # promoted from app/scenarios/T-AUTOMATION-REGISTRY-IMPORT-WORKER-RCE.yaml
+  T-AUTOMATION-REGISTRY-IMPORT-WORKER-RCE:
+    id: T-AUTOMATION-REGISTRY-IMPORT-WORKER-RCE
+    name: Public automation registry import worker ran uploaded collection code
+    company: Lumenforge Registry
+    profile: 140 staff · fictional public automation-collection registry · import workers, documentation extraction, AWS, Kubernetes, PostgreSQL, GitHub OAuth login
+    brief: On a Monday morning the Lumenforge import worker processed a burst of newly uploaded collections. Documentation extraction ran code that arrived with those packages. The worker was not isolated and held production credentials. Telemetry shows searches for cloud and Kubernetes credentials. Attempts to create a new AWS access key and to assume other roles were denied. No customer installed a collection or ran a playbook. A separate self-hosted registry that uses the same importer still has documentation extraction enabled and has not rotated worker credentials.
+    threat_level: CRITICAL
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      REG-IMP-LF-01:
+        owner: Platform Engineering
+        criticality: critical
+        os: Linux
+        services: Public registry import worker; documentation extraction; holds production credentials
+      REG-WEB-LF-01:
+        owner: Platform Engineering
+        criticality: high
+        os: Linux
+        services: Public collection upload and import job pages for lumenforge-registry.example
+      AWS-LF-01:
+        owner: Cloud Operations
+        criticality: critical
+        os: AWS
+        services: Registry production account; worker instance role and access keys
+      K8S-LF-01:
+        owner: Platform Engineering
+        criticality: high
+        os: Kubernetes
+        services: Registry cluster; worker service-account token
+      HUB-SELF-WM-01:
+        owner: Westmere Grid Platform
+        criticality: high
+        os: Linux
+        services: Self-hosted automation registry using the same importer; documentation extraction still enabled
+    users:
+      svc-lf-import:
+        name: Lumenforge import worker
+        dept: Platform Engineering
+        role: Service account
+        mfa: none
+        notes: Runs documentation extraction on uploads; holds the production database password and cloud credentials
+      n.varga:
+        name: Nora Varga
+        dept: Platform Engineering
+        role: Registry platform lead
+        mfa: fido2
+        notes: Owns importer configuration for the public registry
+      p.okonkwo:
+        name: Paul Okonkwo
+        dept: Security
+        role: SOC duty officer
+        mfa: push
+        notes: Correlating import-worker telemetry with cloud and cluster audit
+      r.chen:
+        name: Rui Chen
+        dept: Westmere Grid Platform
+        role: Self-hosted registry owner
+        mfa: fido2
+        notes: Runs HUB-SELF-WM-01; documentation extraction still enabled after the public advisory
+      svc-wm-import:
+        name: Westmere Grid import worker
+        dept: Westmere Grid Platform
+        role: Service account
+        mfa: none
+        notes: Self-hosted importer identity; credentials not rotated after the advisory
+    iocs:
+      203.0.113.88:
+        verdict: malicious
+        note: Fictional documentation-range address that uploaded the probe collections to lumenforge-registry.example
+        mitre:
+        - T1190
+        - T1195.002
+      docs-probe-alpha:
+        verdict: malicious
+        note: Fictional collection name in the upload burst; processed by the import worker without any customer install
+        mitre:
+        - T1195.002
+        - T1059.006
+      exfilpoc:
+        verdict: malicious
+        note: Published collection name from the attacker's Galaxy uploads
+        mitre:
+        - T1195.002
+        - T1059.006
+      exfilprobe2:
+        verdict: malicious
+        note: Published collection name used to list cluster namespaces, pods, configmaps and secrets
+        mitre:
+        - T1613
+        - T1552.007
+      exfilprobe4:
+        verdict: malicious
+        note: Published collection name used to search configuration and secret directories
+        mitre:
+        - T1552.001
+      1b8b86bf4e53c3b1d1a9b904c3d6b6ef7b318d618984a47a420a26e735ff21bc:
+        verdict: malicious
+        note: Published SHA-256 of the exfilpoc 1.0.1 archive
+        mitre:
+        - T1195.002
+      3dab1e1c08024a634568f49cccaa8d5ab9926fea65ea8d4f71b48ffd1bb18913:
+        verdict: malicious
+        note: Published SHA-256 of the exfilpoc 1.0.9 archive
+        mitre:
+        - T1195.002
+      169.254.169.254:
+        verdict: dual-use
+        note: Cloud instance metadata endpoint queried from the import worker during the upload window
+        mitre:
+        - T1552.005
+      192.0.2.40:
+        verdict: benign
+        note: Documented Lumenforge publisher egress used for routine collection uploads
+        mitre: []
+      hub-self-wm.example:
+        verdict: suspicious
+        note: Self-hosted registry that still runs the shared importer with documentation extraction enabled
+        mitre:
+        - T1195.001
+    alerts:
+    - id: ALT-37000
+      title: Import worker ran code from an uploaded collection during documentation extraction
+      source: Registry audit · Import worker
+      severity: critical
+      entity: REG-IMP-LF-01
+      entity_type: host
+      signal: Documentation extraction on a new upload executed code that arrived with the collection
+      evidence:
+      - 09:02 REG-IMP-LF-01 — import of docs-probe-alpha started documentation extraction on an uploaded collection
+      - No host installed the collection and no playbook referenced it
+      - Worker process is not isolated from production credentials
+      - p.okonkwo matched the upload burst to six collection names and fourteen versions between 09:02 and 09:18
+      - Published indicators from the real incident include collection names exfilpoc and exfilprobe2/exfilprobe4, and SHA-256 1b8b86bf4e53c3b1d1a9b904c3d6b6ef7b318d618984a47a420a26e735ff21bc (exfilpoc 1.0.1) and 3dab1e1c08024a634568f49cccaa8d5ab9926fea65ea8d4f71b48ffd1bb18913 (exfilpoc 1.0.9); this draft uses docs-probe-alpha as the fictional analog
+      ground_truth: true_positive
+      attack_type: Code execution in a registry import worker during documentation extraction
+      arrival_min: 0
+      recommended_action:
+        action: isolate_host
+        target: REG-IMP-LF-01
+      mitre:
+      - T1190
+      - T1059.006
+      - T1195.002
+    - id: ALT-37001
+      title: Import worker searched for cloud and Kubernetes credentials
+      source: Cloud audit · Kubernetes audit
+      severity: high
+      entity: AWS-LF-01
+      entity_type: host
+      signal: Worker identity looked for cloud keys, instance metadata, and cluster credentials during the import window
+      evidence:
+      - 09:09 AWS-LF-01 — svc-lf-import queried instance metadata at 169.254.169.254
+      - Same window — K8S-LF-01 recorded cluster credential and secret-path lookups from the worker identity
+      - Worker also read local configuration and secret files outside the documentation path
+      - n.varga confirmed the worker holds production credentials that uploads should never reach
+      ground_truth: true_positive
+      attack_type: Credential discovery from a privileged import worker
+      arrival_min: 7
+      recommended_action:
+        action: rotate_access_key
+        target: svc-lf-import
+      mitre:
+      - T1552.001
+      - T1552.005
+      - T1552.007
+      - T1613
+    - id: ALT-37002
+      title: Attempts to create a new AWS key and assume other roles were denied
+      source: AWS CloudTrail
+      severity: medium
+      entity: AWS-LF-01
+      entity_type: host
+      signal: Worker cloud identity tried to mint a new access key and assume additional roles; both calls failed
+      evidence:
+      - 09:12 CloudTrail — CreateAccessKey denied for the worker identity
+      - 09:13 CloudTrail — AssumeRole denied for two roles outside the worker's baseline
+      - No new access key was issued and no additional role session was created
+      - Existing worker key remained in use until rotation started
+      ground_truth: true_positive
+      attack_type: Denied cloud privilege expansion from a compromised worker identity
+      arrival_min: 12
+      recommended_action:
+        action: rotate_access_key
+        target: svc-lf-import
+      mitre:
+      - T1098.001
+      - T1078.004
+      - T1580
+    - id: ALT-37003
+      title: Self-hosted registry still runs documentation extraction with unrotated worker credentials
+      source: Configuration audit · Advisory
+      severity: high
+      entity: HUB-SELF-WM-01
+      entity_type: host
+      signal: Shared importer on a self-hosted registry still extracts documentation and still holds the original worker credentials
+      evidence:
+      - 09:40 HUB-SELF-WM-01 — documentation extraction remains enabled on hub-self-wm.example
+      - Upstream advisory says self-hosted registries that ship the same importer are likely affected
+      - r.chen has not disabled the documentation step and has not rotated svc-wm-import credentials
+      - Public registry operators disabled documentation extraction for uploads after the incident
+      ground_truth: true_positive
+      attack_type: Unremediated self-hosted importer after a public registry breach
+      arrival_min: 38
+      recommended_action:
+        action: rotate_access_key
+        target: svc-wm-import
+      mitre:
+      - T1195.001
+      - T1195.002
+    - id: ALT-37004
+      title: Fourteen versions across six collection names uploaded in sixteen minutes
+      source: Registry audit
+      severity: medium
+      entity: REG-WEB-LF-01
+      entity_type: host
+      signal: Upload burst from one publisher path; each failed import was followed quickly by another version
+      evidence:
+      - 09:02–09:18 REG-WEB-LF-01 — fourteen versions across six collection names from 203.0.113.88
+      - Uploads reached lumenforge-registry.example; no customer download is required for worker execution
+      - Publisher path was not on the routine 192.0.2.40 publisher egress
+      - n.varga opened containment to stop further imports on REG-IMP-LF-01
+      ground_truth: true_positive
+      attack_type: Rapid upload burst against a public automation registry
+      arrival_min: 16
+      recommended_action:
+        action: block_ip
+        target: 203.0.113.88
+      mitre:
+      - T1195.002
+      - T1190
+    - id: ALT-37005
+      title: Routine community collection import completed documentation extraction
+      source: Registry audit · Import worker
+      severity: low
+      entity: REG-IMP-LF-01
+      entity_type: host
+      signal: Known publisher uploaded a signed community collection during the same morning window
+      evidence:
+      - 09:44 REG-IMP-LF-01 — documentation extraction completed for a long-standing community collection
+      - Upload came from 192.0.2.40, the documented publisher egress
+      - No credential search, metadata query, or cloud API denial followed the import
+      - n.varga confirmed the publisher and version were already on the approved list
+      ground_truth: false_positive
+      attack_type: Routine collection import with documentation extraction
+      arrival_min: 42
+      mitre: []
+
+  # promoted from app/scenarios/T-AUTOMATION-REGISTRY-PUBLIC-LOG-DB-SECRETS.yaml
+  T-AUTOMATION-REGISTRY-PUBLIC-LOG-DB-SECRETS:
+    id: T-AUTOMATION-REGISTRY-PUBLIC-LOG-DB-SECRETS
+    name: Registry import error logs exposed production database secrets for weeks
+    company: Lumenforge Registry
+    profile: 140 staff · fictional public automation-collection registry · import workers, public import error logs, PostgreSQL, GitHub OAuth, Redis
+    brief: After the import-worker incident, Lumenforge's publicly readable import error logs still contain production secrets. Worker database credentials were used to read publisher tokens, user OAuth tokens and administrator password hashes, and to count database records. The logs stayed public for weeks until an external researcher found them. Network monitoring shows no external command-and-control channel. Database counts in the logs are counts, not confirmed stolen records.
+    threat_level: CRITICAL
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      REG-IMP-LF-01:
+        owner: Platform Engineering
+        criticality: critical
+        os: Linux
+        services: Import worker holding production database credentials
+      REG-LOG-LF-01:
+        owner: Platform Engineering
+        criticality: critical
+        os: Object storage and web UI
+        services: Publicly readable import error logs on lumenforge-registry.example
+      REG-DB-LF-01:
+        owner: Platform Engineering
+        criticality: critical
+        os: PostgreSQL
+        services: Publisher tokens, user OAuth tokens, administrator password hashes, account tables
+      REG-WEB-LF-01:
+        owner: Platform Engineering
+        criticality: high
+        os: Linux
+        services: Public collection pages that link to import logs
+      NET-MON-LF-01:
+        owner: Security
+        criticality: high
+        os: Network monitoring
+        services: Egress and DNS watch for command-and-control
+    users:
+      svc-lf-import:
+        name: Lumenforge import worker
+        dept: Platform Engineering
+        role: Service account
+        mfa: none
+        notes: Database login used by the import worker; not expected to read token or password-hash columns
+      n.varga:
+        name: Nora Varga
+        dept: Platform Engineering
+        role: Registry platform lead
+        mfa: fido2
+        notes: Owns import-log visibility and credential rotation
+      p.okonkwo:
+        name: Paul Okonkwo
+        dept: Security
+        role: SOC duty officer
+        mfa: push
+        notes: Reviewing public logs and egress for a command-and-control channel
+      e.solberg:
+        name: Elise Solberg
+        dept: Security
+        role: Incident lead
+        mfa: fido2
+        notes: Tracking how long the import logs remained publicly readable
+      researcher-ext:
+        name: External researcher
+        dept: External
+        role: Independent reporter
+        mfa: none
+        notes: Found the public import logs weeks after the upload window
+      adm-lf-registry:
+        name: Lumenforge registry administrator
+        dept: Platform Engineering
+        role: Registry administrator
+        mfa: fido2
+        notes: One of four administrator accounts whose password hashes were read; reset all four administrator passwords
+    iocs:
+      public-import-error-log:
+        verdict: compromised
+        note: Publicly readable import error log that held production secrets for weeks
+        mitre:
+        - T1567
+        - T1552
+      lumenforge-registry.example:
+        verdict: dual-use
+        note: Fictional public registry domain whose collection pages linked to the import logs
+        mitre:
+        - T1567
+      198.51.100.77:
+        verdict: suspicious
+        note: Fictional documentation-range address of the external researcher who later read the public logs
+        mitre: []
+      192.0.2.40:
+        verdict: benign
+        note: Documented publisher egress for routine failed imports
+        mitre: []
+      no-c2-observed:
+        verdict: benign
+        note: Egress review found no attacker command-and-control domain; data left through the registry's own logs
+        mitre: []
+    alerts:
+    - id: ALT-37100
+      title: Import worker used database credentials to read publisher and user tokens
+      source: PostgreSQL audit
+      severity: critical
+      entity: REG-DB-LF-01
+      entity_type: host
+      signal: Worker database login read publisher tokens and user OAuth tokens during an import job
+      evidence:
+      - 09:16 REG-DB-LF-01 — svc-lf-import read publisher token and user OAuth token columns
+      - The worker normally writes collection metadata and does not read those columns
+      - Login used the production database password held on REG-IMP-LF-01
+      - n.varga confirmed no administrator requested a token export
+      ground_truth: true_positive
+      attack_type: Database credential use to read stored registry tokens
+      arrival_min: 0
+      recommended_action:
+        action: reset_credentials
+        target: svc-lf-import
+      mitre:
+      - T1528
+      - T1213
+      - T1552.001
+    - id: ALT-37101
+      title: Administrator password hashes read and database records counted
+      source: PostgreSQL audit
+      severity: high
+      entity: REG-DB-LF-01
+      entity_type: host
+      signal: Same worker session read administrator password hashes and counted user, token, and linked-account rows
+      evidence:
+      - 09:17 REG-DB-LF-01 — svc-lf-import read password hashes for four administrators
+      - Same session counted 38,215 user accounts, 6,686 API tokens and 20,432 linked GitHub accounts
+      - Those figures are record counts, not confirmed stolen records
+      - e.solberg recorded the counts as exposure scope pending confirmation of what left the database
+      ground_truth: true_positive
+      attack_type: Administrator hash access and database record counting
+      arrival_min: 8
+      recommended_action:
+        action: reset_credentials
+        target: adm-lf-registry
+      mitre:
+      - T1119
+      - T1005
+      - T1552
+    - id: ALT-37102
+      title: Production secrets appeared in a publicly readable import error log
+      source: Registry audit · Public import log
+      severity: critical
+      entity: REG-LOG-LF-01
+      entity_type: host
+      signal: Failed documentation extraction copied worker output, including secrets, into a public log
+      evidence:
+      - 09:18 REG-LOG-LF-01 — import error log for a failed documentation step listed production secrets
+      - Log contents included publisher API tokens, GitHub user tokens, the database password, an AWS key pair, the GitHub OAuth client secret, the application secret key, the Redis password, and administrator password hashes
+      - Collection pages on lumenforge-registry.example linked to the import log
+      - When documentation extraction failed, the registry copied the error output into the public log and continued processing
+      ground_truth: true_positive
+      attack_type: Secret exposure through the registry's own public import logs
+      arrival_min: 14
+      recommended_action:
+        action: isolate_host
+        target: REG-LOG-LF-01
+      mitre:
+      - T1567
+      - T1552
+      - T1020
+    - id: ALT-37103
+      title: Public import logs remained readable for weeks until an external researcher found them
+      source: Threat intel · External report
+      severity: high
+      entity: REG-WEB-LF-01
+      entity_type: host
+      signal: Import error logs with production secrets stayed publicly readable long after the upload window
+      evidence:
+      - External researcher reported the public logs weeks after the original uploads
+      - 198.51.100.77 retrieved the still-public import log pages on lumenforge-registry.example
+      - Logs had remained available since the December upload window
+      - Registry later went offline; investigations continued after credential rotation
+      ground_truth: true_positive
+      attack_type: Prolonged public exposure of registry import logs
+      arrival_min: 28
+      recommended_action:
+        action: isolate_host
+        target: REG-WEB-LF-01
+      mitre:
+      - T1567
+      - T1213
+    - id: ALT-37104
+      title: Egress review found no external command-and-control channel
+      source: Network monitoring
+      severity: medium
+      entity: NET-MON-LF-01
+      entity_type: host
+      signal: No attacker command-and-control domain or outbound implant channel accompanied the secret exposure
+      evidence:
+      - NET-MON-LF-01 — no new command-and-control domain associated with the import worker
+      - Data left through the registry's own public import logs
+      - Independent review of recovered collection versions found no command-and-control domain
+      - p.okonkwo recorded that blocking an external C2 address would not close this path
+      ground_truth: true_positive
+      attack_type: Exfiltration through application logs without a separate C2 channel
+      arrival_min: 36
+      recommended_action:
+        action: isolate_host
+        target: REG-LOG-LF-01
+      mitre:
+      - T1567
+      - T1020
+    - id: ALT-37105
+      title: Publisher's failed documentation import produced a routine error log
+      source: Registry audit · Public import log
+      severity: low
+      entity: REG-LOG-LF-01
+      entity_type: host
+      signal: Known publisher import failed documentation extraction and wrote a short error log
+      evidence:
+      - 10:05 REG-LOG-LF-01 — routine import failure for a community collection from 192.0.2.40
+      - Error log contains documentation warnings only; no tokens, hashes, or database counts
+      - No database login from svc-lf-import during this job
+      - n.varga confirmed the publisher retries documentation locally before re-upload
+      ground_truth: false_positive
+      attack_type: Routine failed documentation import
+      arrival_min: 50
+      mitre: []
+
+  # promoted from app/scenarios/T-AUTOMATION-REGISTRY-PINNED-RELEASE-MIRROR.yaml
+  T-AUTOMATION-REGISTRY-PINNED-RELEASE-MIRROR:
+    id: T-AUTOMATION-REGISTRY-PINNED-RELEASE-MIRROR
+    name: Pinned collection pulled through a mirror after a simulated registry replacement
+    company: Northline Manufacturing
+    profile: 2,100 staff · industrial manufacturer · AWX control node, internal collection mirror, CI cache, privileged plant automation, GitHub Enterprise
+    brief: Northline pins previously approved automation collections and pulls them through an internal mirror and CI cache. After the public registry breach, administrator tokens were reported exposed. In this simulation, an exposed registry administrator token is used to replace an already approved version and its checksum, so verification against the registry itself still passes. Cached copies must be preserved and compared with an independent trusted copy before privileged automation runs. Downstream replacement of approved collections was not reported in the real incident.
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      MIRROR-NL-01:
+        owner: Platform
+        criticality: high
+        os: Linux
+        services: Internal collection mirror and checksum cache for pinned versions
+      CI-CACHE-NL-01:
+        owner: Platform
+        criticality: high
+        os: Linux
+        services: CI cache of previously downloaded collection archives
+      AUTO-CTL-NL-02:
+        owner: Plant Automation
+        criticality: critical
+        os: Linux
+        services: AWX control node; privileged playbooks against plant hosts
+      PLANT-HOST-NL-18:
+        owner: Plant Operations
+        criticality: critical
+        os: RHEL 9
+        services: Privileged automation target on the plant network
+      REG-PUB-LF-01:
+        owner: Lumenforge Registry
+        criticality: high
+        os: Public registry
+        services: Upstream collection registry at lumenforge-registry.example
+    users:
+      svc-awx-nl:
+        name: Northline AWX service account
+        dept: Plant Automation
+        role: Service account
+        mfa: none
+        notes: Runs scheduled privileged playbooks from collections resolved on the internal mirror
+      k.lindholm:
+        name: Karin Lindholm
+        dept: Platform
+        role: Automation engineer
+        mfa: fido2
+        notes: Owns the requirements pins, internal mirror, and CI cache
+      o.brennan:
+        name: Owen Brennan
+        dept: Security
+        role: SOC duty officer
+        mfa: push
+        notes: Reviewing mirror integrity after the registry breach notice
+      f.daoud:
+        name: Farah Daoud
+        dept: Plant Operations
+        role: Change manager
+        mfa: push
+        notes: Holds the change freeze on privileged plant automation
+      admin-token-lf:
+        name: Exposed registry administrator token
+        dept: Lumenforge Registry
+        role: Administrator API token
+        mfa: none
+        notes: Simulated exposure; an administrator token can publish to any namespace
+    iocs:
+      lumenforge-registry.example:
+        verdict: suspicious
+        note: Fictional upstream registry whose administrator tokens were reported exposed
+        mitre:
+        - T1199
+        - T1195.002
+      pinned-release-sim-replace:
+        verdict: malicious
+        note: Simulated replacement of an already approved collection version and its checksum; not reported in the real incident
+        mitre:
+        - T1195.002
+        - T1565.001
+      admin-token-lf:
+        verdict: compromised
+        note: Simulated use of an exposed registry administrator token; reuse was not established in the real incident
+        mitre:
+        - T1078
+        - T1550.001
+      192.0.2.55:
+        verdict: benign
+        note: Documented Northline mirror sync host
+        mitre: []
+      independent-trusted-copy:
+        verdict: benign
+        note: Independently saved archive from the original approval, used for comparison outside the registry
+        mitre: []
+    alerts:
+    - id: ALT-37200
+      title: Registry breach notice — administrator tokens exposed; pinned versions need independent comparison
+      source: Threat intel · Vendor advisory
+      severity: high
+      entity: REG-PUB-LF-01
+      entity_type: host
+      signal: Upstream registry reports administrator token exposure and warns that version pinning alone may not protect consumers
+      evidence:
+      - Advisory — administrator API tokens for the public registry were exposed in import logs
+      - An administrator can publish to any namespace on lumenforge-registry.example
+      - Northline pins collections by version and verifies against the registry copy
+      - Replacement of an already approved release was not reported in the real incident; this scenario simulates that risk
+      ground_truth: true_positive
+      attack_type: Trusted registry administrator credential exposure
+      arrival_min: 0
+      recommended_action:
+        action: disable_user
+        target: admin-token-lf
+      mitre:
+      - T1199
+      - T1195.002
+    - id: ALT-37201
+      title: Simulated replacement of a pinned collection version and its checksum
+      source: Mirror integrity check
+      severity: critical
+      entity: MIRROR-NL-01
+      entity_type: host
+      signal: Same version number now carries a different archive and checksum on the upstream registry
+      evidence:
+      - 08:20 MIRROR-NL-01 — pinned version of an approved collection no longer matches the cached archive
+      - Simulated event — exposed administrator token admin-token-lf replaced the same version and its checksum
+      - Downstream replacement of approved collections was not reported in the real incident
+      - k.lindholm confirmed the requirements file pins by version number
+      ground_truth: true_positive
+      attack_type: Simulated in-place replacement of an approved collection release
+      arrival_min: 12
+      recommended_action:
+        action: isolate_host
+        target: MIRROR-NL-01
+      mitre:
+      - T1195.002
+      - T1565.001
+      - T1550.001
+    - id: ALT-37202
+      title: Verification against the registry itself still passes after the simulated replacement
+      source: CI · Collection verification
+      severity: high
+      entity: CI-CACHE-NL-01
+      entity_type: host
+      signal: Online verification compares the download with the registry's current copy, which now matches the replaced archive
+      evidence:
+      - 08:28 CI-CACHE-NL-01 — verification against lumenforge-registry.example succeeded for the pinned version
+      - Registry checksum and downloaded archive agree with each other
+      - Cached copy from the original approval does not match the current registry copy
+      - o.brennan directed the team to preserve CI cache and build logs before any refresh
+      ground_truth: true_positive
+      attack_type: Registry-side verification defeated by simulated checksum replacement
+      arrival_min: 20
+      recommended_action:
+        action: isolate_host
+        target: CI-CACHE-NL-01
+      mitre:
+      - T1553
+      - T1195.002
+      - T1036
+    - id: ALT-37203
+      title: Privileged automation queued before comparison with an independent trusted copy
+      source: AWX audit
+      severity: high
+      entity: AUTO-CTL-NL-02
+      entity_type: host
+      signal: Scheduled plant playbook would resolve the pinned collection from the mirror without an independent comparison
+      evidence:
+      - 08:35 AUTO-CTL-NL-02 — privileged playbook queued against PLANT-HOST-NL-18
+      - Job template resolves the collection from MIRROR-NL-01 at run time
+      - Independent trusted copy from the original approval has not yet been compared
+      - f.daoud applied the change freeze pending cache preservation and comparison
+      ground_truth: true_positive
+      attack_type: Privileged automation ready to consume a simulated replaced collection
+      arrival_min: 28
+      recommended_action:
+        action: disable_user
+        target: svc-awx-nl
+      mitre:
+      - T1072
+      - T1195.002
+    - id: ALT-37204
+      title: Independent trusted copy matches the preserved cache; registry copy does not
+      source: Integrity review
+      severity: medium
+      entity: CI-CACHE-NL-01
+      entity_type: host
+      signal: Preserved cache matches the independently saved approval archive; current registry download does not
+      evidence:
+      - 08:50 CI-CACHE-NL-01 — preserved cache hash matches independent-trusted-copy
+      - Current download from lumenforge-registry.example matches the simulated replacement, not the trusted copy
+      - Build logs from the original approval were preserved as requested
+      - Comparison used the saved archive, not a fresh query of the registry
+      ground_truth: true_positive
+      attack_type: Independent comparison detecting a simulated registry replacement
+      arrival_min: 40
+      recommended_action:
+        action: isolate_host
+        target: MIRROR-NL-01
+      mitre:
+      - T1195.002
+      - T1553
+    - id: ALT-37205
+      title: Mirror sync of an unchanged pinned collection from the documented sync host
+      source: Mirror integrity check
+      severity: low
+      entity: MIRROR-NL-01
+      entity_type: host
+      signal: Scheduled mirror sync refreshed metadata for a different pinned collection
+      evidence:
+      - 09:10 MIRROR-NL-01 — sync from 192.0.2.55 refreshed index metadata only
+      - Archive hash matches both the preserved cache and the independent trusted copy
+      - No administrator token use and no version replacement
+      - k.lindholm confirmed the sync is on the weekday mirror schedule
+      ground_truth: false_positive
+      attack_type: Scheduled mirror metadata sync
+      arrival_min: 55
+      mitre: []
+
+  # promoted from app/scenarios/T-AUTOMATION-REGISTRY-GITHUB-OAUTH-REVOCATION.yaml
+  T-AUTOMATION-REGISTRY-GITHUB-OAUTH-REVOCATION:
+    id: T-AUTOMATION-REGISTRY-GITHUB-OAUTH-REVOCATION
+    name: Registry session invalidation leaves GitHub OAuth grants and publishing tokens active
+    company: Harbor & Vale Bank
+    profile: 3,400 staff · retail and commercial bank · GitHub Enterprise, developer workstations, automation publishing tokens, Okta
+    brief: The public automation registry used by Harbor & Vale developers reports a breach. Registry operators rotate their own credentials and invalidate registry sessions. Bank users still need to revoke the registry's GitHub OAuth authorization and rotate publishing tokens. The registry had asked GitHub for permission to read email addresses and organization membership. In this simulation, exposed GitHub OAuth tokens are used to read those fields, including for users who downloaded nothing. Token reuse was not reported in the real incident.
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      GH-HV-01:
+        owner: Developer Platform
+        criticality: critical
+        os: GitHub Enterprise
+        services: Organization harbor-vale.example; authorized OAuth applications
+      REG-PUB-LF-01:
+        owner: Lumenforge Registry
+        criticality: high
+        os: Public registry
+        services: Developer registry at lumenforge-registry.example; GitHub OAuth login
+      IDP-HV-01:
+        owner: Identity
+        criticality: high
+        os: Okta
+        services: Workforce identity; GitHub Enterprise SSO
+      AUTO-PUB-HV-01:
+        owner: Platform
+        criticality: high
+        os: Linux
+        services: Automation publishing workstation; registry publishing tokens
+      MAIL-HV-01:
+        owner: Collaboration
+        criticality: medium
+        os: Microsoft 365
+        services: Staff mailboxes; GitHub notification mail
+    users:
+      a.rahman:
+        name: Amina Rahman
+        dept: Developer Platform
+        role: GitHub organization owner
+        mfa: fido2
+        notes: Owns authorized OAuth applications for harbor-vale.example
+      d.cho:
+        name: Daniel Cho
+        dept: Platform
+        role: Automation publisher
+        mfa: fido2
+        notes: Holds a registry publishing token; signed in to the registry with GitHub
+      m.silva:
+        name: Marta Silva
+        dept: Security
+        role: SOC duty officer
+        mfa: push
+        notes: Tracking OAuth revocation separately from registry session invalidation
+      j.patel:
+        name: Jai Patel
+        dept: Application Development
+        role: Developer
+        mfa: push
+        notes: Signed in to the registry with GitHub; has not downloaded collections
+      oauth-lf-github:
+        name: Lumenforge Registry GitHub OAuth application
+        dept: Lumenforge Registry
+        role: OAuth application
+        mfa: none
+        notes: Requested permission to read users' email addresses and organization membership
+    iocs:
+      lumenforge-registry.example:
+        verdict: suspicious
+        note: Fictional registry whose GitHub OAuth tokens were exposed in public import logs
+        mitre:
+        - T1528
+        - T1199
+      oauth-lf-github:
+        verdict: compromised
+        note: Registry GitHub OAuth application; user grants remain until each user revokes them
+        mitre:
+        - T1528
+        - T1550.001
+      203.0.113.64:
+        verdict: malicious
+        note: Fictional documentation-range address used in the simulated OAuth token review; reuse was not reported in the real incident
+        mitre:
+        - T1550.001
+        - T1087.004
+      192.0.2.18:
+        verdict: benign
+        note: Documented Harbor & Vale developer egress
+        mitre: []
+      publishing-token-hv:
+        verdict: suspicious
+        note: Bank publishing token that must be rotated separately from registry operator credential rotation
+        mitre:
+        - T1528
+    alerts:
+    - id: ALT-37300
+      title: Registry operators rotated their credentials and invalidated sessions
+      source: Threat intel · Vendor advisory
+      severity: high
+      entity: REG-PUB-LF-01
+      entity_type: host
+      signal: Registry containment covered operator credentials and registry sessions, not customer GitHub OAuth grants
+      evidence:
+      - Advisory — lumenforge-registry.example rotated operator credentials and invalidated all registry sessions
+      - Notice does not revoke GitHub OAuth authorizations held by users
+      - Harbor & Vale developers who signed in with GitHub still show the registry application as authorized
+      - m.silva recorded that user-side revocation is a separate action
+      ground_truth: true_positive
+      attack_type: Incomplete containment after registry credential rotation
+      arrival_min: 0
+      recommended_action:
+        action: reset_credentials
+        target: oauth-lf-github
+      mitre:
+      - T1199
+      - T1528
+    - id: ALT-37301
+      title: Bank users still have the registry GitHub OAuth application authorized
+      source: GitHub Enterprise · Authorized applications
+      severity: high
+      entity: GH-HV-01
+      entity_type: host
+      signal: Registry OAuth grant remains on developer accounts after registry session invalidation
+      evidence:
+      - 08:18 GH-HV-01 — oauth-lf-github still authorized for d.cho and j.patel
+      - Application permissions include reading email addresses and organization membership
+      - j.patel signed in to the registry with GitHub and downloaded nothing
+      - a.rahman confirmed organization policy does not auto-revoke third-party OAuth grants
+      ground_truth: true_positive
+      attack_type: Residual GitHub OAuth authorization after registry session invalidation
+      arrival_min: 12
+      recommended_action:
+        action: reset_credentials
+        target: oauth-lf-github
+      mitre:
+      - T1528
+      - T1098
+    - id: ALT-37302
+      title: Simulated use of exposed GitHub OAuth tokens to read email and organization membership
+      source: GitHub audit · Simulated review
+      severity: high
+      entity: GH-HV-01
+      entity_type: host
+      signal: Simulated token use reads email addresses and organization membership, including a user who downloaded nothing
+      evidence:
+      - Simulated event — exposed GitHub OAuth tokens used from 203.0.113.64
+      - Reads covered email addresses and organization membership for d.cho and j.patel
+      - j.patel had signed in to the registry and downloaded nothing
+      - Reuse of the exposed tokens was not reported in the real incident; this alert is simulated
+      ground_truth: true_positive
+      attack_type: Simulated GitHub OAuth token misuse after registry exposure
+      arrival_min: 22
+      recommended_action:
+        action: reset_credentials
+        target: oauth-lf-github
+      mitre:
+      - T1550.001
+      - T1528
+      - T1087.004
+      - T1069.003
+    - id: ALT-37303
+      title: Registry publishing token still active after the breach notice
+      source: Registry account audit
+      severity: high
+      entity: AUTO-PUB-HV-01
+      entity_type: host
+      signal: Bank publishing token has not been rotated after the registry incident
+      evidence:
+      - 08:40 AUTO-PUB-HV-01 — publishing-token-hv still valid for d.cho
+      - Registry operators rotated their own credentials; customer publishing tokens were not rotated by that action
+      - Advisory asks users to rotate any registry API token used to publish
+      - d.cho confirmed the token is stored on the publishing workstation
+      ground_truth: true_positive
+      attack_type: Unrotated customer publishing token after registry breach
+      arrival_min: 32
+      recommended_action:
+        action: rotate_access_key
+        target: publishing-token-hv
+      mitre:
+      - T1528
+      - T1078
+    - id: ALT-37304
+      title: Users who only signed in with GitHub remain in the OAuth exposure set
+      source: Identity · GitHub organization review
+      severity: medium
+      entity: j.patel
+      entity_type: user
+      signal: Account that never downloaded a collection still holds the registry OAuth grant
+      evidence:
+      - j.patel authorized oauth-lf-github to sign in to lumenforge-registry.example
+      - No collection download or publish is recorded for this user
+      - Simulated review includes this account because the grant can read email and organization membership
+      - m.silva added sign-in-only users to the revocation list
+      ground_truth: true_positive
+      attack_type: OAuth exposure for users who downloaded nothing
+      arrival_min: 44
+      recommended_action:
+        action: reset_credentials
+        target: oauth-lf-github
+      mitre:
+      - T1528
+      - T1087.004
+    - id: ALT-37305
+      title: Developer already revoked the registry OAuth application last quarter
+      source: GitHub Enterprise · Authorized applications
+      severity: low
+      entity: a.rahman
+      entity_type: user
+      signal: Watchlist hit on a GitHub account that no longer authorizes the registry application
+      evidence:
+      - 09:05 GH-HV-01 — a.rahman has no oauth-lf-github grant; revocation recorded last quarter
+      - Account signs in to GitHub from 192.0.2.18 with hardware MFA
+      - No publishing token is stored for this user
+      - a.rahman confirmed the earlier revocation was unrelated to this incident
+      ground_truth: false_positive
+      attack_type: Previously revoked OAuth grant on the watchlist
+      arrival_min: 58
+      mitre: []
+
+  # promoted from app/scenarios/T-CBS-SFMS-RTGS-SETTLEMENT-FRAUD.yaml
+  T-CBS-SFMS-RTGS-SETTLEMENT-FRAUD:
+    id: T-CBS-SFMS-RTGS-SETTLEMENT-FRAUD
+    name: Settlement-message fraud from core banking into the SFMS/RTGS layer
+    company: Vindhya Commercial Bank
+    profile: 9,800 staff · Indian public-sector bank · core banking system, SFMS/RTGS gateway, RBI settlement account, settlement reconciliation, transaction SIEM
+    brief: In this simulated overnight window the SFMS gateway queued 187 outbound RTGS and NEFT messages that never sat in a treasury maker's queue. Each message was well-formed, each beneficiary account existed, and the bank's settlement account with the central bank is short by Rs 13.96 crore. The sourced case ran across 15–17 October; the overnight timing and the morning reconciliation as first detection are simulated.
+    threat_level: CRITICAL
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      CBS-APP-01:
+        owner: Core Banking
+        criticality: critical
+        os: RHEL 9
+        services: Core banking application, customer and account ledgers, batch scheduler
+      SFMS-GW-01:
+        owner: Payments
+        criticality: critical
+        os: RHEL 8
+        services: SFMS/RTGS messaging gateway, outbound message queue, maker-checker records
+      SETTLE-OPS-01:
+        owner: Treasury Operations
+        criticality: critical
+        os: Windows 11 24H2
+        services: Settlement account operations, RBI statement download, nostro reconciliation
+      RECON-01:
+        owner: Finance
+        criticality: high
+        os: Ubuntu 24.04
+        services: Daily settlement reconciliation, break reporting
+      SIEM-TXN-01:
+        owner: SOC
+        criticality: high
+        os: Ubuntu 24.04
+        services: Payment and CBS audit correlation, outbound message monitoring
+    users:
+      p.deshmukh:
+        name: Priya Deshmukh
+        dept: Treasury Operations
+        role: Settlement account lead
+        mfa: push
+        notes: Owns the RBI settlement account reconciliation; on shift from 07:30 IST
+      s.raghavan:
+        name: Suresh Raghavan
+        dept: Payments
+        role: SFMS maker
+        mfa: push
+        notes: Last approved RTGS batch yesterday 18:04; no overnight approvals expected
+      svc-sfms:
+        name: SFMS Gateway Service Account
+        dept: Payments
+        role: Service account
+        mfa: none
+        notes: Gateway-to-CBS connector; expected to read from the maker queue, not build batches
+      a.naik:
+        name: Amit Naik
+        dept: Core Banking
+        role: CBS administrator
+        mfa: push
+        notes: CBS admin; no change ticket open this week
+    iocs:
+      MSG-BATCH-88421:
+        verdict: malicious
+        note: Simulated overnight outbound SFMS message batch built 00:41-02:12 without a maker approval record; the sourced transfers ran 15–17 October
+        mitre:
+        - T1565.002
+        - T1657
+      198.51.100.77:
+        verdict: malicious
+        note: Simulated external address for a CBS administrator session; the sourced complaint did not publish this session or address
+        mitre:
+        - T1078
+        - T1133
+      svc-sfms:
+        verdict: compromised
+        note: Gateway service account used from CBS-APP-01 to queue the batch directly
+        mitre:
+        - T1078
+        - T1565.002
+      SETTLE-RBI-01:
+        verdict: benign
+        note: The bank's documented settlement account with the central bank
+        mitre: []
+      sfms.vindhyabank.example:
+        verdict: benign
+        note: Production SFMS gateway hostname on the payments allowlist
+        mitre: []
+    alerts:
+    - id: ALT-38000
+      title: Simulated CBS administrator session from an external address at 00:38
+      source: CBS audit · CBS-APP-01
+      severity: critical
+      entity: CBS-APP-01
+      entity_type: host
+      signal: Interactive core banking administrator session opened from an address outside the bank's office and vendor VPN ranges
+      evidence:
+      - Simulated training step — 00:38 CBS-APP-01 admin session from 198.51.100.77, not in office, DC or vendor VPN ranges
+      - Session authenticated as a.naik; no change ticket and no overnight maintenance window
+      - a.naik last interactive login yesterday 17:52 from the Mumbai office range
+      - Same address appears in the SFMS gateway access log at 00:40
+      ground_truth: true_positive
+      attack_type: External access to core banking administration
+      arrival_min: 0
+      recommended_action:
+        action: disable_user
+        target: a.naik
+      mitre:
+      - T1078
+      - T1133
+      - T1021
+    - id: ALT-38001
+      title: SFMS outbound batch built outside the treasury maker queue
+      source: Payments audit · SFMS-GW-01
+      severity: critical
+      entity: SFMS-GW-01
+      entity_type: host
+      signal: Outbound RTGS and NEFT messages queued by the gateway service account directly from the core banking host, with no maker-checker record
+      evidence:
+      - Simulated overnight window — 00:41-02:12 SFMS-GW-01 queued 187 outbound messages in batch MSG-BATCH-88421; the sourced transfers ran 15–17 October
+      - No maker submission and no checker approval exist for any message in the batch
+      - Queue writes came from CBS-APP-01 using svc-sfms, not from the gateway's own maker queue
+      - Message formats, IFSC codes and beneficiary account checks all passed
+      ground_truth: true_positive
+      attack_type: Settlement-message injection from the core banking system
+      arrival_min: 3
+      recommended_action:
+        action: isolate_host
+        target: SFMS-GW-01
+      mitre:
+      - T1565.002
+      - T1078
+      - T1657
+    - id: ALT-38002
+      title: Settlement account debited across 36 beneficiary accounts
+      source: Transaction SIEM · SIEM-TXN-01
+      severity: critical
+      entity: SETTLE-OPS-01
+      entity_type: host
+      signal: 187 high-value RTGS and NEFT transfers from the bank's settlement account to 36 beneficiary accounts, each appearing as a genuine interbank message
+      evidence:
+      - Simulated overnight window — Rs 13.96 crore left SETTLE-RBI-01 in 187 transfers to 36 beneficiary accounts; sources also report Rs 13.97 crore
+      - Every message carried a valid format and a beneficiary account that exists
+      - No branch, internet-banking or mobile-banking record exists for any of the 187 transfers
+      - First beneficiary hop concentrates Rs 1.5 crore in one small-finance-bank account
+      ground_truth: true_positive
+      attack_type: Settlement-account financial theft
+      arrival_min: 6
+      recommended_action:
+        action: reset_credentials
+        target: svc-sfms
+      mitre:
+      - T1657
+      - T1565.002
+    - id: ALT-38003
+      title: Morning reconciliation breaks by Rs 13.96 crore
+      source: Reconciliation · RECON-01
+      severity: high
+      entity: RECON-01
+      entity_type: host
+      signal: Settlement reconciliation shows a large gap between the central bank statement and the core banking ledger
+      evidence:
+      - "Simulated training step — 07:30 RECON-01 daily run: statement total and CBS postings differ by Rs 13.96 crore"
+      - Break lines up with batch MSG-BATCH-88421 and the 187 transfers
+      - p.deshmukh confirms no treasury user submitted an overnight RTGS batch
+      - Bank has not yet been able to trace the transfers through any customer channel
+      ground_truth: true_positive
+      attack_type: Delayed detection of settlement-account theft
+      arrival_min: 12
+      recommended_action:
+        action: isolate_host
+        target: SFMS-GW-01
+      mitre:
+      - T1657
+      - T1565.001
+    - id: ALT-38004
+      title: Treasury RTGS batch approved by maker and checker
+      source: Payments audit · SFMS-GW-01
+      severity: medium
+      entity: SFMS-GW-01
+      entity_type: host
+      signal: Outbound RTGS batch submitted through the treasury maker queue with a matching checker approval
+      evidence:
+      - 09:10 batch MSG-BATCH-88502 submitted by s.raghavan and approved by a second treasury checker
+      - Both approvals carry smart-card signatures and match the duty roster
+      - Beneficiaries are the bank's standing correspondent accounts
+      - No external address in the gateway log for this batch
+      ground_truth: false_positive
+      attack_type: Authorised treasury RTGS batch
+      arrival_min: 40
+      mitre: []
+    - id: ALT-38005
+      title: Scheduled SFMS end-of-day message count from the IFTAS gateway
+      source: Payments audit · SFMS-GW-01
+      severity: low
+      entity: SFMS-GW-01
+      entity_type: host
+      signal: Routine end-of-day message-count and session report from the SFMS network
+      evidence:
+      - 23:55 report pulled from the documented IFTAS gateway address
+      - Content is the standard message-count summary, no transfer instructions
+      - Matches the standing nightly job ticket PAY-2210
+      ground_truth: false_positive
+      attack_type: Scheduled SFMS reporting job
+      arrival_min: 48
+      mitre: []
+
+  # promoted from app/scenarios/T-MULE-HANDLER-ACCOUNT-ROTATION.yaml
+  T-MULE-HANDLER-ACCOUNT-ROTATION:
+    id: T-MULE-HANDLER-ACCOUNT-ROTATION
+    name: Rented mule accounts and handler rotation after freezes
+    company: Konkan Sahakari Bank
+    profile: 1,200 staff · Indian cooperative bank · branch onboarding, KYC, transaction monitoring, cheque clearing, fraud desk
+    brief: About fifteen accounts opened over three months at six banks in Shivamogga share one rented shop address; photographs of the suspects appeared on some KYC forms. Credits of more than Rs 60 lakh arrived and cash was withdrawn. The freeze-and-replace timing in the later alerts is simulated.
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      ONBOARD-CRM-01:
+        owner: Retail Banking
+        criticality: high
+        os: Windows 11 24H2
+        services: Account opening, KYC document store, branch onboarding queue
+      TXN-MON-01:
+        owner: Risk
+        criticality: high
+        os: Ubuntu 24.04
+        services: Transaction monitoring, first-layer credit and cash-out rules
+      CHQ-CLEAR-01:
+        owner: Clearing
+        criticality: high
+        os: Mainframe
+        services: Cheque and self-withdrawal clearing
+      FRAUD-DESK-01:
+        owner: Fraud
+        criticality: high
+        os: Windows 11 24H2
+        services: Fraud casework, freeze and lien workflow
+      SIEM-FC-01:
+        owner: SOC
+        criticality: high
+        os: Ubuntu 24.04
+        services: Financial-crime correlation, branch and device linkage
+    users:
+      m.kadam:
+        name: Meera Kadam
+        dept: Fraud
+        role: Fraud desk investigator
+        mfa: push
+        notes: Handles incoming mule alerts and freeze requests from other banks
+      r.shetty:
+        name: Rohan Shetty
+        dept: Retail Banking
+        role: Branch operations manager
+        mfa: push
+        notes: Branch operations contact for the cooperative-bank analog of the Shivamogga mule cluster
+      k.patil:
+        name: Kavita Patil
+        dept: Risk
+        role: Transaction monitoring analyst
+        mfa: push
+        notes: Owns first-layer credit rules and cash-out velocity alerts
+      svc-onboard:
+        name: Onboarding CRM Service Account
+        dept: Retail Banking
+        role: Service account
+        mfa: none
+        notes: Branch CRM to document store connector
+      mule-cluster-accounts:
+        name: Shivamogga mule account cluster
+        dept: Fraud
+        role: Cluster of mule accounts
+        mfa: none
+        notes: About 15 accounts opened with fake documents at six banks in Shivamogga
+      mule-replacement-accounts:
+        name: Replacement mule accounts
+        dept: Fraud
+        role: Cluster of newly opened mule accounts
+        mfa: none
+        notes: Simulated replacement accounts opened after earlier accounts in the cluster were frozen
+    iocs:
+      SHOP-ADDR-SHIVAMOGGA-14:
+        verdict: malicious
+        note: One rented shop address used on about 15 accounts at six banks in Shivamogga; described as a logistics company
+        mitre:
+        - T1585
+        - T1586
+      KYC-PHOTO-REUSE-2:
+        verdict: suspicious
+        note: Photographs of the suspects appeared on KYC documents and account-opening forms of some of the accounts
+        mitre:
+        - T1585
+      198.51.100.140:
+        verdict: suspicious
+        note: Simulated mobile number and device fingerprint for replacement accounts; the sourced report did not publish this identifier
+        mitre:
+        - T1586
+        - T1585
+      konkanbank.example:
+        verdict: benign
+        note: Production internet-banking hostname on the allowlist
+        mitre: []
+    alerts:
+    - id: ALT-38100
+      title: Fifteen accounts at six banks share one shop address
+      source: Onboarding analytics · ONBOARD-CRM-01
+      severity: high
+      entity: ONBOARD-CRM-01
+      entity_type: host
+      signal: Cluster of newly opened accounts shares a single non-residential address, two KYC photographs and no operating history
+      evidence:
+      - About 15 accounts opened over three months at six banks in Shivamogga, all using the same rented-shop address
+      - The business is described as a logistics company
+      - Photographs of the suspects appeared on KYC documents of some of the accounts
+      - The accounts received more than Rs 60 lakh of the stolen funds
+      ground_truth: true_positive
+      attack_type: Mule account set opened on a fabricated business identity
+      arrival_min: 0
+      recommended_action:
+        action: disable_user
+        target: mule-cluster-accounts
+      mitre:
+      - T1585
+      - T1586
+    - id: ALT-38101
+      title: First-layer credits withdrawn by cheque within hours
+      source: Transaction monitoring · TXN-MON-01
+      severity: critical
+      entity: TXN-MON-01
+      entity_type: host
+      signal: Inbound credits from one corporate payment batch are withdrawn in cash by cheque at branches within hours of receipt
+      evidence:
+      - More than Rs 60 lakh credited to the cluster accounts from a single corporate payment batch
+      - Rs 9.90 lakh withdrawn from one account, Rs 9.70 lakh of it by cheque and Rs 20,000 at an ATM
+      - Withdrawals taken at branches outside the account's home district within 24 hours of credit
+      - No loan, trade or family transfer explains the credits
+      ground_truth: true_positive
+      attack_type: Mule intake and cheque cash-out of stolen funds
+      arrival_min: 8
+      recommended_action:
+        action: disable_user
+        target: mule-cluster-accounts
+      mitre:
+      - T1657
+      - T1585
+    - id: ALT-38102
+      title: Fresh accounts open the week four are frozen
+      source: Fraud desk · FRAUD-DESK-01
+      severity: high
+      entity: FRAUD-DESK-01
+      entity_type: host
+      signal: New accounts with the same address or device fingerprint open within days of a freeze on earlier accounts in the cluster
+      evidence:
+      - Simulated training step — four cluster accounts frozen 18-22 December on a request from another bank
+      - Simulated training step — six new accounts opened 23-27 December, same address, new mobile number
+      - Handlers arranged fresh accounts when existing ones were flagged or frozen
+      - Freeze the replacement accounts; resetting the onboarding connector leaves those accounts open
+      ground_truth: true_positive
+      attack_type: Handler-driven replacement of frozen mule accounts
+      arrival_min: 14
+      recommended_action:
+        action: disable_user
+        target: mule-replacement-accounts
+      mitre:
+      - T1585
+      - T1586
+    - id: ALT-38103
+      title: Cheque withdrawals concentrated across other states
+      source: Clearing · CHQ-CLEAR-01
+      severity: high
+      entity: CHQ-CLEAR-01
+      entity_type: host
+      signal: Cheque cash-out concentrated in branches in other states, each presentation following a credit by less than a day
+      evidence:
+      - 40-plus cheque withdrawals at branches in 13 states over the reporting period
+      - Each presentation follows a first-layer credit by less than 24 hours
+      - Holders give different local addresses; several travel together and present on the same day
+      - Interbank freeze requests arrive after the cheques have been paid
+      ground_truth: true_positive
+      attack_type: Multi-state cheque cash-out of mule balances
+      arrival_min: 20
+      recommended_action:
+        action: disable_user
+        target: mule-cluster-accounts
+      mitre:
+      - T1657
+      - T1585
+    - id: ALT-38104
+      title: Genuine small logistics firm opens a current account
+      source: Onboarding analytics · ONBOARD-CRM-01
+      severity: medium
+      entity: ONBOARD-CRM-01
+      entity_type: host
+      signal: A logistics company with a rented premises opened a current account and one salary account
+      evidence:
+      - Two accounts opened at one branch; trade licence and GST record both on file
+      - Address is a rented premises, different from the cluster address
+      - KYC photographs do not recur elsewhere; one mobile number, one device
+      - First credits are small customer payments matching the invoices on file
+      ground_truth: false_positive
+      attack_type: Legitimate small-business account opening
+      arrival_min: 30
+      mitre: []
+    - id: ALT-38105
+      title: Customer withdrew Rs 4.5 lakh by cheque after a property sale
+      source: Transaction monitoring · TXN-MON-01
+      severity: low
+      entity: TXN-MON-01
+      entity_type: host
+      signal: Large cheque withdrawal on a long-standing account following a single credit
+      evidence:
+      - Account 14 years old with regular salary credits and no prior alerts
+      - Credit matches the registered sale deed on file; cheque paid at the home branch
+      - Holder attended in person with the passbook and PAN
+      - Not linked to the cluster address, phone numbers or photographs
+      ground_truth: false_positive
+      attack_type: Legitimate property-sale withdrawal
+      arrival_min: 36
+      mitre: []
+
+  # promoted from app/scenarios/T-CASH-TO-CRYPTO-CROSSBORDER.yaml
+  T-CASH-TO-CRYPTO-CROSSBORDER:
+    id: T-CASH-TO-CRYPTO-CROSSBORDER
+    name: Cash-out across states, conversion to crypto, cross-border transfer
+    company: Vindhya Commercial Bank
+    profile: 9,800 staff · Indian public-sector bank · financial crime unit, branch cash monitoring, blockchain analytics, freeze desk, SAR workflow
+    brief: Cash leaves branches in thirteen states within two days of the first-layer credits. Days later a cluster of retail exchange accounts deposits amounts that match those withdrawals to the rupee. The pooled balance then moves to overseas exchange addresses. Freeze requests cover less than a third of the loss.
+    threat_level: HIGH
+    sla:
+      critical: 45
+      high: 90
+      medium: 180
+      low: 300
+    assets:
+      CASH-MON-01:
+        owner: Branch Operations
+        criticality: high
+        os: Ubuntu 24.04
+        services: Branch cash withdrawal monitoring, currency chest movements
+      CHAIN-AN-01:
+        owner: Financial Crime
+        criticality: high
+        os: Ubuntu 24.04
+        services: Blockchain analytics, exchange attribution, wallet clustering
+      FCU-CASE-01:
+        owner: Financial Crime
+        criticality: high
+        os: Windows 11 24H2
+        services: Case management, SAR drafting, loss ledger
+      FREEZE-DESK-01:
+        owner: Payments
+        criticality: critical
+        os: RHEL 9
+        services: Interbank freeze and lien workflow, exchange freeze requests
+      SIEM-FC-01:
+        owner: SOC
+        criticality: high
+        os: Ubuntu 24.04
+        services: Financial-crime correlation, cash-out and wallet timing
+    users:
+      a.bhosale:
+        name: Anjali Bhosale
+        dept: Financial Crime
+        role: Financial crime unit lead
+        mfa: push
+        notes: Owns the loss ledger and the SAR filing clock
+      t.iyer:
+        name: Tarun Iyer
+        dept: Financial Crime
+        role: Blockchain analyst
+        mfa: push
+        notes: Runs wallet clustering and exchange attribution
+      n.joshi:
+        name: Nilesh Joshi
+        dept: Payments
+        role: Freeze desk officer
+        mfa: push
+        notes: Files interbank and exchange freeze requests
+      svc-chain:
+        name: Blockchain Analytics Service Account
+        dept: Financial Crime
+        role: Service account
+        mfa: none
+        notes: Pulls wallet attribution and exchange labels
+      mule-cashout-accounts:
+        name: First-layer mule cash-out accounts
+        dept: Financial Crime
+        role: Cluster of mule accounts
+        mfa: none
+        notes: Accounts used for the multi-state cash and cheque withdrawals
+      exchange-cluster-accounts:
+        name: Retail exchange account cluster
+        dept: Financial Crime
+        role: Cluster of exchange accounts
+        mfa: none
+        notes: Simulated retail exchange accounts used to convert cash-out proceeds
+    iocs:
+      WALLET-CLUSTER-14:
+        verdict: malicious
+        note: Fourteen retail exchange accounts, each under 30 days old, depositing amounts that match branch withdrawals
+        mitre:
+        - T1585
+        - T1657
+      WALLET-POOL-01:
+        verdict: malicious
+        note: Single consolidation wallet that received the retail exchange deposits before the cross-border sends
+        mitre:
+        - T1657
+      XFER-BATCH-13STATE:
+        verdict: suspicious
+        note: Cheque and cash withdrawals at branches in 13 states, each within 48 hours of a first-layer credit
+        mitre:
+        - T1657
+      vindhyabank.example:
+        verdict: benign
+        note: Production internet-banking hostname on the allowlist
+        mitre: []
+    alerts:
+    - id: ALT-38200
+      title: Cash withdrawals in thirteen states within 48 hours of credit
+      source: Branch cash monitoring · CASH-MON-01
+      severity: high
+      entity: CASH-MON-01
+      entity_type: host
+      signal: Coordinated cash and cheque withdrawals at branches in 13 states, each within two days of a first-layer credit
+      evidence:
+      - 40-plus withdrawals at branches in 13 states; reported total for the case is Rs 51 crore in cash
+      - Each withdrawal follows a first-layer credit by less than 48 hours
+      - Holders travel in small groups; several present at the same branch on the same day
+      - Currency chest replenishment requests rise in the same districts
+      ground_truth: true_positive
+      attack_type: Multi-state cash-out of stolen funds
+      arrival_min: 0
+      recommended_action:
+        action: disable_user
+        target: mule-cashout-accounts
+      mitre:
+      - T1657
+    - id: ALT-38201
+      title: Retail exchange accounts deposit amounts matching branch withdrawals
+      source: Blockchain analytics · CHAIN-AN-01
+      severity: high
+      entity: CHAIN-AN-01
+      entity_type: host
+      signal: Cluster of newly created exchange accounts deposits amounts that match cash withdrawals to the rupee, within days
+      evidence:
+      - Simulated training step — 14 retail exchange accounts opened in the past 30 days, no prior trading history
+      - Simulated training step — deposit amounts match branch withdrawals in the same districts to the rupee
+      - Deposits land 2-5 days after each withdrawal; funding source is a local bank transfer from a mule account
+      - No exchange account belongs to a customer of the bank
+      ground_truth: true_positive
+      attack_type: Cash-to-crypto conversion of theft proceeds
+      arrival_min: 10
+      recommended_action:
+        action: disable_user
+        target: exchange-cluster-accounts
+      mitre:
+      - T1585
+      - T1657
+    - id: ALT-38202
+      title: Pooled balance sent to overseas exchange deposit addresses
+      source: Blockchain analytics · CHAIN-AN-01
+      severity: critical
+      entity: CHAIN-AN-01
+      entity_type: host
+      signal: Consolidated proceeds move from one wallet to deposit addresses attributed to exchanges outside India
+      evidence:
+      - Deposits from the 14 retail accounts pool in one wallet within a week
+      - Simulated training step — pooled balance sent to deposit addresses attributed to three exchanges registered outside India
+      - Transfers begin within 48 hours of the last retail deposit
+      - No domestic exchange has an attribution record for the destination addresses
+      ground_truth: true_positive
+      attack_type: Cross-border movement of converted proceeds
+      arrival_min: 18
+      recommended_action:
+        action: disable_user
+        target: exchange-cluster-accounts
+      mitre:
+      - T1657
+    - id: ALT-38203
+      title: Freeze requests cover only 25-30% of the reported loss
+      source: Freeze desk · FREEZE-DESK-01
+      severity: high
+      entity: FREEZE-DESK-01
+      entity_type: host
+      signal: Interbank and exchange freeze requests arrive after most balances have moved, leaving most of the loss uncovered
+      evidence:
+      - Freeze and lien requests filed 3-9 days after the first withdrawals
+      - 25-30% of the reported loss frozen; the rest already moved or withdrawn
+      - Two exchange freeze requests answered after the deposits were forwarded overseas
+      - Police say international cooperation is needed for the remainder
+      ground_truth: true_positive
+      attack_type: Late freeze coverage on cross-border proceeds
+      arrival_min: 26
+      recommended_action:
+        action: disable_user
+        target: mule-cashout-accounts
+      mitre:
+      - T1657
+    - id: ALT-38204
+      title: Customer exchanged Rs 9 lakh in cash for a property purchase
+      source: Blockchain analytics · CHAIN-AN-01
+      severity: medium
+      entity: CHAIN-AN-01
+      entity_type: host
+      signal: Large cash-to-crypto purchase on a long-standing account with a documented purpose
+      evidence:
+      - Account 11 years old, salary credits throughout, no prior alerts
+      - Exchange account registered in the customer's own name two years ago
+      - Sale agreement and tax paid receipt on file; amount matches the registration
+      - No link to the cluster wallets or to the 13-state withdrawals
+      ground_truth: false_positive
+      attack_type: Legitimate cash purchase of crypto for property sale
+      arrival_min: 34
+      mitre: []
+    - id: ALT-38205
+      title: Long-standing customer remits to family abroad
+      source: Transaction monitoring · SIEM-FC-01
+      severity: low
+      entity: SIEM-FC-01
+      entity_type: host
+      signal: Outward remittance from a long-standing account to a family member overseas
+      evidence:
+      - Account 9 years old with regular remittances to the same beneficiary twice a year
+      - Beneficiary is a declared relative; purpose code matches education
+      - Amount consistent with prior transfers; no mule or exchange link
+      ground_truth: false_positive
+      attack_type: Legitimate family remittance
+      arrival_min: 40
+      mitre: []
