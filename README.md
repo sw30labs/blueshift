@@ -266,6 +266,32 @@ Checks: all cases closed, report generated, SLA attainment, triage accuracy, run
 deviations, and zero unapproved disruptive actions. Writes `eval_report.json`; exit code 0 = pass, 1 = fail.
 Unit regression tests: `.venv/bin/python -m unittest discover -s tests -v` (27 tests).
 
+## Threat Intel Analyst (Grok Bot)
+
+BLUESHIFT is complemented by a Grok Bot called **Threat Intel Analyst** (agent id
+`9a8b6f8e-1b19-49b0-acca-a9e5dcd8babf`). The bot sits outside the simulator process: it watches live
+cybersecurity reporting, maps escalated incidents against the scenario slate, and proposes draft scenario
+YAML for human review. It does not run shifts, call the dashboard API, or write
+`app/scenarios/scenarios.yaml`.
+
+- **Monitoring** — continuous coverage of trusted cybersecurity news sources: Reuters, Les Echos, OCCRP,
+  The Block, Krebs on Security, BleepingComputer, BankInfoSecurity and ZachXBT, on a six-hourly cadence
+  with a deeper daily sweep.
+- **Triage** — autonomous filtering that escalates only large-scale incidents (eight figures or more),
+  vendor/trusted-integration credential abuse, or novel attack mechanics. Routine ransomware and phishing
+  are dropped.
+- **Write-up** — each escalated incident gets a comprehensive sourced report: timeline, amounts, mechanics
+  and investigation status.
+- **Attack-chain diagram** — a Mermaid diagram of the incident chain, saved to `/workspace/diagrams/`.
+- **Coverage appendix** — the bot reads `app/scenarios/scenarios.yaml` and appends a coverage appendix
+  rating every scenario `full` / `partial` / `none`, with MITRE ATT&CK IDs.
+- **Draft scenarios** — uncovered gaps become new draft scenario YAML files on a dated branch with a pull
+  request. The bot never modifies `scenarios.yaml` directly.
+- **Reporting** — Pedro is notified only when an escalated incident has its PR open. Routine sweeps stay
+  quiet.
+
+Processed incidents are recorded in `/workspace/threat-intel/state.json` so later sweeps skip duplicates.
+
 ## UI
 
 Single-file dashboard (`app/static/index.html`), no external dependencies:
