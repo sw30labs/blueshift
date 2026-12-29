@@ -34,6 +34,11 @@ T-MOBILE-APP-TOKEN-REPLAY-VENDOR-LOGS:
       criticality: critical
       os: RHEL 9
       services: Transfer initiation API, payee registration
+    seto-bank-secure.example:
+      owner: External
+      criticality: low
+      os: n/a
+      services: Lookalike domain used in simulated outage-themed SMS phishing
   users:
     svc-appbridge:
       name: AppBridge Integration Account
