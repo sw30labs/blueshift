@@ -4,6 +4,8 @@
 # banking-app platform's admin console is exploited, server logs holding customer data and app tokens
 # are taken, patching is uneven across client banks, and the platform is suspended for every bank.
 # Fictional bank analog. Detection and analyst context only. After review, paste under scenarios: in scenarios.yaml.
+# Real response was to suspend the client banks' apps. Token counts below follow a client-bank analog
+# (about 1,600 affected customers); they are not a platform-wide total from the vendor notices.
 T-SHARED-APP-PLATFORM-CONSOLE-LOG-EXPOSURE:
   id: T-SHARED-APP-PLATFORM-CONSOLE-LOG-EXPOSURE
   name: Shared banking-app platform console breach with customer data in vendor logs
@@ -17,6 +19,11 @@ T-SHARED-APP-PLATFORM-CONSOLE-LOG-EXPOSURE:
     medium: 180
     low: 300
   assets:
+    MBAPP-AUTH:
+      owner: Digital Channels
+      criticality: critical
+      os: Ubuntu 24.04
+      services: App token issuance and revocation
     APPBRIDGE-CONSOLE:
       owner: Vendor (AppBridge)
       criticality: critical
@@ -80,7 +87,7 @@ T-SHARED-APP-PLATFORM-CONSOLE-LOG-EXPOSURE:
       note: MBAPP-GW-01 internal address
       mitre: []
   alerts:
-  - id: ALT-25100
+  - id: ALT-34000
     title: Vendor notice — intrusion into shared app platform development console
     source: Vendor notice
     severity: high
@@ -96,13 +103,13 @@ T-SHARED-APP-PLATFORM-CONSOLE-LOG-EXPOSURE:
     attack_type: Fourth-party platform exploitation
     arrival_min: 0
     recommended_action:
-      action: restore_service
+      action: isolate_host
       target: MBAPP-GW-01
     mitre:
     - T1190
     - T1199
     - T1195
-  - id: ALT-25101
+  - id: ALT-34001
     title: Autumn platform fix still pending for this bank
     source: Service desk
     severity: high
@@ -118,11 +125,11 @@ T-SHARED-APP-PLATFORM-CONSOLE-LOG-EXPOSURE:
     attack_type: Uneven remediation across client banks
     arrival_min: 8
     recommended_action:
-      action: verify_health
-      target: APPBRIDGE-CONSOLE
+      action: isolate_host
+      target: MBAPP-GW-01
     mitre:
     - T1190
-  - id: ALT-25102
+  - id: ALT-34002
     title: Customer fields and app tokens present in vendor trace logs
     source: Vendor notice
     severity: critical
@@ -138,13 +145,13 @@ T-SHARED-APP-PLATFORM-CONSOLE-LOG-EXPOSURE:
     attack_type: Sensitive data and tokens exposed through vendor logs
     arrival_min: 20
     recommended_action:
-      action: rotate_access_key
-      target: svc-appbridge
+      action: reset_credentials
+      target: MBAPP-AUTH
     mitre:
     - T1005
     - T1552
     - T1530
-  - id: ALT-25103
+  - id: ALT-34003
     title: Vendor reseller reports no server intrusion while console traces grow
     source: Ops call
     severity: high
@@ -160,12 +167,12 @@ T-SHARED-APP-PLATFORM-CONSOLE-LOG-EXPOSURE:
     attack_type: Vendor scope dispute during active compromise
     arrival_min: 35
     recommended_action:
-      action: restore_service
+      action: isolate_host
       target: MBAPP-GW-01
     mitre:
     - T1199
     - T1046
-  - id: ALT-25104
+  - id: ALT-34004
     title: Spike in app login failures after channel suspension
     source: APM
     severity: medium
@@ -182,7 +189,7 @@ T-SHARED-APP-PLATFORM-CONSOLE-LOG-EXPOSURE:
     arrival_min: 50
     mitre:
     - T1110
-  - id: ALT-25105
+  - id: ALT-34005
     title: Bulk customer export from vendor management workstation
     source: DLP
     severity: medium
