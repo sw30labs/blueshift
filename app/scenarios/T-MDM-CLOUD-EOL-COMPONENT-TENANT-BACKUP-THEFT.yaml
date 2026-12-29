@@ -1,0 +1,219 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the Citrix Endpoint Management cloud service breach disclosed December 28, 2026:
+# vendor-side intrusion through a known vulnerable third-party component, access across production, and copying of tenant databases and backups.
+# All events are simulated. Customer-side misuse was not reported in the Citrix incident.
+# Generic integration API key exposure is covered by T-MSP-INTEGRATION-API-KEY-EXPOSURE (PR #15).
+# Fictional analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-MDM-CLOUD-EOL-COMPONENT-TENANT-BACKUP-THEFT:
+  id: T-MDM-CLOUD-EOL-COMPONENT-TENANT-BACKUP-THEFT
+  name: Hosted device-management service breach copying tenant databases and backups
+  company: Alder Crest Device Services
+  profile: 180 staff · fictional hosted mobile device management provider ·
+    multi-tenant cloud service, internal service credentials, tenant databases
+    and backups
+  brief: The device-management security team sees a public-facing server running
+    an end-of-life third-party web component behave abnormally on a holiday.
+    Shortly afterward, production service credentials appear in unusual access
+    to tenant databases and backup stores, and customer device and configuration
+    records are copied. The component's vulnerability was already listed as
+    known exploited.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    MDM-APP-01:
+      owner: Platform Engineering
+      criticality: critical
+      os: Linux
+      services: Public-facing device management application; includes end-of-life
+        third-party web service component
+    MDM-APP-02:
+      owner: Platform Engineering
+      criticality: high
+      os: Linux
+      services: Second device management application server
+    MDM-SECRETS-01:
+      owner: Platform Engineering
+      criticality: critical
+      os: Cloud secrets service
+      services: Service credentials shared by device management components
+    MDM-DB-01:
+      owner: Platform Engineering
+      criticality: critical
+      os: Managed database
+      services: Multi-tenant user contacts, device locations, directory settings and
+        stored customer secrets
+    MDM-BACKUP-01:
+      owner: Site Reliability
+      criticality: critical
+      os: Cloud object storage
+      services: Encrypted backups of tenant databases
+  users:
+    svc-mdm-app:
+      name: Device management application service
+      dept: Platform Engineering
+      role: Service account
+      mfa: none
+      notes: Expected to query tenant databases only for normal application requests
+    svc-mdm-backup:
+      name: Device management backup service
+      dept: Site Reliability
+      role: Service account
+      mfa: none
+      notes: Runs approved backup verification on Tuesdays
+    t.brooks:
+      name: Tessa Brooks
+      dept: Site Reliability
+      role: Platform security engineer
+      mfa: fido2
+      notes: Owns removal of end-of-life components
+  iocs:
+    203.0.113.77:
+      verdict: malicious
+      note: Fictional external address associated with the initial server compromise
+        and subsequent data access
+      mitre:
+        - T1190
+        - T1530
+    legacy-soap-component:
+      verdict: suspicious
+      note: Fictional marker for an end-of-life third-party component with a known
+        exploited vulnerability
+      mitre:
+        - T1190
+    198.51.100.30:
+      verdict: benign
+      note: Approved backup verification host
+      mitre: []
+  alerts:
+    - id: ALT-36000
+      title: Known exploited vulnerability remains on hosted device-management server
+      source: Vulnerability Management
+      severity: medium
+      entity: MDM-APP-01
+      entity_type: host
+      signal: Public-facing server still contains an end-of-life component with a
+        known exploited flaw
+      evidence:
+        - 08:00 vulnerability inventory — MDM-APP-01 contains
+          legacy-soap-component
+        - Vulnerability has been cataloged as exploited for several weeks
+        - Upstream project has ended support; no removal or mitigation ticket is
+          recorded
+      ground_truth: true_positive
+      attack_type: Unremediated third-party component
+      arrival_min: 5
+      mitre:
+        - T1190
+    - id: ALT-36001
+      title: Public device-management server shows signs of unauthorized control
+      source: EDR · Host telemetry
+      severity: critical
+      entity: MDM-APP-01
+      entity_type: host
+      signal: Application server behaves outside its baseline after traffic from an
+        unfamiliar address
+      evidence:
+        - 08:15 host telemetry — unexpected activity under the device-management
+          application
+        - Requests from 203.0.113.77 preceded the change
+        - No deployment or maintenance change is open for MDM-APP-01
+      ground_truth: true_positive
+      attack_type: Public-facing application exploitation
+      arrival_min: 15
+      recommended_action:
+        action: isolate_host
+        target: MDM-APP-01
+      mitre:
+        - T1190
+    - id: ALT-36002
+      title: Compromised application server reaches internal production services
+      source: Cloud Audit · Network flow
+      severity: high
+      entity: MDM-SECRETS-01
+      entity_type: host
+      signal: Service credentials accessed from the affected server outside its normal
+        scope
+      evidence:
+        - 08:30 cloud audit — MDM-APP-01 accessed credentials for other
+          production services
+        - Internal connections from MDM-APP-01 to MDM-APP-02 and MDM-DB-01
+          differ from baseline
+        - svc-mdm-app subsequently appeared in activity across several customer
+          tenants
+      ground_truth: true_positive
+      attack_type: Production lateral movement
+      arrival_min: 30
+      recommended_action:
+        action: rotate_access_key
+        target: svc-mdm-app
+      mitre:
+        - T1552
+        - T1078.004
+    - id: ALT-36003
+      title: Tenant databases copied across multiple customers
+      source: Database Audit
+      severity: critical
+      entity: MDM-DB-01
+      entity_type: host
+      signal: Bulk reads return contacts, device locations, directory settings and
+        stored secrets
+      evidence:
+        - 08:45 database audit — svc-mdm-app read full records for several
+          customer tenants
+        - Data categories include stored credentials, tokens, certificates and
+          keys, some encrypted
+        - No customer or administrator requested an export
+      ground_truth: true_positive
+      attack_type: Multi-tenant data theft
+      arrival_min: 45
+      recommended_action:
+        action: disable_user
+        target: svc-mdm-app
+      mitre:
+        - T1213
+        - T1552
+    - id: ALT-36004
+      title: Tenant backups copied to an external destination
+      source: Cloud Audit · Object storage
+      severity: critical
+      entity: MDM-BACKUP-01
+      entity_type: bucket
+      signal: Backup objects retrieved by an unexpected principal and transferred
+        externally
+      evidence:
+        - 09:00 object storage audit — tenant backup objects read using
+          svc-mdm-app
+        - Outbound transfer correlates with 203.0.113.77
+        - Access does not match the approved backup verification schedule
+      ground_truth: true_positive
+      attack_type: Backup data exfiltration
+      arrival_min: 60
+      recommended_action:
+        action: block_ip
+        target: 203.0.113.77
+      mitre:
+        - T1530
+        - T1048
+    - id: ALT-36005
+      title: Approved backup verification reads tenant backups
+      source: Cloud Audit · Object storage
+      severity: low
+      entity: MDM-BACKUP-01
+      entity_type: bucket
+      signal: Backup service reads tenant backup objects
+      evidence:
+        - 09:30 object storage audit — svc-mdm-backup read backup objects from
+          198.51.100.30
+        - t.brooks confirms the approved verification change record
+        - No transfer to an external destination
+      ground_truth: false_positive
+      attack_type: Scheduled backup verification
+      arrival_min: 90
+      mitre:
+        - T1530
