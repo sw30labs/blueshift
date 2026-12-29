@@ -12,7 +12,7 @@ T-HELPDESK-VISHING-SSO-TAKEOVER:
   company: Meridian Ridge Capital
   profile: 320 staff · private equity · Microsoft 365, Okta, Salesforce, CrowdStrike
   brief: An investment associate at Meridian Ridge reports that someone claiming to be from IT called her personal mobile about an urgent passkey migration. Around the same time, her SSO account signs in from an unmanaged device on a commercial VPN, and a new MFA device is registered after several abandoned authentication challenges.
-  threat_level: CRITICAL
+  threat_level: HIGH
   sla:
     critical: 45
     high: 90
@@ -98,8 +98,8 @@ T-HELPDESK-VISHING-SSO-TAKEOVER:
     attack_type: Vishing infrastructure preparation
     arrival_min: 0
     recommended_action:
-      action: verify_health
-      target: DNS-MR-01
+      action: block_ip
+      target: meridianridge-passkey-enroll.example
     mitre:
     - T1583.001
     - T1566.004
@@ -184,8 +184,8 @@ T-HELPDESK-VISHING-SSO-TAKEOVER:
     attack_type: Helpdesk impersonation vishing
     arrival_min: 35
     recommended_action:
-      action: verify_health
-      target: SOC-MR-01
+      action: block_ip
+      target: meridianridge-passkey-enroll.example
     mitre:
     - T1566.004
   - id: ALT-33405

@@ -2,8 +2,9 @@
 # app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
 # Modeled on ZachXBT's December 28, 2026 investigation of Redact and Falcon (UNC6671),
 # stages 5–7: Bitcoin extortion payments from multiple companies converge on a consolidation
-# address and funds are swapped from Bitcoin to Ethereum. The December findings are
-# ZachXBT's reporting. All wallets, services and events here are fictional.
+# address and funds are swapped from Bitcoin to Ethereum. The December findings and the
+# ~$100M proceeds figure are ZachXBT's reporting and have not been confirmed by GTIG.
+# All wallets, services and events here are fictional.
 # Fictional analog. Detection and analyst context only.
 # After review, paste this block under `scenarios:` in scenarios.yaml.
 T-EXTORTION-BTC-CROSSCHAIN-LAUNDERING:
@@ -106,8 +107,8 @@ T-EXTORTION-BTC-CROSSCHAIN-LAUNDERING:
     attack_type: Extortion payment
     arrival_min: 0
     recommended_action:
-      action: verify_health
-      target: CASE-HD-01
+      action: block_ip
+      target: CHAIN-HD-01
     mitre:
     - T1657
   - id: ALT-33601
@@ -126,7 +127,7 @@ T-EXTORTION-BTC-CROSSCHAIN-LAUNDERING:
     attack_type: Consolidation of extortion proceeds
     arrival_min: 20
     recommended_action:
-      action: verify_health
+      action: block_ip
       target: CHAIN-HD-01
     mitre:
     - T1657
@@ -146,7 +147,7 @@ T-EXTORTION-BTC-CROSSCHAIN-LAUNDERING:
     attack_type: Cross-chain laundering
     arrival_min: 45
     recommended_action:
-      action: verify_health
+      action: block_ip
       target: TXMON-HD-01
     mitre:
     - T1657
@@ -166,7 +167,7 @@ T-EXTORTION-BTC-CROSSCHAIN-LAUNDERING:
     attack_type: Laundered proceeds reaching an exchange
     arrival_min: 70
     recommended_action:
-      action: verify_health
+      action: block_ip
       target: TXMON-HD-01
     mitre:
     - T1657
@@ -186,8 +187,8 @@ T-EXTORTION-BTC-CROSSCHAIN-LAUNDERING:
     attack_type: Retrospective tracing of extortion proceeds
     arrival_min: 100
     recommended_action:
-      action: verify_health
-      target: CASE-HD-01
+      action: block_ip
+      target: CHAIN-HD-01
     mitre:
     - T1657
   - id: ALT-33605

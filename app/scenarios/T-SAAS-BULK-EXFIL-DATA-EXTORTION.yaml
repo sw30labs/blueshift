@@ -190,8 +190,8 @@ T-SAAS-BULK-EXFIL-DATA-EXTORTION:
     attack_type: Data theft extortion
     arrival_min: 120
     recommended_action:
-      action: quarantine_email
-      target: l.grant
+      action: disable_user
+      target: e.carter
     mitre:
     - T1657
   - id: ALT-33505
