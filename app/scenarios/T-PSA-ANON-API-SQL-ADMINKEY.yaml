@@ -1,0 +1,213 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the HaloPSA "Halo2Shell" zero-day disclosed 2026-12-27 and exploited
+# 2026-12-28 (Huntress, BleepingComputer, Halo status page), stages 1-3: unauthenticated
+# POST to /api/Tickets with Slack-import flags, caller-supplied sqllookup reaching the
+# database, and an administrator API key minted as API application HALOPSA-OP-*.
+# Fictional MSP analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-PSA-ANON-API-SQL-ADMINKEY:
+  id: T-PSA-ANON-API-SQL-ADMINKEY
+  name: Unauthenticated PSA API access to admin API key creation
+  company: Kestrel Managed Services
+  profile: 180 staff · managed service provider · self-hosted HaloPSA on Windows/IIS, SQL Server, Entra ID, NinjaOne RMM, documentation vault
+  brief: A public exploit for the service-desk platform went out last night. This morning IIS logs show anonymous POSTs to /api/Tickets returning 201, and an administrator API key named HALOPSA-OP-* that no administrator created.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    PSA-HALO-01:
+      owner: Service Delivery Platform
+      criticality: critical
+      os: Windows Server 2022 · IIS
+      services: HaloPSA self-hosted, ticketing, billing, client portal, REST API
+    SQL-PSA-01:
+      owner: Service Delivery Platform
+      criticality: critical
+      os: Microsoft SQL Server 2022
+      services: HaloPSA database, stored integration credentials
+    WAF-EDGE-01:
+      owner: Security
+      criticality: high
+      os: Ubuntu 24.04
+      services: Reverse proxy, WAF rules in log-only mode, IIS log forwarding
+  users:
+    k.duarte:
+      name: Karen Duarte
+      dept: Service Delivery
+      role: PSA Platform Administrator
+      mfa: fido2
+      notes: HaloPSA administrator; on annual leave since 2026-12-24
+    h.ibrahim:
+      name: Hassan Ibrahim
+      dept: Security
+      role: SOC Analyst
+      mfa: fido2
+      notes: First analyst on shift; owns the PSA alert queue
+    svc-halo-sql:
+      name: svc-halo-sql
+      dept: Service Delivery Platform
+      role: SQL login used by the HaloPSA app pool
+      mfa: none
+      notes: Database login for the IIS application pool; no interactive use expected
+    svc-halo-m365:
+      name: HaloPSA M365 Integration
+      dept: Service Delivery Platform
+      role: Entra ID application
+      mfa: none
+      notes: Microsoft 365 application secret stored in the HaloPSA database
+    api-halo-rmm:
+      name: HaloPSA RMM Integration
+      dept: Managed Services
+      role: RMM API key
+      mfa: none
+      notes: RMM API key stored in the HaloPSA database
+    api-halo-docs:
+      name: HaloPSA Documentation Vault Integration
+      dept: Service Delivery
+      role: Documentation vault API key
+      mfa: none
+      notes: Documentation vault key stored in the HaloPSA database
+  iocs:
+    103.77.192.145:
+      verdict: malicious
+      note: Source address of the anonymous API requests and the exploit wave reported by Huntress
+      mitre:
+      - T1190
+      - T1595.002
+    Halo2Shell/1.0:
+      verdict: suspicious
+      note: User agent published with the public exploit; recorded in IIS logs
+      mitre:
+      - T1190
+    HALOPSA-OP-7F3C:
+      verdict: malicious
+      note: API application name pattern HALOPSA-OP-* created by the exploit
+      mitre:
+      - T1098.001
+    198.51.100.30:
+      verdict: benign
+      note: Corporate egress for the service desk integration
+      mitre: []
+  alerts:
+  - id: ALT-35000
+    title: Anonymous POST to /api/Tickets with Slack import flags returns 201
+    source: IIS access logs · WAF
+    severity: critical
+    entity: PSA-HALO-01
+    entity_type: host
+    signal: Unauthenticated request with Slack-import flags passes the anonymous gate
+    evidence:
+    - 09:14:02 UTC POST /api/Tickets with no session cookie and no API key; body carries _importtype=slack and a sqllookup parameter
+    - Response 201; response body contains a ticket record the caller never created
+    - WAF rule for this path is still in log-only mode pending a change ticket
+    - User agent Halo2Shell/1.0; source 103.77.192.145
+    ground_truth: true_positive
+    attack_type: Unauthenticated API access bypass
+    arrival_min: 2
+    recommended_action:
+      action: isolate_host
+      target: PSA-HALO-01
+    mitre:
+    - T1190
+    - T1595.002
+  - id: ALT-35001
+    title: Second endpoint receives sqllookup body from the same address
+    source: IIS access logs · WAF
+    severity: high
+    entity: PSA-HALO-01
+    entity_type: host
+    signal: Alternative entry point exercised with the same query parameter
+    evidence:
+    - 09:16 POST /api/kbarticle/vote with extra_actions and sqllookup in the body, no session
+    - First response 500, second 200; same source 103.77.192.145
+    - Vendor WAF guidance covers this path as a second entry point
+    ground_truth: true_positive
+    attack_type: Alternative exploit endpoint probing
+    arrival_min: 4
+    recommended_action:
+      action: block_ip
+      target: 103.77.192.145
+    mitre:
+    - T1190
+    - T1595.002
+  - id: ALT-35002
+    title: Administrator API application HALOPSA-OP-* created without a console session
+    source: HaloPSA application audit · SQL Server audit
+    severity: critical
+    entity: HALOPSA-OP-7F3C
+    entity_type: key
+    signal: Admin API key minted through the database rather than the administration console
+    evidence:
+    - 09:18 API application HALOPSA-OP-7F3C created with description HALOPSA operator temporary API key
+    - No administration console login or API call corresponds to the creation
+    - SQL audit shows an INSERT from the svc-halo-sql app-pool login
+    - k.duarte, the only administrator who creates API keys, is on leave and has no session
+    ground_truth: true_positive
+    attack_type: Administrator API key creation
+    arrival_min: 6
+    recommended_action:
+      action: rotate_access_key
+      target: HALOPSA-OP-7F3C
+    mitre:
+    - T1098.001
+    - T1098
+  - id: ALT-35003
+    title: Administrator password changed with no ticket and no console login
+    source: HaloPSA application audit
+    severity: high
+    entity: k.duarte
+    entity_type: user
+    signal: Password hash change recorded for a PSA administrator on leave
+    evidence:
+    - 09:19 Password change recorded for k.duarte
+    - No ticket, approval or console session; change window is closed
+    - Request arrives from the app-pool database login, not the administration console
+    ground_truth: true_positive
+    attack_type: Administrator password reset
+    arrival_min: 7
+    recommended_action:
+      action: disable_user
+      target: k.duarte
+    mitre:
+    - T1098
+    - T1556
+  - id: ALT-35004
+    title: Query from the app-pool login returns stored integration secrets
+    source: SQL Server audit
+    severity: high
+    entity: SQL-PSA-01
+    entity_type: host
+    signal: Application database login reads credential columns it never reads in normal operation
+    evidence:
+    - 09:21 SELECT against the API application and integration credential tables returning 34 secret rows
+    - Rows include the Microsoft 365 application secret, the RMM API key and the documentation vault key
+    - Query shape matches the caller-supplied sqllookup parameter; baseline app-pool login reads these columns only at startup
+    - Rotate svc-halo-m365, api-halo-rmm and api-halo-docs; rotating only the SQL login leaves the stolen integration secrets valid
+    ground_truth: true_positive
+    attack_type: Stored integration credential access
+    arrival_min: 9
+    recommended_action:
+      action: rotate_access_key
+      target: svc-halo-m365
+    mitre:
+    - T1552.001
+  - id: ALT-35005
+    title: Slack ticket import during a documented integration test
+    source: IIS access logs · WAF
+    severity: low
+    entity: PSA-HALO-01
+    entity_type: host
+    signal: Authenticated Slack import from corporate egress under an approved change
+    evidence:
+    - 11:20 POST /api/Tickets with _importtype=slack from 198.51.100.30, valid API key present
+    - Creates test ticket CHG-7781; integration test scheduled with the vendor
+    - No sqllookup parameter and no 201 on an anonymous request
+    ground_truth: false_positive
+    attack_type: Approved Slack ticket import
+    arrival_min: 126
+    mitre:
+    - T1078

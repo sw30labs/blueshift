@@ -1,0 +1,193 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the HaloPSA "Halo2Shell" zero-day (Huntress static analysis and Halo status
+# page, 2026-12-27/28), stages 4-5: files staged through email storage, a template
+# preview rendered by the bundled HTML-to-image converter, a shell chain to SYSTEM via
+# the IIS app pool token, a reverse shell, and cleanup of the staged files.
+# Fictional MSP analog. Detection and analyst context only — no exploit steps.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-PSA-TEMPLATE-RENDERER-TO-SYSTEM:
+  id: T-PSA-TEMPLATE-RENDERER-TO-SYSTEM
+  name: PSA template renderer launches a shell chain and escalates to SYSTEM
+  company: Kestrel Managed Services
+  profile: 180 staff · managed service provider · self-hosted HaloPSA on Windows/IIS, SQL Server, EDR, egress proxy
+  brief: An API client with an admin key is staging files in the ticketing platform's email storage. Minutes later the IIS worker spawns the bundled HTML-to-image renderer, then cmd and PowerShell, then a reverse shell as SYSTEM.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    PSA-HALO-01:
+      owner: Service Delivery Platform
+      criticality: critical
+      os: Windows Server 2022 · IIS
+      services: HaloPSA self-hosted, email storage, template preview, wkhtmltoimage
+    EDR-01:
+      owner: Security
+      criticality: high
+      os: Windows Server 2022
+      services: Endpoint detection, process telemetry, script block logging
+    EGRESS-PROXY-01:
+      owner: Network
+      criticality: high
+      os: Ubuntu 24.04
+      services: Outbound proxy, egress rules, flow logs
+  users:
+    k.duarte:
+      name: Karen Duarte
+      dept: Service Delivery
+      role: PSA Platform Administrator
+      mfa: fido2
+      notes: On leave; her account was the target of the earlier password reset
+    h.ibrahim:
+      name: Hassan Ibrahim
+      dept: Security
+      role: SOC Analyst
+      mfa: fido2
+      notes: Escalation point for PSA host alerts
+    svc-report:
+      name: svc-report
+      dept: Service Delivery
+      role: Scheduled report service
+      mfa: none
+      notes: Renders the weekly invoice template through the same converter from a console session
+  iocs:
+    213.218.161.200:
+      verdict: malicious
+      note: Destination of the reverse shell attempt and source of later API key use
+      mitre:
+      - T1071.001
+      - T1190
+    HALOPSA-OP-7F3C:
+      verdict: malicious
+      note: Administrator API application created by the exploit and used for the template preview call
+      mitre:
+      - T1098.001
+    Halo2Shell-probe/1.0:
+      verdict: suspicious
+      note: Probe user agent published with the exploit
+      mitre:
+      - T1190
+    wkhtmltoimage.exe:
+      verdict: dual-use
+      note: Bundled HTML-to-image converter used by the platform's template preview and scheduled reports
+      mitre:
+      - T1059.001
+  alerts:
+  - id: ALT-35100
+    title: Script file written into HaloPSA email storage by an API session
+    source: IIS access logs · file integrity monitoring
+    severity: high
+    entity: PSA-HALO-01
+    entity_type: host
+    signal: Attachment written under Attachments/SentItems by the API application with no outbound email
+    evidence:
+    - 09:24 File r-1.ps1 written under ...\Attachments\SentItems\<id>\ by the app-pool identity
+    - No outbound message references the attachment and no ticket owns it
+    - Write follows API calls made with HALOPSA-OP-7F3C from 103.77.192.145
+    ground_truth: true_positive
+    attack_type: Payload staging in email storage
+    arrival_min: 10
+    recommended_action:
+      action: isolate_host
+      target: PSA-HALO-01
+    mitre:
+    - T1105
+    - T1074.001
+  - id: ALT-35101
+    title: Template preview API call launches the bundled HTML-to-image converter
+    source: IIS access logs · EDR process telemetry
+    severity: critical
+    entity: PSA-HALO-01
+    entity_type: host
+    signal: Renderer child process spawned from the IIS worker immediately after an API preview request
+    evidence:
+    - 09:26 POST /api/EmailTemplate/preview with an admin API key and a template body carrying markup
+    - 09:26:38 w3wp.exe spawns wkhtmltoimage.exe as a child process
+    - Normal template previews run from the administration console with a named user session
+    ground_truth: true_positive
+    attack_type: Code execution through the template preview renderer
+    arrival_min: 12
+    recommended_action:
+      action: isolate_host
+      target: PSA-HALO-01
+    mitre:
+    - T1059.001
+    - T1059
+  - id: ALT-35102
+    title: cmd.exe and PowerShell spawned under the renderer process
+    source: EDR process telemetry
+    severity: critical
+    entity: PSA-HALO-01
+    entity_type: host
+    signal: Process tree w3wp.exe to wkhtmltoimage.exe to cmd.exe to powershell.exe
+    evidence:
+    - 09:26:40 Process tree w3wp.exe > wkhtmltoimage.exe > cmd.exe > powershell.exe -File ...\Attachments\SentItems\<id>\r-1.ps1
+    - Script block logging shows an encoded command following the script
+    - No scheduled report or console session is active on the host
+    ground_truth: true_positive
+    attack_type: Shell execution via renderer child process
+    arrival_min: 13
+    recommended_action:
+      action: isolate_host
+      target: PSA-HALO-01
+    mitre:
+    - T1059.001
+    - T1059.003
+  - id: ALT-35103
+    title: Token impersonation to SYSTEM followed by an outbound reverse shell attempt
+    source: EDR · egress proxy flow logs
+    severity: critical
+    entity: PSA-HALO-01
+    entity_type: host
+    signal: IIS app-pool token abused to reach SYSTEM; outbound connection to a known exploit source address
+    evidence:
+    - 09:27 PowerShell running as NT AUTHORITY\SYSTEM under the w3wp.exe token
+    - Outbound TCP 4444 to 213.218.161.200 blocked by the egress rule
+    - Helper binary h-*.exe present in the staging directory
+    ground_truth: true_positive
+    attack_type: Privilege escalation to SYSTEM with reverse shell attempt
+    arrival_min: 14
+    recommended_action:
+      action: isolate_host
+      target: PSA-HALO-01
+    mitre:
+    - T1134
+    - T1068
+  - id: ALT-35104
+    title: Staged script and helper deleted after execution
+    source: File integrity monitoring
+    severity: medium
+    entity: PSA-HALO-01
+    entity_type: host
+    signal: Self-cleanup of staged files in the mail attachment directory
+    evidence:
+    - 09:29 r-1.ps1 and h-7f3c.exe deleted from ...\Attachments\SentItems\<id>\
+    - Deletion issued by the same PowerShell process; no ticket or cleanup job scheduled
+    - IIS log entries for the preview call were overwritten by a log rotation outside schedule
+    ground_truth: true_positive
+    attack_type: Indicator removal of staged files
+    arrival_min: 16
+    recommended_action:
+      action: isolate_host
+      target: PSA-HALO-01
+    mitre:
+    - T1070.004
+  - id: ALT-35105
+    title: Renderer launched by the scheduled invoice report
+    source: EDR process telemetry
+    severity: low
+    entity: PSA-HALO-01
+    entity_type: host
+    signal: Converter started by the report scheduler from a service console session
+    evidence:
+    - 10:40 wkhtmltoimage.exe spawned by the HaloPSA scheduler service, not by w3wp.exe
+    - Weekly invoice template render for 14 clients; documented in the operations runbook
+    - No child cmd.exe or PowerShell and no outbound connection
+    ground_truth: false_positive
+    attack_type: Scheduled report rendering
+    arrival_min: 86
+    mitre:
+    - T1059
