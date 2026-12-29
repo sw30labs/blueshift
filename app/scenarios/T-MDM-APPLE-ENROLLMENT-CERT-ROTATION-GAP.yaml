@@ -68,6 +68,24 @@ T-MDM-APPLE-ENROLLMENT-CERT-ROTATION-GAP:
       role: Endpoint support technician
       mfa: fido2
       notes: Enrolls new employee devices under approved tickets
+    apple-dep-vpp-tokens:
+      name: Apple DEP and VPP tokens
+      dept: Endpoint Engineering
+      role: Customer-configured enrollment and distribution tokens
+      mfa: none
+      notes: Customer must replace these after the vendor notice; vendor rebuild does not rotate them
+    apple-apns-cert:
+      name: Apple push certificate
+      dept: Endpoint Engineering
+      role: Device push certificate
+      mfa: none
+      notes: Renewal must use the original organization and Apple account
+    rogue-enrolled-devices:
+      name: Unauthorized enrolled devices
+      dept: Endpoint Engineering
+      role: Devices enrolled outside inventory
+      mfa: none
+      notes: Enrolled from 203.0.113.77 with no matching asset or ticket; remove after token rotation
   iocs:
     203.0.113.77:
       verdict: malicious
@@ -107,7 +125,7 @@ T-MDM-APPLE-ENROLLMENT-CERT-ROTATION-GAP:
       arrival_min: 5
       recommended_action:
         action: rotate_access_key
-        target: MDM-LF-01
+        target: apple-dep-vpp-tokens
       mitre:
         - T1199
     - id: ALT-36101
@@ -145,12 +163,13 @@ T-MDM-APPLE-ENROLLMENT-CERT-ROTATION-GAP:
           inventory
         - Enrollment requests associated with 203.0.113.77
         - No asset purchase or enrollment ticket matches these devices
+        - Rotate the enrollment token and remove rogue-enrolled-devices; token rotation alone leaves the attacker's devices enrolled
       ground_truth: true_positive
       attack_type: Unauthorized device enrollment
       arrival_min: 40
       recommended_action:
-        action: rotate_access_key
-        target: MDM-LF-01
+        action: disable_user
+        target: rogue-enrolled-devices
       mitre:
         - T1199
         - T1550.001
@@ -178,7 +197,7 @@ T-MDM-APPLE-ENROLLMENT-CERT-ROTATION-GAP:
         - T1649
         - T1199
     - id: ALT-36104
-      title: Personalized messages ask employees to recheck managed devices
+      title: Phishing messages ask employees to recheck managed devices
       source: Email Security · Gateway
       severity: medium
       entity: j.reyes
@@ -193,8 +212,8 @@ T-MDM-APPLE-ENROLLMENT-CERT-ROTATION-GAP:
       attack_type: Phishing
       arrival_min: 80
       recommended_action:
-        action: quarantine_email
-        target: j.reyes
+        action: block_ip
+        target: device-security-check.example
       mitre:
         - T1566.002
         - T1660

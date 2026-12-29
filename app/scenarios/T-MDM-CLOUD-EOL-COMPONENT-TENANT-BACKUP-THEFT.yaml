@@ -108,6 +108,9 @@ T-MDM-CLOUD-EOL-COMPONENT-TENANT-BACKUP-THEFT:
       ground_truth: true_positive
       attack_type: Unremediated third-party component
       arrival_min: 5
+      recommended_action:
+        action: block_ip
+        target: MDM-APP-01
       mitre:
         - T1190
     - id: ALT-36001
