@@ -53,6 +53,24 @@ T-PSA-ANON-API-SQL-ADMINKEY:
       role: SQL login used by the HaloPSA app pool
       mfa: none
       notes: Database login for the IIS application pool; no interactive use expected
+    svc-halo-m365:
+      name: HaloPSA M365 Integration
+      dept: Service Delivery Platform
+      role: Entra ID application
+      mfa: none
+      notes: Microsoft 365 application secret stored in the HaloPSA database
+    api-halo-rmm:
+      name: HaloPSA RMM Integration
+      dept: Managed Services
+      role: RMM API key
+      mfa: none
+      notes: RMM API key stored in the HaloPSA database
+    api-halo-docs:
+      name: HaloPSA Documentation Vault Integration
+      dept: Service Delivery
+      role: Documentation vault API key
+      mfa: none
+      notes: Documentation vault key stored in the HaloPSA database
   iocs:
     103.77.192.145:
       verdict: malicious
@@ -168,12 +186,13 @@ T-PSA-ANON-API-SQL-ADMINKEY:
     - 09:21 SELECT against the API application and integration credential tables returning 34 secret rows
     - Rows include the Microsoft 365 application secret, the RMM API key and the documentation vault key
     - Query shape matches the caller-supplied sqllookup parameter; baseline app-pool login reads these columns only at startup
+    - Rotate svc-halo-m365, api-halo-rmm and api-halo-docs; rotating only the SQL login leaves the stolen integration secrets valid
     ground_truth: true_positive
     attack_type: Stored integration credential access
     arrival_min: 9
     recommended_action:
       action: rotate_access_key
-      target: svc-halo-sql
+      target: svc-halo-m365
     mitre:
     - T1552.001
   - id: ALT-35005

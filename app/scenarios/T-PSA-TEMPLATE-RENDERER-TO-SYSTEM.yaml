@@ -12,7 +12,7 @@ T-PSA-TEMPLATE-RENDERER-TO-SYSTEM:
   company: Kestrel Managed Services
   profile: 180 staff · managed service provider · self-hosted HaloPSA on Windows/IIS, SQL Server, EDR, egress proxy
   brief: An API client with an admin key is staging files in the ticketing platform's email storage. Minutes later the IIS worker spawns the bundled HTML-to-image renderer, then cmd and PowerShell, then a reverse shell as SYSTEM.
-  threat_level: HIGH
+  threat_level: CRITICAL
   sla:
     critical: 45
     high: 90
@@ -151,8 +151,8 @@ T-PSA-TEMPLATE-RENDERER-TO-SYSTEM:
     attack_type: Privilege escalation to SYSTEM with reverse shell attempt
     arrival_min: 14
     recommended_action:
-      action: block_ip
-      target: 213.218.161.200
+      action: isolate_host
+      target: PSA-HALO-01
     mitre:
     - T1134
     - T1068
@@ -170,6 +170,9 @@ T-PSA-TEMPLATE-RENDERER-TO-SYSTEM:
     ground_truth: true_positive
     attack_type: Indicator removal of staged files
     arrival_min: 16
+    recommended_action:
+      action: isolate_host
+      target: PSA-HALO-01
     mitre:
     - T1070.004
   - id: ALT-35105
