@@ -1,0 +1,228 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the December 2026 MSPbots breach, stage 3: remote SQL sent through a trusted
+# reporting vendor's on-prem agent on an MSP PSA server checks the SQL login's privileges,
+# targets secret and password columns and returns a stored Microsoft 365 application secret;
+# the agent's SQL login then enables xp_cmdshell and runs host reconnaissance as SYSTEM,
+# timed with inbound messages to the agent (Huntress and Blackpoint reporting, Dec 24–25).
+# Mechanics are kept at the reporting level; no query text is included.
+# Fictional MSP analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-MSP-ONPREM-AGENT-SQL-ABUSE:
+  id: T-MSP-ONPREM-AGENT-SQL-ABUSE
+  name: Remote SQL abuse through a trusted vendor on-prem agent on an MSP PSA server
+  company: Harborline IT Partners
+  profile: 140 staff · MSP · on-prem PSA with Microsoft SQL Server, MSPbots-class reporting agent, M365, Entra ID, Huntress EDR
+  brief: Late at night, queries sent through Harborline's reporting vendor reach the vendor's on-prem agent on the PSA database server. The queries check the agent's SQL login privileges, target secret and password columns and return a stored Microsoft 365 application secret. Shortly after, the agent login enables xp_cmdshell and the database service spawns command shells as SYSTEM that run host reconnaissance, each within the same second as an inbound message to the agent.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    PSA-SQL-01:
+      owner: Service Delivery
+      criticality: critical
+      os: Windows Server 2022 · Microsoft SQL Server 2019
+      services: On-prem PSA database, stored integration secrets, SQL Server Agent
+    AGENT-REPORTING-01:
+      owner: Service Delivery
+      criticality: high
+      os: Windows service (vendor on-prem agent)
+      services: Reporting vendor agent, cloud-to-database query relay over WebSocket
+    SAAS-REPORTING-01:
+      owner: Service Delivery
+      criticality: high
+      os: MSP reporting SaaS (vendor-hosted)
+      services: Dashboards and scheduled reports over PSA, RMM and M365 data
+    ENTRA-HLP-01:
+      owner: Identity
+      criticality: critical
+      os: Microsoft Entra ID
+      services: Tenant harborline-it.example, app registrations for reporting integrations
+  users:
+    k.moreau:
+      name: Karim Moreau
+      dept: Service Delivery
+      role: PSA database administrator
+      mfa: fido2
+      notes: Installed the reporting agent and its SQL login; last reviewed agent permissions 8 months ago
+    l.chen:
+      name: Lily Chen
+      dept: Identity
+      role: M365 administrator
+      mfa: fido2
+      notes: Registered the reporting app in Entra ID; its secret is stored in the PSA integration settings
+    s.adeyemi:
+      name: Sade Adeyemi
+      dept: Security
+      role: SOC analyst
+      mfa: push
+      notes: Reviews EDR alerts for server estate overnight
+    sql-reporting-agent:
+      name: Reporting Agent SQL Login
+      dept: Service Delivery
+      role: SQL Server login
+      mfa: none
+      notes: Login used by the vendor agent on PSA-SQL-01; holds sysadmin role
+    sp-reporting-m365:
+      name: Reporting M365 Integration
+      dept: Identity
+      role: Service principal
+      mfa: none
+      notes: App registration used by the reporting vendor for Microsoft 365 data; secret stored in PSA settings
+  iocs:
+    192.34.22.4:
+      verdict: suspicious
+      note: Egress address used by the reporting vendor; Huntress saw vendor-linked activity from it with a scripted user agent
+      mitre:
+      - T1199
+    173.211.46.148:
+      verdict: malicious
+      note: Address the reporting vendor's CEO listed for account registration, automation login and Entra sign-in activity in the vendor's own systems
+      mitre:
+      - T1199
+    'C:\Windows\Temp\i34748\':
+      verdict: malicious
+      note: Host-reconnaissance staging folder reported by Huntress (who.txt, whoami.txt, hostname.txt, tasklist.csv and similar output files)
+      mitre:
+      - T1082
+      - T1033
+    'Event 15457 xp_cmdshell 0 -> 1':
+      verdict: malicious
+      note: SQL Server configuration change enabling xp_cmdshell by the reporting agent SQL login
+      mitre:
+      - T1505.001
+      - T1059.003
+    Python-urllib/3.6:
+      verdict: dual-use
+      note: Scripted user agent seen on vendor-linked activity; normal vendor traffic used Apache-HttpClient
+      mitre:
+      - T1199
+  alerts:
+  - id: ALT-33100
+    title: Burst of remote queries through reporting agent outside scheduled report windows
+    source: Reporting agent · Agent log
+    severity: medium
+    entity: AGENT-REPORTING-01
+    entity_type: host
+    signal: Many on-demand query requests relayed from the vendor cloud to the on-prem agent overnight
+    evidence:
+    - 22:32–23:10 agent log shows 58 remote query requests from the vendor cloud
+    - Scheduled reports normally run at 06:00 and 18:00 only
+    - Requests arrive as inbound WebSocket messages to the agent
+    - No report or dashboard change requested by Service Delivery
+    ground_truth: true_positive
+    attack_type: Trusted agent remote query abuse
+    arrival_min: 0
+    recommended_action:
+      action: disable_user
+      target: sql-reporting-agent
+    mitre:
+    - T1199
+    - T1213
+  - id: ALT-33101
+    title: Agent SQL login checks its own privileges and server version
+    source: SQL Server · Audit
+    severity: medium
+    entity: sql-reporting-agent
+    entity_type: user
+    signal: Reporting login runs discovery of SQL version, login identity and sysadmin membership
+    evidence:
+    - 22:36 sql-reporting-agent queried server version and current login context
+    - 22:37 same login checked whether it is a member of the sysadmin role
+    - Discovery queries are not part of any scheduled report definition
+    - Login holds sysadmin, which the agent does not need for read-only reporting
+    ground_truth: true_positive
+    attack_type: Database privilege discovery
+    arrival_min: 5
+    recommended_action:
+      action: disable_user
+      target: sql-reporting-agent
+    mitre:
+    - T1082
+    - T1069
+  - id: ALT-33102
+    title: Agent SQL login reads secret and password columns; stored M365 app secret returned
+    source: SQL Server · Audit
+    severity: critical
+    entity: PSA-SQL-01
+    entity_type: host
+    signal: Reporting login targets integration settings columns holding secrets and returns a stored Microsoft 365 application secret
+    evidence:
+    - 01:03 sql-reporting-agent read integration settings tables, selecting secret and password columns
+    - Query result included the stored client secret of sp-reporting-m365
+    - Same login normally reads ticket and time-entry tables for dashboards
+    - Reporting vendor breach not yet disclosed to Harborline at this time
+    ground_truth: true_positive
+    attack_type: Credential access from database
+    arrival_min: 31
+    recommended_action:
+      action: rotate_access_key
+      target: sp-reporting-m365
+    mitre:
+    - T1555
+    - T1213
+    - T1199
+  - id: ALT-33103
+    title: xp_cmdshell enabled by reporting agent SQL login
+    source: SQL Server · ERRORLOG / Application event 15457
+    severity: critical
+    entity: sql-reporting-agent
+    entity_type: user
+    signal: Server configuration option xp_cmdshell changed from disabled to enabled by the agent login
+    evidence:
+    - 02:21 Application event 15457 — xp_cmdshell changed from 0 to 1
+    - Change made by sql-reporting-agent; no change ticket or DBA session
+    - xp_cmdshell had been disabled since server build
+    - k.moreau confirmed he did not enable it
+    ground_truth: true_positive
+    attack_type: Database feature abuse for command execution
+    arrival_min: 109
+    recommended_action:
+      action: isolate_host
+      target: PSA-SQL-01
+    mitre:
+    - T1505.001
+    - T1059.003
+  - id: ALT-33104
+    title: SQL Server service spawns SYSTEM command shells running host reconnaissance
+    source: Huntress EDR · Process telemetry
+    severity: critical
+    entity: PSA-SQL-01
+    entity_type: host
+    signal: sqlservr.exe launches cmd.exe as SYSTEM; each shell starts within the same second as an inbound agent message
+    evidence:
+    - 02:22–02:38 sqlservr.exe → cmd.exe as SYSTEM, five instances in under a minute
+    - Each cmd.exe start falls within the same second as an inbound WebSocket message to the agent
+    - Output written to C:\Windows\Temp\i34748\ (whoami, hostname, tasklist, firewall and AV state)
+    - No malware or ransomware observed; host isolated by EDR at 02:45
+    ground_truth: true_positive
+    attack_type: Host reconnaissance via database command execution
+    arrival_min: 111
+    recommended_action:
+      action: isolate_host
+      target: PSA-SQL-01
+    mitre:
+    - T1059.003
+    - T1082
+    - T1033
+    - T1518.001
+  - id: ALT-33105
+    title: Scheduled reporting sync queries through agent during business hours
+    source: Reporting agent · Agent log
+    severity: low
+    entity: AGENT-REPORTING-01
+    entity_type: host
+    signal: Agent runs its scheduled morning report queries
+    evidence:
+    - 06:00–06:12 agent ran 14 queries for the scheduled daily dashboard refresh
+    - Queries read ticket, time-entry and agreement tables only
+    - Report schedule defined by k.moreau; unchanged for 5 months
+    - No access to integration settings tables and no configuration changes
+    ground_truth: false_positive
+    attack_type: Scheduled report query
+    arrival_min: 150
+    mitre:
+    - T1213
