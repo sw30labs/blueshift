@@ -1,0 +1,231 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the December 2026 Ansible Galaxy registry compromise: an uploaded
+# collection ran Python inside the privileged import worker (ansible-doc), then read
+# the worker's cloud, cluster and database credentials. Fictional utility analog.
+# Detection and analyst context only — no exploit, payload, or reproduction procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-REGISTRY-IMPORT-WORKER-EXEC:
+  id: T-REGISTRY-IMPORT-WORKER-EXEC
+  name: Collection upload ran code inside the self-hosted automation hub import worker
+  company: Oakhaven Utilities
+  profile: 2,400 staff · regional electricity distributor · self-hosted Private Automation Hub (galaxy_ng), Ansible network automation, Kubernetes, Okta
+  brief: An upstream registry compromise advisory names the importer component Oakhaven runs on its own automation hub. The hub's import log shows a collection uploaded from an internal publisher namespace that read the worker's environment variables and then failed on purpose. The SOC has to work out whether the internal hub ran attacker code and what the worker's credentials could reach.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    HUB-IMP-01:
+      owner: Platform
+      criticality: critical
+      os: Ubuntu 24.04
+      services: galaxy_ng import worker, ansible-doc, production database and cluster credentials
+    HUB-DB-01:
+      owner: Platform
+      criticality: critical
+      os: Ubuntu 24.04
+      services: Automation hub PostgreSQL, publisher and user records
+    K8S-HUB-01:
+      owner: Platform
+      criticality: high
+      os: Kubernetes
+      services: Automation hub cluster, namespaces, configmaps, secrets
+    NET-AUTO-07:
+      owner: Network Automation
+      criticality: high
+      os: Ubuntu 24.04
+      services: AWX control node, collection sync from the internal hub
+    PUB-NS-14:
+      owner: Network Automation
+      criticality: medium
+      os: n/a
+      services: Internal publisher namespace for in-house collections
+  users:
+    svc-galaxy-import:
+      name: Import Worker Service Account
+      dept: Platform
+      role: Service account
+      mfa: none
+      notes: Runs the import worker; holds the production database password and a cluster token
+    r.oyelaran:
+      name: Rina Oyelaran
+      dept: Platform
+      role: Automation hub owner
+      mfa: push
+      notes: Owns the hub deployment and the importer configuration
+    t.marchetti:
+      name: Tom Marchetti
+      dept: Security
+      role: SOC duty officer
+      mfa: push
+      notes: On call for the registry advisory; correlating import logs with cluster audit
+    n.abara:
+      name: Ngozi Abara
+      dept: Network Automation
+      role: Control-node owner
+      mfa: fido2
+      notes: Maintains NET-AUTO-07 and the internal collection requirements file
+    d.whitlock:
+      name: Dan Whitlock
+      dept: Security
+      role: Vulnerability management
+      mfa: push
+      notes: Tracking the upstream importer advisory and the fix commit
+  iocs:
+    exfilpoc:
+      verdict: malicious
+      note: Collection name in the attacker's uploads; proof-of-concept style naming
+      mitre:
+      - T1195.002
+      - T1059.006
+    exfilprobe2:
+      verdict: malicious
+      note: Upload written to list Kubernetes namespaces, pods, configmaps and secrets with the worker token
+      mitre:
+      - T1613
+      - T1552.007
+    exfilprobe4:
+      verdict: malicious
+      note: Upload written to search the hub's configuration and secret directories for keys and passwords
+      mitre:
+      - T1552.001
+    1b8b86bf4e53c3b1d1a9b904c3d6b6ef7b318d618984a47a420a26e735ff21bc:
+      verdict: malicious
+      note: Published SHA-256 of the exfilpoc 1.0.1 archive from the attacker's uploads
+      mitre:
+      - T1195.002
+    169.254.169.254:
+      verdict: dual-use
+      note: Cloud metadata endpoint the uploads queried for temporary credentials
+      mitre:
+      - T1552.005
+    /root/.aws:
+      verdict: dual-use
+      note: Worker credential directory read by the first payload group
+      mitre:
+      - T1552.001
+  alerts:
+  - id: ALT-32200
+    title: Uploaded collection ran Python inside the import worker
+    source: Registry audit
+    severity: critical
+    entity: HUB-IMP-01
+    entity_type: host
+    signal: Import worker invoked ansible-doc on a collection uploaded from the internal publisher namespace
+    evidence:
+    - 08:04 HUB-IMP-01 — import job for PUB-NS-14/exfilpoc 1.0.1 ran ansible-doc and imported Python from the collection
+    - The hub's importer configuration ships run_ansible_doc enabled; no isolation around the worker process
+    - No host installed the collection and no playbook referenced it
+    - 08:09 d.whitlock matched the upload name to the collection names in the upstream advisory
+    ground_truth: true_positive
+    attack_type: Code execution in a privileged import worker through an uploaded collection
+    arrival_min: 0
+    recommended_action:
+      action: isolate_host
+      target: HUB-IMP-01
+    mitre:
+    - T1195.002
+    - T1059.006
+    - T1059
+  - id: ALT-32201
+    title: Import failure log returned the worker's environment variables
+    source: Registry audit
+    severity: high
+    entity: HUB-IMP-01
+    entity_type: host
+    signal: Failed import output contained environment variables and AWS credential file contents
+    evidence:
+    - 08:12 HUB-IMP-01 — import error log for exfilpoc 1.0.3 lists worker environment variables, including database and cloud settings
+    - Same log shows reads of /root/.aws and a request to the cloud metadata endpoint for temporary credentials
+    - Galaxy copies import error output into a log the uploader can read back
+    - r.oyelaran confirmed the internal hub keeps that log visible to the publisher namespace
+    ground_truth: true_positive
+    attack_type: Credential and secret harvesting from a privileged worker
+    arrival_min: 9
+    recommended_action:
+      action: rotate_access_key
+      target: HUB-IMP-01
+    mitre:
+    - T1552.001
+    - T1552.005
+  - id: ALT-32202
+    title: Worker cluster token listed namespaces, pods, configmaps and secrets
+    source: k8s audit
+    severity: high
+    entity: K8S-HUB-01
+    entity_type: host
+    signal: Service-account token used for cluster discovery during the import window
+    evidence:
+    - 08:16 k8s audit — svc-galaxy-import listed namespaces, pods, configmaps and secrets from the worker pod
+    - Call sequence matches the exfilprobe2 and exfilprobe3 upload times
+    - The worker token had not been used for listing outside deployment before this window
+    - t.marchetti asked for all secret reads by this account to be pulled
+    ground_truth: true_positive
+    attack_type: Cluster discovery and secret enumeration with the worker's own token
+    arrival_min: 14
+    recommended_action:
+      action: reset_credentials
+      target: svc-galaxy-import
+    mitre:
+    - T1613
+    - T1552.007
+  - id: ALT-32203
+    title: Fourteen versions across six collection names in sixteen minutes
+    source: Registry audit
+    severity: medium
+    entity: PUB-NS-14
+    entity_type: host
+    signal: Burst of uploads from one namespace, each failure followed quickly by a corrected version
+    evidence:
+    - 08:20 HUB-IMP-01 — uploads from PUB-NS-14: exfilpoc in eight versions, exfilprobe, exfilprobe2-5
+    - Every failed payload was followed by a corrected upload within minutes
+    - Namespace PUB-NS-14 predates the uploads and is used for in-house collections
+    - Upstream reporting says the same pattern appeared on the public registry on 7 Dec 2026
+    ground_truth: true_positive
+    attack_type: Rapid iteration of malicious collection uploads from an existing namespace
+    arrival_min: 21
+    recommended_action:
+      action: disable_user
+      target: PUB-NS-14
+    mitre:
+    - T1195.002
+  - id: ALT-32204
+    title: Watchlist name match on a legitimate community collection
+    source: Registry audit
+    severity: low
+    entity: NET-AUTO-07
+    entity_type: host
+    signal: Name watchlist hit a collection the control node synced months ago
+    evidence:
+    - 08:31 NET-AUTO-07 — requirements file lists a community collection whose name shares a prefix with exfilprobe
+    - Publisher namespace is the community maintainer, verified, and the version was published before December 2026
+    - No import failure log or environment output for this collection
+    - n.abara confirmed the collection is used for switch backups and is unrelated
+    ground_truth: false_positive
+    attack_type: Unrelated community collection matched by name only
+    arrival_min: 34
+    mitre: []
+  - id: ALT-32205
+    title: Internal hub still runs the importer with ansible-doc enabled
+    source: Registry audit
+    severity: medium
+    entity: HUB-IMP-01
+    entity_type: host
+    signal: Importer configuration matches the setting the upstream vendor turned off during its investigation
+    evidence:
+    - 08:44 HUB-IMP-01 — run_ansible_doc is enabled in the deployment configuration for the internal hub
+    - Upstream vendor committed run_ansible_doc = False on 27 Dec 2026; the same importer is used by self-hosted galaxy_ng
+    - r.oyelaran raised CHG-3120 to change the setting and re-import nothing
+    - The hub stays offline until the change and credential rotation are verified
+    ground_truth: true_positive
+    attack_type: Exposed importer configuration on a self-hosted registry
+    arrival_min: 42
+    recommended_action:
+      action: restore_service
+      target: HUB-IMP-01
+    mitre:
+    - T1195.002
+    - T1195.001

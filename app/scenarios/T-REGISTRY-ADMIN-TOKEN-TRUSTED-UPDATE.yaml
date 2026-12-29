@@ -1,0 +1,215 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the December 2026 Ansible Galaxy registry compromise: a working registry
+# administrator token could push a malicious update to any collection, and consumers
+# that downloaded or pinned collections in the exposure window would install it under
+# the version number they had already approved. Fictional payments-firm analog.
+# Detection and analyst context only — no exploit, payload, or reproduction procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-REGISTRY-ADMIN-TOKEN-TRUSTED-UPDATE:
+  id: T-REGISTRY-ADMIN-TOKEN-TRUSTED-UPDATE
+  name: Registry admin token used to push a collection update that downstream automation installs
+  company: Wrenfield Payments
+  profile: 900 staff · card payments processor · AWX control node, internal collections mirror, PCI host fleet, GitHub Enterprise, Okta
+  brief: The upstream registry was compromised for nineteen days and its administrator credentials are in attacker hands. Overnight, a new version of a collection the payments automation fleet pins appears under an existing namespace, published from an API token that has never been used for that publisher. The mirror has already pulled it and a compliance playbook is queued against 40 hosts.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    AUTO-CTL-02:
+      owner: Platform
+      criticality: critical
+      os: Ubuntu 24.04
+      services: AWX control node, collection requirements, playbook scheduling
+    MIRROR-01:
+      owner: Platform
+      criticality: high
+      os: Ubuntu 24.04
+      services: Internal collections mirror, pinned versions, checksum cache
+    PCI-HOST-118:
+      owner: Payments Ops
+      criticality: critical
+      os: RHEL 9
+      services: Card processing host, compliance playbook target
+    GH-ENT-01:
+      owner: Platform
+      criticality: high
+      os: n/a
+      services: GitHub Enterprise, registry OAuth application authorization
+  users:
+    svc-awx:
+      name: AWX Service Account
+      dept: Platform
+      role: Service account
+      mfa: none
+      notes: Runs scheduled playbooks on the control node
+    k.lindqvist:
+      name: Karin Lindqvist
+      dept: Platform
+      role: Automation engineer
+      mfa: fido2
+      notes: Owns the requirements file and the internal mirror
+    o.brennan:
+      name: Owen Brennan
+      dept: Security
+      role: SOC duty officer
+      mfa: push
+      notes: First to see the publisher token anomaly
+    f.daoud:
+      name: Farah Daoud
+      dept: Payments Ops
+      role: Change manager
+      mfa: push
+      notes: Holds the change freeze on PCI hosts
+  iocs:
+    exfilpoc:
+      verdict: malicious
+      note: Upload collection name from the upstream registry incident, not expected in any requirements file
+      mitre:
+      - T1195.002
+    registry-admin-api-token:
+      verdict: compromised
+      note: Registry administrator token obtained through the import worker compromise
+      mitre:
+      - T1078
+      - T1550.001
+    import error log (uploader-visible):
+      verdict: dual-use
+      note: Upstream feature that exposed the registry's own credentials in December 2026
+      mitre:
+      - T1567
+    pinned-version replacement archive:
+      verdict: dual-use
+      note: Same version number republished with a different archive under the same namespace
+      mitre:
+      - T1195.002
+    github-oauth-app-client-secret:
+      verdict: compromised
+      note: Registry OAuth application secret exposed upstream; may allow access to linked GitHub accounts
+      mitre:
+      - T1528
+  alerts:
+  - id: ALT-32400
+    title: Collection version published under an existing namespace from an unfamiliar admin token
+    source: Registry audit
+    severity: critical
+    entity: MIRROR-01
+    entity_type: host
+    signal: Publisher token anomaly on a collection the automation fleet pins
+    evidence:
+    - 02:10 MIRROR-01 — mirror synced a new version of a pinned community collection under its usual namespace
+    - Upstream registry audit shows the publish came from an administrator API token, not the publisher's token
+    - Token was used from an ASN never seen for this namespace
+    - Upstream registry has been offline since 26 Dec and its credentials are reported exposed
+    ground_truth: true_positive
+    attack_type: Malicious collection update pushed with a compromised registry administrator token
+    arrival_min: 0
+    recommended_action:
+      action: isolate_host
+      target: MIRROR-01
+    mitre:
+    - T1195.002
+    - T1078
+    - T1550.001
+  - id: ALT-32401
+    title: Mirror pulled a same-number replacement archive for an already-pinned version
+    source: Mirror integrity check
+    severity: high
+    entity: MIRROR-01
+    entity_type: host
+    signal: Archive hash changed for a version the fleet had pinned
+    evidence:
+    - 02:16 MIRROR-01 — checksum for the pinned version differs from the cached copy taken in November
+    - Change log shows a replacement archive uploaded for an older release, not a new version
+    - Upstream reporting says a working administrator token could push updates to any collection
+    - k.lindqvist confirmed the requirements file pins by version number, not by hash
+    ground_truth: true_positive
+    attack_type: In-place replacement of a pinned collection archive
+    arrival_min: 7
+    recommended_action:
+      action: isolate_host
+      target: MIRROR-01
+    mitre:
+    - T1195.002
+  - id: ALT-32402
+    title: Control node queued a playbook against 40 hosts using the updated collection
+    source: AWX audit
+    severity: high
+    entity: AUTO-CTL-02
+    entity_type: host
+    signal: Scheduled compliance playbook picked up the updated collection
+    evidence:
+    - 02:21 AUTO-CTL-02 — nightly compliance job queued against 40 hosts, including PCI-HOST-118
+    - Job template resolves the collection from MIRROR-01 at run time
+    - svc-awx started the job; no human approved a collection change
+    - f.daoud applied the change freeze to PCI hosts pending review
+    ground_truth: true_positive
+    attack_type: Automation control node distributing a tampered collection to managed hosts
+    arrival_min: 15
+    recommended_action:
+      action: disable_user
+      target: svc-awx
+    mitre:
+    - T1072
+    - T1195.002
+  - id: ALT-32403
+    title: Registry API token used from an ASN never seen for this publisher
+    source: Registry audit
+    severity: medium
+    entity: GH-ENT-01
+    entity_type: host
+    signal: Admin token call pattern inconsistent with the publisher's history
+    evidence:
+    - 02:29 GH-ENT-01 — registry API token for the publisher namespace called from a new ASN
+    - Same token family appears in the upstream list of exposed registry tokens
+    - Registry OAuth application is authorized on the GitHub Enterprise org
+    - o.brennan asked for the OAuth grant to be revoked and the token rotated
+    ground_truth: true_positive
+    attack_type: Compromised registry API token reused against a trusted integration
+    arrival_min: 24
+    recommended_action:
+      action: reset_credentials
+      target: GH-ENT-01
+    mitre:
+    - T1078
+    - T1550.001
+  - id: ALT-32404
+    title: Card processing host pulled the updated collection during a compliance run
+    source: EDR · CrowdStrike
+    severity: medium
+    entity: PCI-HOST-118
+    entity_type: host
+    signal: Managed host resolved the changed collection during the scheduled run
+    evidence:
+    - 02:36 PCI-HOST-118 — compliance run resolved the collection from MIRROR-01 and reported no task failure
+    - Host is in the card processing segment and under change freeze
+    - No unexpected process or outbound connection observed on the host
+    - Host held for rebuild pending checksum comparison
+    ground_truth: true_positive
+    attack_type: Downstream host consuming a tampered collection
+    arrival_min: 33
+    recommended_action:
+      action: isolate_host
+      target: PCI-HOST-118
+    mitre:
+    - T1072
+    - T1195.002
+  - id: ALT-32405
+    title: Archive mismatch caused by a publisher re-upload with line-ending changes
+    source: Mirror integrity check
+    severity: low
+    entity: MIRROR-01
+    entity_type: host
+    signal: Checksum difference on an older release from the same publisher
+    evidence:
+    - 02:48 MIRROR-01 — hash mismatch on an older version of a different collection
+    - Diff is line-ending only; publisher confirmed a re-upload after a tag correction
+    - No administrator token involved and no namespace change
+    - Reviewed and cleared by k.lindqvist
+    ground_truth: false_positive
+    attack_type: Benign publisher re-upload of an existing version
+    arrival_min: 44
+    mitre: []

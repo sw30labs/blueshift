@@ -1,0 +1,212 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the December 2026 Ansible Galaxy registry compromise: the import error
+# log was both the exfiltration channel and the leak surface, and the final payload
+# used the worker's database credentials to select users' GitHub OAuth tokens and the
+# administrator password hash. Fictional registry-operator analog.
+# Detection and analyst context only — no exploit, payload, or reproduction procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-REGISTRY-IMPORT-LOG-EXFIL:
+  id: T-REGISTRY-IMPORT-LOG-EXFIL
+  name: Import error log as the exfiltration channel out of a public registry
+  company: Sundial Automation
+  profile: 260 staff · public Ansible collection registry and mirror · galaxy_ng, PostgreSQL, Kubernetes, GitHub OAuth login, Okta
+  brief: A collection import fails with a wall of environment output, and the uploader can read the failure log from the registry's own web page. Three more uploads follow, the last of which queries the user table for GitHub OAuth tokens. There is no attacker server anywhere in the network logs.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    REG-WEB-01:
+      owner: Platform
+      criticality: high
+      os: Ubuntu 24.04
+      services: Public registry web UI, import log viewer for uploaders
+    REG-IMP-02:
+      owner: Platform
+      criticality: critical
+      os: Ubuntu 24.04
+      services: Import worker, ansible-doc, holds database and cluster credentials
+    REG-DB-01:
+      owner: Platform
+      criticality: critical
+      os: Ubuntu 24.04
+      services: Registry PostgreSQL, user, token and linked GitHub account tables
+    REG-OPS-01:
+      owner: Platform
+      criticality: medium
+      os: Ubuntu 24.04
+      services: Registry ops console, credential rotation and session invalidation
+  users:
+    svc-importer:
+      name: Registry Importer Service Account
+      dept: Platform
+      role: Service account
+      mfa: none
+      notes: Import worker identity with production database credentials
+    m.hollins:
+      name: Maeve Hollins
+      dept: Platform
+      role: Registry platform lead
+      mfa: fido2
+      notes: Owns the import pipeline and the OAuth application configuration
+    s.adeyemi:
+      name: Sade Adeyemi
+      dept: Security
+      role: Incident lead
+      mfa: push
+      notes: Leading the investigation and the credential rotation
+    j.paxton:
+      name: Jo Paxton
+      dept: Publisher Support
+      role: Publisher account manager
+      mfa: push
+      notes: Confirming whether the upload namespace belongs to a known publisher
+  iocs:
+    exfilpoc:
+      verdict: malicious
+      note: Collection name in the attacker's uploads, proof-of-concept style naming
+      mitre:
+      - T1195.002
+      - T1567
+    3dab1e1c08024a634568f49cccaa8d5ab9926fea65ea8d4f71b48ffd1bb18913:
+      verdict: malicious
+      note: Published SHA-256 of exfilpoc 1.0.9, the upload that queried the database for GitHub OAuth tokens
+      mitre:
+      - T1528
+      - T1213
+    import error log (uploader-visible):
+      verdict: dual-use
+      note: Registry feature that copies failed import output into a log the uploader can read
+      mitre:
+      - T1567
+      - T1020
+    github-oauth-app-client-secret:
+      verdict: compromised
+      note: Registry GitHub OAuth application secret exposed in the same import logs
+      mitre:
+      - T1528
+      - T1552.001
+  alerts:
+  - id: ALT-32300
+    title: Import failure output returned the worker's environment variables to the uploader
+    source: Registry audit
+    severity: high
+    entity: REG-IMP-02
+    entity_type: host
+    signal: Failed import log contains environment variables and credential file contents, readable from the uploader's job page
+    evidence:
+    - 08:03 REG-IMP-02 — import of exfilpoc 1.0.1 failed and the error log lists worker environment variables
+    - Log includes database settings, an AWS key pair and cluster token paths
+    - The registry shows the import error log to the uploading namespace; no outbound connection was made
+    - s.adeyemi noted there is no attacker domain or C2 address to block
+    ground_truth: true_positive
+    attack_type: Exfiltration through the application's own import error log
+    arrival_min: 0
+    recommended_action:
+      action: isolate_host
+      target: REG-IMP-02
+    mitre:
+    - T1567
+    - T1020
+  - id: ALT-32301
+    title: Worker database credentials used to select users' GitHub OAuth tokens
+    source: PostgreSQL audit
+    severity: critical
+    entity: REG-DB-01
+    entity_type: host
+    signal: Query from the import worker against the user table during an import job
+    evidence:
+    - 08:11 REG-DB-01 — svc-importer session selected GitHub OAuth token columns for registry users
+    - Query originated from the import worker while exfilpoc 1.0.9 was being processed
+    - The worker normally writes collection metadata only; no import job has read token columns before
+    - m.hollins confirmed the OAuth application can read users' email addresses and organization membership
+    ground_truth: true_positive
+    attack_type: Database query for stored application access tokens from a privileged worker
+    arrival_min: 8
+    recommended_action:
+      action: reset_credentials
+      target: svc-importer
+    mitre:
+    - T1528
+    - T1213
+    - T1552.001
+  - id: ALT-32302
+    title: Administrator password hash and linked-account counts read in the same session
+    source: PostgreSQL audit
+    severity: high
+    entity: REG-DB-01
+    entity_type: host
+    signal: Admin password hash and aggregate account counts selected by the worker account
+    evidence:
+    - 08:14 REG-DB-01 — same session selected the administrator password hash and counted linked GitHub accounts
+    - Session also counted 38,215 user accounts and 6,686 API tokens
+    - Import worker has no business reading administrator records
+    - s.adeyemi started rotation of all registry tokens and session invalidation
+    ground_truth: true_positive
+    attack_type: Automated collection of administrator credential material
+    arrival_min: 13
+    recommended_action:
+      action: reset_credentials
+      target: REG-DB-01
+    mitre:
+    - T1119
+    - T1552.001
+  - id: ALT-32303
+    title: Six collection names, fourteen versions uploaded in sixteen minutes from one namespace
+    source: Registry audit
+    severity: medium
+    entity: REG-WEB-01
+    entity_type: host
+    signal: Upload burst from a single existing namespace with proof-of-concept collection names
+    evidence:
+    - 08:18 REG-WEB-01 — 14 uploads across exfilpoc, exfilprobe and exfilprobe2-5 from one namespace
+    - Namespace was created before December 2026 and has published one legitimate collection
+    - Each failed import was followed by a corrected version within minutes
+    - Upstream reporting describes the same upload pattern on 7 Dec 2026
+    ground_truth: true_positive
+    attack_type: Rapid iteration of malicious uploads from an existing publisher namespace
+    arrival_min: 17
+    recommended_action:
+      action: disable_user
+      target: REG-WEB-01
+    mitre:
+    - T1195.002
+  - id: ALT-32304
+    title: Import error logs stay readable to the uploader after a failed job
+    source: Registry audit
+    severity: medium
+    entity: REG-WEB-01
+    entity_type: host
+    signal: Design setting that lets a publisher namespace read the failed import log of its own upload
+    evidence:
+    - 08:27 REG-WEB-01 — the import job page renders the error log to the uploading namespace
+    - The same behaviour is present in the importer component shared with self-hosted deployments
+    - m.hollins raised CHG-3188 to disable documentation generation during import and restrict log access
+    - No other namespace has read an import error log in the last 30 days
+    ground_truth: true_positive
+    attack_type: Uploader-visible import log used as an outbound data channel
+    arrival_min: 24
+    recommended_action:
+      action: restore_service
+      target: REG-WEB-01
+    mitre:
+    - T1567
+  - id: ALT-32305
+    title: Failed documentation build exposed a publisher's own test credential
+    source: Registry audit
+    severity: low
+    entity: REG-IMP-02
+    entity_type: host
+    signal: Error log contained a test key from a legitimate publisher's CI
+    evidence:
+    - 08:39 REG-IMP-02 — failed import for a well-known community collection printed a CI test variable
+    - Publisher confirmed the value is a disposable sandbox token, already rotated
+    - No database query, cluster call or metadata request in the job
+    - Not related to the exfilpoc uploads
+    ground_truth: false_positive
+    attack_type: Publisher-side test credential in a failed build log
+    arrival_min: 36
+    mitre: []
