@@ -1,0 +1,217 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the 15-17 October 2026 Central Bank of India case, reported on 29 December
+# 2026 as one of about 11 banks in a two-month core-banking heist wave: unauthorised
+# access to the core banking system and to the IFTAS-run SFMS/RTGS layer, then 187
+# transfers of Rs 13.96 crore out of the bank's settlement account with the RBI to
+# accounts at other banks. Fictional Indian public-sector bank analog. Detection and
+# analyst context only — no exploit, payload, or reproduction procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-CBS-SFMS-RTGS-SETTLEMENT-FRAUD:
+  id: T-CBS-SFMS-RTGS-SETTLEMENT-FRAUD
+  name: Settlement-message fraud from core banking into the SFMS/RTGS layer
+  company: Vindhya Commercial Bank
+  profile: 9,800 staff · Indian public-sector bank · core banking system, SFMS/RTGS gateway, RBI settlement account, settlement reconciliation, transaction SIEM
+  brief: Overnight the SFMS gateway queued 187 outbound RTGS and NEFT messages that never sat in a treasury maker's queue. Each message was well-formed, each beneficiary account existed, and the bank's settlement account with the central bank is short by Rs 13.96 crore by morning. The morning reconciliation is the first control to notice.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    CBS-APP-01:
+      owner: Core Banking
+      criticality: critical
+      os: RHEL 9
+      services: Core banking application, customer and account ledgers, batch scheduler
+    SFMS-GW-01:
+      owner: Payments
+      criticality: critical
+      os: RHEL 8
+      services: SFMS/RTGS messaging gateway, outbound message queue, maker-checker records
+    SETTLE-OPS-01:
+      owner: Treasury Operations
+      criticality: critical
+      os: Windows 11 24H2
+      services: Settlement account operations, RBI statement download, nostro reconciliation
+    RECON-01:
+      owner: Finance
+      criticality: high
+      os: Ubuntu 24.04
+      services: Daily settlement reconciliation, break reporting
+    SIEM-TXN-01:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Payment and CBS audit correlation, outbound message monitoring
+  users:
+    p.deshmukh:
+      name: Priya Deshmukh
+      dept: Treasury Operations
+      role: Settlement account lead
+      mfa: push
+      notes: Owns the RBI settlement account reconciliation; on shift from 07:30 IST
+    s.raghavan:
+      name: Suresh Raghavan
+      dept: Payments
+      role: SFMS maker
+      mfa: push
+      notes: Last approved RTGS batch yesterday 18:04; no overnight approvals expected
+    svc-sfms:
+      name: SFMS Gateway Service Account
+      dept: Payments
+      role: Service account
+      mfa: none
+      notes: Gateway-to-CBS connector; expected to read from the maker queue, not build batches
+    a.naik:
+      name: Amit Naik
+      dept: Core Banking
+      role: CBS administrator
+      mfa: push
+      notes: CBS admin; no change ticket open this week
+  iocs:
+    MSG-BATCH-88421:
+      verdict: malicious
+      note: Outbound SFMS message batch built 00:41-02:12 without a maker approval record
+      mitre:
+      - T1565.002
+      - T1657
+    198.51.100.77:
+      verdict: malicious
+      note: External address that opened the CBS administrator session at 00:38, outside office and VPN ranges
+      mitre:
+      - T1078
+      - T1133
+    svc-sfms:
+      verdict: compromised
+      note: Gateway service account used from CBS-APP-01 to queue the batch directly
+      mitre:
+      - T1078
+      - T1565.002
+    SETTLE-RBI-01:
+      verdict: benign
+      note: The bank's documented settlement account with the central bank
+      mitre: []
+    sfms.vindhyabank.example:
+      verdict: benign
+      note: Production SFMS gateway hostname on the payments allowlist
+      mitre: []
+  alerts:
+  - id: ALT-38000
+    title: CBS administrator session from an external address at 00:38
+    source: CBS audit · CBS-APP-01
+    severity: critical
+    entity: CBS-APP-01
+    entity_type: host
+    signal: Interactive core banking administrator session opened from an address outside the bank's office and vendor VPN ranges
+    evidence:
+    - 00:38 CBS-APP-01 admin session from 198.51.100.77, not in office, DC or vendor VPN ranges
+    - Session authenticated as a.naik; no change ticket and no overnight maintenance window
+    - a.naik last interactive login yesterday 17:52 from the Mumbai office range
+    - Same address appears in the SFMS gateway access log at 00:40
+    ground_truth: true_positive
+    attack_type: External access to core banking administration
+    arrival_min: 0
+    recommended_action:
+      action: block_ip
+      target: 198.51.100.77
+    mitre:
+    - T1078
+    - T1133
+    - T1021
+  - id: ALT-38001
+    title: SFMS outbound batch built outside the treasury maker queue
+    source: Payments audit · SFMS-GW-01
+    severity: critical
+    entity: SFMS-GW-01
+    entity_type: host
+    signal: Outbound RTGS and NEFT messages queued by the gateway service account directly from the core banking host, with no maker-checker record
+    evidence:
+    - 00:41-02:12 SFMS-GW-01 queued 187 outbound messages in batch MSG-BATCH-88421
+    - No maker submission and no checker approval exist for any message in the batch
+    - Queue writes came from CBS-APP-01 using svc-sfms, not from the gateway's own maker queue
+    - Message formats, IFSC codes and beneficiary account checks all passed
+    ground_truth: true_positive
+    attack_type: Settlement-message injection from the core banking system
+    arrival_min: 3
+    recommended_action:
+      action: isolate_host
+      target: SFMS-GW-01
+    mitre:
+    - T1565.002
+    - T1078
+    - T1657
+  - id: ALT-38002
+    title: Settlement account debited across 36 beneficiary banks
+    source: Transaction SIEM · SIEM-TXN-01
+    severity: critical
+    entity: SETTLE-OPS-01
+    entity_type: host
+    signal: 187 high-value RTGS and NEFT transfers from the bank's settlement account to beneficiary accounts at 36 banks, each appearing as a genuine interbank message
+    evidence:
+    - 00:41-02:12 Rs 13.96 crore left SETTLE-RBI-01 in 187 transfers to 36 beneficiary banks
+    - Every message carried a valid format and a beneficiary account that exists
+    - No branch, internet-banking or mobile-banking record exists for any of the 187 transfers
+    - First beneficiary hop concentrates Rs 1.5 crore in one small-finance-bank account
+    ground_truth: true_positive
+    attack_type: Settlement-account financial theft
+    arrival_min: 6
+    recommended_action:
+      action: reset_credentials
+      target: svc-sfms
+    mitre:
+    - T1657
+    - T1565.002
+  - id: ALT-38003
+    title: Morning reconciliation breaks by Rs 13.96 crore
+    source: Reconciliation · RECON-01
+    severity: high
+    entity: RECON-01
+    entity_type: host
+    signal: Settlement reconciliation shows a large gap between the central bank statement and the core banking ledger
+    evidence:
+    - 07:30 RECON-01 daily run: statement total and CBS postings differ by Rs 13.96 crore
+    - Break lines up with batch MSG-BATCH-88421 and the 187 transfers
+    - p.deshmukh confirms no treasury user submitted an overnight RTGS batch
+    - Bank has not yet been able to trace the transfers through any customer channel
+    ground_truth: true_positive
+    attack_type: Delayed detection of settlement-account theft
+    arrival_min: 12
+    recommended_action:
+      action: verify_health
+      target: RECON-01
+    mitre:
+    - T1657
+    - T1565.001
+  - id: ALT-38004
+    title: Treasury RTGS batch approved by maker and checker
+    source: Payments audit · SFMS-GW-01
+    severity: medium
+    entity: SFMS-GW-01
+    entity_type: host
+    signal: Outbound RTGS batch submitted through the treasury maker queue with a matching checker approval
+    evidence:
+    - 09:10 batch MSG-BATCH-88502 submitted by s.raghavan and approved by a second treasury checker
+    - Both approvals carry smart-card signatures and match the duty roster
+    - Beneficiaries are the bank's standing correspondent accounts
+    - No external address in the gateway log for this batch
+    ground_truth: false_positive
+    attack_type: Authorised treasury RTGS batch
+    arrival_min: 40
+    mitre: []
+  - id: ALT-38005
+    title: Scheduled SFMS end-of-day message count from the IFTAS gateway
+    source: Payments audit · SFMS-GW-01
+    severity: low
+    entity: SFMS-GW-01
+    entity_type: host
+    signal: Routine end-of-day message-count and session report from the SFMS network
+    evidence:
+    - 23:55 report pulled from the documented IFTAS gateway address
+    - Content is the standard message-count summary, no transfer instructions
+    - Matches the standing nightly job ticket PAY-2210
+    ground_truth: false_positive
+    attack_type: Scheduled SFMS reporting job
+    arrival_min: 48
+    mitre: []

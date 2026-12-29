@@ -1,0 +1,206 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the laundering half of the wave as described by Maharashtra's cyber chief
+# on 29 December 2026: proceeds moved through money-mule networks, then converted into
+# cryptocurrency and transferred across borders, with only 25-30% of the money frozen;
+# Rs 51 crore reported withdrawn in cash across 13 states in the Bank of Maharashtra
+# case. Fictional Indian public-sector bank analog. Detection and analyst context
+# only — no exchange, wallet, structuring, or reproduction procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-CASH-TO-CRYPTO-CROSSBORDER:
+  id: T-CASH-TO-CRYPTO-CROSSBORDER
+  name: Cash-out across states, conversion to crypto, cross-border transfer
+  company: Vindhya Commercial Bank
+  profile: 9,800 staff · Indian public-sector bank · financial crime unit, branch cash monitoring, blockchain analytics, freeze desk, SAR workflow
+  brief: Cash leaves branches in thirteen states within two days of the first-layer credits. Days later a cluster of retail exchange accounts deposits amounts that match those withdrawals to the rupee. The pooled balance then moves to overseas exchange addresses. Freeze requests cover less than a third of the loss.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    CASH-MON-01:
+      owner: Branch Operations
+      criticality: high
+      os: Ubuntu 24.04
+      services: Branch cash withdrawal monitoring, currency chest movements
+    CHAIN-AN-01:
+      owner: Financial Crime
+      criticality: high
+      os: Ubuntu 24.04
+      services: Blockchain analytics, exchange attribution, wallet clustering
+    FCU-CASE-01:
+      owner: Financial Crime
+      criticality: high
+      os: Windows 11 24H2
+      services: Case management, SAR drafting, loss ledger
+    FREEZE-DESK-01:
+      owner: Payments
+      criticality: critical
+      os: RHEL 9
+      services: Interbank freeze and lien workflow, exchange freeze requests
+    SIEM-FC-01:
+      owner: SOC
+      criticality: high
+      os: Ubuntu 24.04
+      services: Financial-crime correlation, cash-out and wallet timing
+  users:
+    a.bhosale:
+      name: Anjali Bhosale
+      dept: Financial Crime
+      role: Financial crime unit lead
+      mfa: push
+      notes: Owns the loss ledger and the SAR filing clock
+    t.iyer:
+      name: Tarun Iyer
+      dept: Financial Crime
+      role: Blockchain analyst
+      mfa: push
+      notes: Runs wallet clustering and exchange attribution
+    n.joshi:
+      name: Nilesh Joshi
+      dept: Payments
+      role: Freeze desk officer
+      mfa: push
+      notes: Files interbank and exchange freeze requests
+    svc-chain:
+      name: Blockchain Analytics Service Account
+      dept: Financial Crime
+      role: Service account
+      mfa: none
+      notes: Pulls wallet attribution and exchange labels
+  iocs:
+    WALLET-CLUSTER-14:
+      verdict: malicious
+      note: Fourteen retail exchange accounts, each under 30 days old, depositing amounts that match branch withdrawals
+      mitre:
+      - T1585
+      - T1657
+    WALLET-POOL-01:
+      verdict: malicious
+      note: Single consolidation wallet that received the retail exchange deposits before the cross-border sends
+      mitre:
+      - T1657
+    XFER-BATCH-13STATE:
+      verdict: suspicious
+      note: Cheque and cash withdrawals at branches in 13 states, each within 48 hours of a first-layer credit
+      mitre:
+      - T1657
+    vindhyabank.example:
+      verdict: benign
+      note: Production internet-banking hostname on the allowlist
+      mitre: []
+  alerts:
+  - id: ALT-38200
+    title: Cash withdrawals in thirteen states within 48 hours of credit
+    source: Branch cash monitoring · CASH-MON-01
+    severity: high
+    entity: CASH-MON-01
+    entity_type: host
+    signal: Coordinated cash and cheque withdrawals at branches in 13 states, each within two days of a first-layer credit
+    evidence:
+    - 40-plus withdrawals at branches in 13 states; reported total for the case is Rs 51 crore in cash
+    - Each withdrawal follows a first-layer credit by less than 48 hours
+    - Holders travel in small groups; several present at the same branch on the same day
+    - Currency chest replenishment requests rise in the same districts
+    ground_truth: true_positive
+    attack_type: Multi-state cash-out of stolen funds
+    arrival_min: 0
+    recommended_action:
+      action: verify_health
+      target: CASH-MON-01
+    mitre:
+    - T1657
+  - id: ALT-38201
+    title: Retail exchange accounts deposit amounts matching branch withdrawals
+    source: Blockchain analytics · CHAIN-AN-01
+    severity: high
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: Cluster of newly created exchange accounts deposits amounts that match cash withdrawals to the rupee, within days
+    evidence:
+    - 14 retail exchange accounts opened in the past 30 days, no prior trading history
+    - Deposit amounts match branch withdrawals in the same districts to the rupee
+    - Deposits land 2-5 days after each withdrawal; funding source is a local bank transfer from a mule account
+    - No exchange account belongs to a customer of the bank
+    ground_truth: true_positive
+    attack_type: Cash-to-crypto conversion of theft proceeds
+    arrival_min: 10
+    recommended_action:
+      action: verify_health
+      target: CHAIN-AN-01
+    mitre:
+    - T1585
+    - T1657
+  - id: ALT-38202
+    title: Pooled balance sent to overseas exchange deposit addresses
+    source: Blockchain analytics · CHAIN-AN-01
+    severity: critical
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: Consolidated proceeds move from one wallet to deposit addresses attributed to exchanges outside India
+    evidence:
+    - Deposits from the 14 retail accounts pool in one wallet within a week
+    - Pooled balance sent to deposit addresses attributed to three exchanges registered outside India
+    - Transfers begin within 48 hours of the last retail deposit
+    - No domestic exchange has an attribution record for the destination addresses
+    ground_truth: true_positive
+    attack_type: Cross-border movement of converted proceeds
+    arrival_min: 18
+    recommended_action:
+      action: verify_health
+      target: CHAIN-AN-01
+    mitre:
+    - T1657
+  - id: ALT-38203
+    title: Freeze requests cover only 25-30% of the reported loss
+    source: Freeze desk · FREEZE-DESK-01
+    severity: high
+    entity: FREEZE-DESK-01
+    entity_type: host
+    signal: Interbank and exchange freeze requests arrive after most balances have moved, leaving most of the loss uncovered
+    evidence:
+    - Freeze and lien requests filed 3-9 days after the first withdrawals
+    - 25-30% of the reported loss frozen; the rest already moved or withdrawn
+    - Two exchange freeze requests answered after the deposits were forwarded overseas
+    - Police say international cooperation is needed for the remainder
+    ground_truth: true_positive
+    attack_type: Late freeze coverage on cross-border proceeds
+    arrival_min: 26
+    recommended_action:
+      action: verify_health
+      target: FREEZE-DESK-01
+    mitre:
+    - T1657
+  - id: ALT-38204
+    title: Customer exchanged Rs 9 lakh in cash for a property purchase
+    source: Blockchain analytics · CHAIN-AN-01
+    severity: medium
+    entity: CHAIN-AN-01
+    entity_type: host
+    signal: Large cash-to-crypto purchase on a long-standing account with a documented purpose
+    evidence:
+    - Account 11 years old, salary credits throughout, no prior alerts
+    - Exchange account registered in the customer's own name two years ago
+    - Sale agreement and tax paid receipt on file; amount matches the registration
+    - No link to the cluster wallets or to the 13-state withdrawals
+    ground_truth: false_positive
+    attack_type: Legitimate cash purchase of crypto for property sale
+    arrival_min: 34
+    mitre: []
+  - id: ALT-38205
+    title: Long-standing customer remits to family abroad
+    source: Transaction monitoring · SIEM-FC-01
+    severity: low
+    entity: SIEM-FC-01
+    entity_type: host
+    signal: Outward remittance from a long-standing account to a family member overseas
+    evidence:
+    - Account 9 years old with regular remittances to the same beneficiary twice a year
+    - Beneficiary is a declared relative; purpose code matches education
+    - Amount consistent with prior transfers; no mule or exchange link
+    ground_truth: false_positive
+    attack_type: Legitimate family remittance
+    arrival_min: 40
+    mitre: []
