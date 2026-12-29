@@ -149,14 +149,14 @@ T-AUTOMATION-REGISTRY-GITHUB-OAUTH-REVOCATION:
     arrival_min: 12
     recommended_action:
       action: reset_credentials
-      target: GH-HV-01
+      target: oauth-lf-github
     mitre:
     - T1528
     - T1098
   - id: ALT-37302
     title: Simulated use of exposed GitHub OAuth tokens to read email and organization membership
     source: GitHub audit · Simulated review
-    severity: critical
+    severity: high
     entity: GH-HV-01
     entity_type: host
     signal: Simulated token use reads email addresses and organization membership, including a user who downloaded nothing
@@ -170,7 +170,7 @@ T-AUTOMATION-REGISTRY-GITHUB-OAUTH-REVOCATION:
     arrival_min: 22
     recommended_action:
       action: reset_credentials
-      target: j.patel
+      target: oauth-lf-github
     mitre:
     - T1550.001
     - T1528
@@ -214,7 +214,7 @@ T-AUTOMATION-REGISTRY-GITHUB-OAUTH-REVOCATION:
     arrival_min: 44
     recommended_action:
       action: reset_credentials
-      target: j.patel
+      target: oauth-lf-github
     mitre:
     - T1528
     - T1087.004

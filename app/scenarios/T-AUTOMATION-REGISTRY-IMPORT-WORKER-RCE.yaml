@@ -92,6 +92,33 @@ T-AUTOMATION-REGISTRY-IMPORT-WORKER-RCE:
       mitre:
       - T1195.002
       - T1059.006
+    exfilpoc:
+      verdict: malicious
+      note: Published collection name from the attacker's Galaxy uploads
+      mitre:
+      - T1195.002
+      - T1059.006
+    exfilprobe2:
+      verdict: malicious
+      note: Published collection name used to list cluster namespaces, pods, configmaps and secrets
+      mitre:
+      - T1613
+      - T1552.007
+    exfilprobe4:
+      verdict: malicious
+      note: Published collection name used to search configuration and secret directories
+      mitre:
+      - T1552.001
+    1b8b86bf4e53c3b1d1a9b904c3d6b6ef7b318d618984a47a420a26e735ff21bc:
+      verdict: malicious
+      note: Published SHA-256 of the exfilpoc 1.0.1 archive
+      mitre:
+      - T1195.002
+    3dab1e1c08024a634568f49cccaa8d5ab9926fea65ea8d4f71b48ffd1bb18913:
+      verdict: malicious
+      note: Published SHA-256 of the exfilpoc 1.0.9 archive
+      mitre:
+      - T1195.002
     169.254.169.254:
       verdict: dual-use
       note: Cloud instance metadata endpoint queried from the import worker during the upload window
@@ -119,6 +146,7 @@ T-AUTOMATION-REGISTRY-IMPORT-WORKER-RCE:
     - No host installed the collection and no playbook referenced it
     - Worker process is not isolated from production credentials
     - p.okonkwo matched the upload burst to six collection names and fourteen versions between 09:02 and 09:18
+    - Published indicators from the real incident include collection names exfilpoc and exfilprobe2/exfilprobe4, and SHA-256 1b8b86bf4e53c3b1d1a9b904c3d6b6ef7b318d618984a47a420a26e735ff21bc (exfilpoc 1.0.1) and 3dab1e1c08024a634568f49cccaa8d5ab9926fea65ea8d4f71b48ffd1bb18913 (exfilpoc 1.0.9); this draft uses docs-probe-alpha as the fictional analog
     ground_truth: true_positive
     attack_type: Code execution in a registry import worker during documentation extraction
     arrival_min: 0
@@ -155,7 +183,7 @@ T-AUTOMATION-REGISTRY-IMPORT-WORKER-RCE:
   - id: ALT-37002
     title: Attempts to create a new AWS key and assume other roles were denied
     source: AWS CloudTrail
-    severity: high
+    severity: medium
     entity: AWS-LF-01
     entity_type: host
     signal: Worker cloud identity tried to mint a new access key and assume additional roles; both calls failed
@@ -169,7 +197,7 @@ T-AUTOMATION-REGISTRY-IMPORT-WORKER-RCE:
     arrival_min: 12
     recommended_action:
       action: rotate_access_key
-      target: AWS-LF-01
+      target: svc-lf-import
     mitre:
     - T1098.001
     - T1078.004

@@ -126,8 +126,8 @@ T-AUTOMATION-REGISTRY-PINNED-RELEASE-MIRROR:
     attack_type: Trusted registry administrator credential exposure
     arrival_min: 0
     recommended_action:
-      action: rotate_access_key
-      target: MIRROR-NL-01
+      action: disable_user
+      target: admin-token-lf
     mitre:
     - T1199
     - T1195.002
@@ -211,6 +211,9 @@ T-AUTOMATION-REGISTRY-PINNED-RELEASE-MIRROR:
     ground_truth: true_positive
     attack_type: Independent comparison detecting a simulated registry replacement
     arrival_min: 40
+    recommended_action:
+      action: isolate_host
+      target: MIRROR-NL-01
     mitre:
     - T1195.002
     - T1553
