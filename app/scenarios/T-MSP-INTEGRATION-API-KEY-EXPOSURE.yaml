@@ -5,7 +5,9 @@
 # activity and says the PSA/RMM/documentation API keys customers stored with it may be
 # exposed (Thread, Dec 20; Zomentum, Dec 23; ConnectWise Portal for Australia, Dec 26);
 # downstream PSA audit then shows those integration keys used from unfamiliar IPs while
-# key rotation is still pending. Fictional MSP analog. Detection and analyst context only.
+# key rotation is still pending. Downstream PSA/RMM key use from unfamiliar IPs is a
+# simulated training step; the cited vendor notices said stored keys may have been exposed.
+# Fictional MSP analog. Detection and analyst context only.
 # After review, paste this block under `scenarios:` in scenarios.yaml.
 T-MSP-INTEGRATION-API-KEY-EXPOSURE:
   id: T-MSP-INTEGRATION-API-KEY-EXPOSURE
@@ -71,6 +73,12 @@ T-MSP-INTEGRATION-API-KEY-EXPOSURE:
       role: RMM API integration
       mfa: none
       notes: Automate API key connected to the service desk; rotation pending vendor confirmation
+    api-quoting-psa:
+      name: Quoting Tool PSA Integration
+      dept: Service Delivery
+      role: PSA integration API member
+      mfa: none
+      notes: PSA API key connected to the quoting vendor; rotation requested after that vendor's unusual-activity notice
   iocs:
     47.74.8.171:
       verdict: malicious
@@ -128,7 +136,7 @@ T-MSP-INTEGRATION-API-KEY-EXPOSURE:
     entity_type: key
     signal: Service-desk integration key authenticates to the PSA API from an address outside the vendor's documented egress
     evidence:
-    - 00:21 PSA API authentication by api-servicedesk-psa from 203.0.113.77
+    - Simulated training step — 00:21 PSA API authentication by api-servicedesk-psa from 203.0.113.77
     - Baseline source for this key is 192.0.2.30 (documented vendor egress)
     - User agent Python-urllib/3.12; normal vendor sync uses the vendor product agent
     - Key not yet rotated; rotation ticket opened 00:05 and still pending
@@ -171,7 +179,7 @@ T-MSP-INTEGRATION-API-KEY-EXPOSURE:
     entity_type: key
     signal: RMM integration key authenticates from the address published in the vendor notice
     evidence:
-    - 00:48 Automate API authentication by api-servicedesk-rmm from 47.74.8.171
+    - Simulated training step — 00:48 Automate API authentication by api-servicedesk-rmm from 47.74.8.171
     - Address matches the IOC in the vendor's Dec 20 notice
     - Requests list agents and clients; no scheduled RMM sync was due
     - RMM key rotation not started; owner d.laurent not yet reached
@@ -201,7 +209,7 @@ T-MSP-INTEGRATION-API-KEY-EXPOSURE:
     arrival_min: 64
     recommended_action:
       action: rotate_access_key
-      target: api-servicedesk-psa
+      target: api-quoting-psa
     mitre:
     - T1199
   - id: ALT-33005
