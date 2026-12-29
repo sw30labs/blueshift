@@ -1,0 +1,210 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on ZachXBT's December 28, 2026 investigation of Redact and Falcon (UNC6671),
+# stages 5–7: Bitcoin extortion payments from multiple companies converge on a consolidation
+# address and funds are swapped from Bitcoin to Ethereum. The December findings and the
+# ~$100M proceeds figure are ZachXBT's reporting and have not been confirmed by GTIG.
+# All wallets, services and events here are fictional.
+# Fictional analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-EXTORTION-BTC-CROSSCHAIN-LAUNDERING:
+  id: T-EXTORTION-BTC-CROSSCHAIN-LAUNDERING
+  name: Multi-victim Bitcoin extortion payments consolidated and swapped to Ethereum
+  company: Harborlight Digital Assets
+  profile: 450 staff · crypto exchange and custody · blockchain analytics, transaction monitoring, financial-crime case management
+  brief: A corporate customer reports that it paid Bitcoin after a data-extortion demand. Harborlight's analysts find that the receiving wallet forwarded funds to a consolidation address, which also received Bitcoin from many other companies. Part of the funds is now being converted to Ethereum, and some of the resulting assets have reached Harborlight accounts.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    CHAIN-HD-01:
+      owner: Financial Crime
+      criticality: high
+      os: Ubuntu 24.04
+      services: Blockchain analytics, wallet clustering, cross-chain tracing
+    TXMON-HD-01:
+      owner: Financial Crime
+      criticality: critical
+      os: Transaction monitoring platform
+      services: Deposit and withdrawal screening, account holds
+    CASE-HD-01:
+      owner: Financial Crime
+      criticality: high
+      os: Case management (SaaS)
+      services: Victim reports, law-enforcement referrals, suspicious-activity reports
+    CUSTODY-HD-01:
+      owner: Custody
+      criticality: critical
+      os: Custody platform
+      services: Customer Bitcoin and Ethereum custody
+  users:
+    a.reyes:
+      name: Ana Reyes
+      dept: Financial Crime
+      role: Blockchain analyst
+      mfa: fido2
+      notes: Traces extortion payments and related wallet clusters
+    j.okafor:
+      name: John Okafor
+      dept: Financial Crime
+      role: Financial-crime investigator
+      mfa: fido2
+      notes: Approves account holds and prepares referrals
+    p.lindqvist:
+      name: Petra Lindqvist
+      dept: Compliance
+      role: Compliance officer
+      mfa: fido2
+      notes: Handles suspicious-activity reports and external information sharing
+    c.morgan:
+      name: Chris Morgan
+      dept: Treasury
+      role: Liquidity manager
+      mfa: fido2
+      notes: Runs approved internal treasury rebalancing
+  iocs:
+    sim-btc-extortion-payment-01:
+      verdict: malicious
+      note: Fictional Bitcoin wallet that received the reporting customer's extortion payment
+      mitre:
+      - T1657
+    sim-btc-consolidation-01:
+      verdict: malicious
+      note: Fictional Bitcoin consolidation wallet receiving payments from multiple victims
+      mitre:
+      - T1657
+    sim-eth-swap-destination-01:
+      verdict: suspicious
+      note: Fictional Ethereum wallet receiving proceeds of Bitcoin-to-Ethereum swaps
+      mitre:
+      - T1657
+    sim-crosschain-swap-service:
+      verdict: dual-use
+      note: Fictional cross-chain swap service used by both legitimate customers and the traced cluster
+      mitre:
+      - T1657
+    sim-hd-treasury-wallet:
+      verdict: benign
+      note: Harborlight internal treasury wallet
+      mitre: []
+  alerts:
+  - id: ALT-33600
+    title: Customer reports Bitcoin payment after data extortion
+    source: Case Management · Customer report
+    severity: high
+    entity: CASE-HD-01
+    entity_type: host
+    signal: Corporate customer identifies a Bitcoin payment made to a data-extortion group
+    evidence:
+    - 08:05 customer reports a 21 BTC payment following theft of cloud data
+    - Customer provides the extortion correspondence and payment record
+    - Payment destination labeled sim-btc-extortion-payment-01
+    - a.reyes opens a tracing case and preserves the customer's evidence
+    ground_truth: true_positive
+    attack_type: Extortion payment
+    arrival_min: 0
+    recommended_action:
+      action: block_ip
+      target: CHAIN-HD-01
+    mitre:
+    - T1657
+  - id: ALT-33601
+    title: Extortion payments from several companies converge
+    source: Blockchain Analytics
+    severity: high
+    entity: CHAIN-HD-01
+    entity_type: host
+    signal: Multiple large Bitcoin payments from different senders forward to one consolidation wallet
+    evidence:
+    - 08:20 analytics — sim-btc-extortion-payment-01 forwarded funds to sim-btc-consolidation-01
+    - Two other payments from different companies, made within the same week, reached the same wallet
+    - One of those payments matches a separate extortion case shared by a partner
+    - No legitimate business relationship between the sending companies is known
+    ground_truth: true_positive
+    attack_type: Consolidation of extortion proceeds
+    arrival_min: 20
+    recommended_action:
+      action: block_ip
+      target: CHAIN-HD-01
+    mitre:
+    - T1657
+  - id: ALT-33602
+    title: Consolidated Bitcoin converted to Ethereum
+    source: Blockchain Analytics
+    severity: high
+    entity: CHAIN-HD-01
+    entity_type: host
+    signal: Funds linked to the consolidation wallet move through a cross-chain swap service
+    evidence:
+    - 08:45 analytics — two transfers of 10 BTC and 5 BTC from the traced cluster sent to sim-crosschain-swap-service
+    - Corresponding Ethereum received by sim-eth-swap-destination-01
+    - Swap service is also used by legitimate customers; attribution is limited to these transactions
+    - Remaining Bitcoin is still held in the consolidation wallet
+    ground_truth: true_positive
+    attack_type: Cross-chain laundering
+    arrival_min: 45
+    recommended_action:
+      action: block_ip
+      target: TXMON-HD-01
+    mitre:
+    - T1657
+  - id: ALT-33603
+    title: Ethereum linked to extortion cluster deposited at exchange
+    source: Transaction Monitoring
+    severity: critical
+    entity: TXMON-HD-01
+    entity_type: host
+    signal: Deposit received from the Ethereum wallet that obtained swapped extortion proceeds
+    evidence:
+    - 09:10 TXMON — deposit from sim-eth-swap-destination-01 to a Harborlight customer account
+    - Receiving account was opened recently and has little prior activity
+    - A withdrawal request is pending on the receiving account
+    - j.okafor places a hold under the financial-crime procedure and notifies p.lindqvist
+    ground_truth: true_positive
+    attack_type: Laundered proceeds reaching an exchange
+    arrival_min: 70
+    recommended_action:
+      action: block_ip
+      target: TXMON-HD-01
+    mitre:
+    - T1657
+  - id: ALT-33604
+    title: Backward tracing identifies additional suspected victim payments
+    source: Blockchain Analytics
+    severity: medium
+    entity: CHAIN-HD-01
+    entity_type: host
+    signal: Earlier payments into the same consolidation wallet may be previously unknown extortion payments
+    evidence:
+    - 09:40 analytics — backward review finds additional payments into sim-btc-consolidation-01 over four months
+    - Only some of these payments are independently confirmed as extortion payments
+    - Analysts label the remaining payments as suspected and record confidence separately
+    - p.lindqvist prepares a referral; no public attribution is made
+    ground_truth: true_positive
+    attack_type: Retrospective tracing of extortion proceeds
+    arrival_min: 100
+    recommended_action:
+      action: block_ip
+      target: CHAIN-HD-01
+    mitre:
+    - T1657
+  - id: ALT-33605
+    title: Approved internal treasury conversion of Bitcoin to Ethereum
+    source: Transaction Monitoring
+    severity: low
+    entity: c.morgan
+    entity_type: user
+    signal: Bitcoin consolidated and converted to Ethereum
+    evidence:
+    - 10:30 TXMON — sim-hd-treasury-wallet consolidated internal balances and converted part to Ethereum
+    - Conversion matches an approved liquidity plan submitted by c.morgan
+    - Destination is another Harborlight custody wallet
+    - No link to the traced extortion cluster
+    ground_truth: false_positive
+    attack_type: Approved treasury rebalancing
+    arrival_min: 150
+    mitre:
+    - T1657

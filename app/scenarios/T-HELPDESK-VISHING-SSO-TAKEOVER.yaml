@@ -1,0 +1,207 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on GTIG reporting (May and August 2026) on UNC6671, stages 0–2: a caller posing as
+# IT helpdesk calls an employee's personal phone about an urgent passkey or MFA migration,
+# directs the employee to a lookalike SSO portal, and the intercepted session is followed by
+# registration of a new MFA device. Mechanics are kept at the reporting level.
+# Fictional analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-HELPDESK-VISHING-SSO-TAKEOVER:
+  id: T-HELPDESK-VISHING-SSO-TAKEOVER
+  name: Helpdesk vishing leading to SSO takeover and rogue MFA registration
+  company: Meridian Ridge Capital
+  profile: 320 staff · private equity · Microsoft 365, Okta, Salesforce, CrowdStrike
+  brief: An investment associate at Meridian Ridge reports that someone claiming to be from IT called her personal mobile about an urgent passkey migration. Around the same time, her SSO account signs in from an unmanaged device on a commercial VPN, and a new MFA device is registered after several abandoned authentication challenges.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    IDP-OKTA-MR-01:
+      owner: IT
+      criticality: critical
+      os: Okta (SaaS)
+      services: Single sign-on, MFA enrollment, session policies
+    M365-MR-01:
+      owner: IT
+      criticality: critical
+      os: Microsoft 365 (SaaS)
+      services: Exchange Online, SharePoint, OneDrive, Teams
+    DNS-MR-01:
+      owner: Security
+      criticality: medium
+      os: DNS security service
+      services: DNS filtering, newly registered domain alerts
+    SOC-MR-01:
+      owner: Security
+      criticality: high
+      os: Ubuntu 24.04
+      services: SIEM correlation, identity alerts
+  users:
+    e.carter:
+      name: Elena Carter
+      dept: Investments
+      role: Investment associate
+      mfa: push
+      notes: Access to deal documents; passkey migration not yet completed for her group
+    d.kim:
+      name: Daniel Kim
+      dept: IT
+      role: IT helpdesk lead
+      mfa: fido2
+      notes: Confirms that IT did not call e.carter
+    s.patel:
+      name: Sara Patel
+      dept: Security
+      role: SOC analyst
+      mfa: fido2
+      notes: Triages identity alerts and revokes sessions
+    t.brooks:
+      name: Tom Brooks
+      dept: Finance
+      role: Finance manager
+      mfa: push
+      notes: Scheduled for approved passkey enrollment today
+  iocs:
+    meridianridge-passkey-enroll.example:
+      verdict: malicious
+      note: Fictional lookalike passkey-enrollment domain registered shortly before the call
+      mitre:
+      - T1583.001
+      - T1566.004
+    203.0.113.41:
+      verdict: suspicious
+      note: Commercial VPN exit used for the anomalous SSO session and MFA registration
+      mitre:
+      - T1078.004
+      - T1090.002
+    198.51.100.20:
+      verdict: benign
+      note: Meridian Ridge office egress
+      mitre: []
+  alerts:
+  - id: ALT-33400
+    title: Newly registered lookalike passkey domain using company name
+    source: Threat Intel · DNS
+    severity: medium
+    entity: DNS-MR-01
+    entity_type: host
+    signal: Domain registered today combines the company name with passkey-enrollment wording
+    evidence:
+    - 08:03 DNS monitoring — meridianridge-passkey-enroll.example registered this morning
+    - Domain hosts a page resembling the company's Okta sign-in portal
+    - Company's approved enrollment uses the existing Okta tenant
+    - No corporate DNS lookups recorded; employees may still reach it from personal devices
+    ground_truth: true_positive
+    attack_type: Vishing infrastructure preparation
+    arrival_min: 0
+    recommended_action:
+      action: block_ip
+      target: meridianridge-passkey-enroll.example
+    mitre:
+    - T1583.001
+    - T1566.004
+  - id: ALT-33401
+    title: Employee reports call from supposed IT helpdesk on personal phone
+    source: Helpdesk · User report
+    severity: high
+    entity: e.carter
+    entity_type: user
+    signal: Caller impersonating IT requested an urgent passkey migration
+    evidence:
+    - 08:12 e.carter reports a call to her personal mobile; caller ID displayed the IT helpdesk number
+    - Caller said an urgent passkey migration was mandatory and directed her to a website
+    - e.carter says she entered her credentials and approved a prompt
+    - d.kim confirms IT made no such call and has no open ticket for e.carter
+    ground_truth: true_positive
+    attack_type: Helpdesk impersonation vishing
+    arrival_min: 12
+    recommended_action:
+      action: disable_user
+      target: e.carter
+    mitre:
+    - T1566.004
+    - T1684
+  - id: ALT-33402
+    title: SSO sign-in from unmanaged device and commercial VPN
+    source: IdP · Okta
+    severity: critical
+    entity: e.carter
+    entity_type: user
+    signal: Successful SSO authentication from an unfamiliar network and unmanaged device
+    evidence:
+    - 08:10 Okta — successful sign-in for e.carter from 203.0.113.41
+    - Device is not enrolled in company device management
+    - User normally signs in from 198.51.100.20 on a managed laptop
+    - Session opened Microsoft 365 and Salesforce from the SSO dashboard
+    ground_truth: true_positive
+    attack_type: SSO session hijack
+    arrival_min: 15
+    recommended_action:
+      action: disable_user
+      target: e.carter
+    mitre:
+    - T1557
+    - T1111
+    - T1539
+    - T1078.004
+  - id: ALT-33403
+    title: New MFA device registered after abandoned challenges
+    source: IdP · Okta
+    severity: critical
+    entity: IDP-OKTA-MR-01
+    entity_type: host
+    signal: MFA factor enrollment immediately follows failed and abandoned MFA challenges
+    evidence:
+    - 08:08–08:10 Okta — two abandoned push challenges and one failed MFA challenge for e.carter
+    - 08:11 Okta — new MFA factor registered for e.carter from 203.0.113.41
+    - e.carter does not recognize the new factor
+    - No approved device-enrollment request exists
+    ground_truth: true_positive
+    attack_type: MFA persistence on hijacked account
+    arrival_min: 20
+    recommended_action:
+      action: reset_credentials
+      target: e.carter
+    mitre:
+    - T1098.005
+    - T1556.006
+  - id: ALT-33404
+    title: Second employee reports similar helpdesk call
+    source: Helpdesk · User report
+    severity: medium
+    entity: SOC-MR-01
+    entity_type: host
+    signal: Another employee received a comparable call and declined to follow the instructions
+    evidence:
+    - 08:35 employee in the legal team reports a call to a personal phone claiming to be IT
+    - Caller mentioned the same urgent passkey migration
+    - Employee ended the call without visiting a website
+    - No anomalous sign-ins for that employee
+    ground_truth: true_positive
+    attack_type: Helpdesk impersonation vishing
+    arrival_min: 35
+    recommended_action:
+      action: block_ip
+      target: meridianridge-passkey-enroll.example
+    mitre:
+    - T1566.004
+  - id: ALT-33405
+    title: Scheduled passkey enrollment by finance manager
+    source: IdP · Okta
+    severity: low
+    entity: t.brooks
+    entity_type: user
+    signal: New authentication factor registered during business hours
+    evidence:
+    - 09:40 Okta — t.brooks registered a FIDO2 security key
+    - Enrollment from managed laptop at 198.51.100.20
+    - Matches approved enrollment ticket assigned by d.kim
+    - No failed or abandoned MFA challenges before enrollment
+    ground_truth: false_positive
+    attack_type: Approved passkey enrollment
+    arrival_min: 100
+    mitre:
+    - T1098.005
