@@ -4,7 +4,10 @@
 # on 29 December 2026: proceeds moved through money-mule networks, then converted into
 # cryptocurrency and transferred across borders, with only 25-30% of the money frozen;
 # Rs 51 crore reported withdrawn in cash across 13 states in the Bank of Maharashtra
-# case. Fictional Indian public-sector bank analog. Detection and analyst context
+# case. The 25–30% freeze rate, mule-then-crypto cross-border path, and Rs 51 crore
+# cash total are sourced. Matching deposits to the rupee, fourteen retail exchange
+# accounts, and the named overseas destinations are simulated training steps.
+# Fictional Indian public-sector bank analog. Detection and analyst context
 # only — no exchange, wallet, structuring, or reproduction procedures.
 # After review, paste this block under `scenarios:` in scenarios.yaml.
 T-CASH-TO-CRYPTO-CROSSBORDER:
@@ -70,6 +73,18 @@ T-CASH-TO-CRYPTO-CROSSBORDER:
       role: Service account
       mfa: none
       notes: Pulls wallet attribution and exchange labels
+    mule-cashout-accounts:
+      name: First-layer mule cash-out accounts
+      dept: Financial Crime
+      role: Cluster of mule accounts
+      mfa: none
+      notes: Accounts used for the multi-state cash and cheque withdrawals
+    exchange-cluster-accounts:
+      name: Retail exchange account cluster
+      dept: Financial Crime
+      role: Cluster of exchange accounts
+      mfa: none
+      notes: Simulated retail exchange accounts used to convert cash-out proceeds
   iocs:
     WALLET-CLUSTER-14:
       verdict: malicious
@@ -108,8 +123,8 @@ T-CASH-TO-CRYPTO-CROSSBORDER:
     attack_type: Multi-state cash-out of stolen funds
     arrival_min: 0
     recommended_action:
-      action: verify_health
-      target: CASH-MON-01
+      action: disable_user
+      target: mule-cashout-accounts
     mitre:
     - T1657
   - id: ALT-38201
@@ -120,16 +135,16 @@ T-CASH-TO-CRYPTO-CROSSBORDER:
     entity_type: host
     signal: Cluster of newly created exchange accounts deposits amounts that match cash withdrawals to the rupee, within days
     evidence:
-    - 14 retail exchange accounts opened in the past 30 days, no prior trading history
-    - Deposit amounts match branch withdrawals in the same districts to the rupee
+    - Simulated training step — 14 retail exchange accounts opened in the past 30 days, no prior trading history
+    - Simulated training step — deposit amounts match branch withdrawals in the same districts to the rupee
     - Deposits land 2-5 days after each withdrawal; funding source is a local bank transfer from a mule account
     - No exchange account belongs to a customer of the bank
     ground_truth: true_positive
     attack_type: Cash-to-crypto conversion of theft proceeds
     arrival_min: 10
     recommended_action:
-      action: verify_health
-      target: CHAIN-AN-01
+      action: disable_user
+      target: exchange-cluster-accounts
     mitre:
     - T1585
     - T1657
@@ -142,15 +157,15 @@ T-CASH-TO-CRYPTO-CROSSBORDER:
     signal: Consolidated proceeds move from one wallet to deposit addresses attributed to exchanges outside India
     evidence:
     - Deposits from the 14 retail accounts pool in one wallet within a week
-    - Pooled balance sent to deposit addresses attributed to three exchanges registered outside India
+    - Simulated training step — pooled balance sent to deposit addresses attributed to three exchanges registered outside India
     - Transfers begin within 48 hours of the last retail deposit
     - No domestic exchange has an attribution record for the destination addresses
     ground_truth: true_positive
     attack_type: Cross-border movement of converted proceeds
     arrival_min: 18
     recommended_action:
-      action: verify_health
-      target: CHAIN-AN-01
+      action: disable_user
+      target: exchange-cluster-accounts
     mitre:
     - T1657
   - id: ALT-38203
@@ -169,8 +184,8 @@ T-CASH-TO-CRYPTO-CROSSBORDER:
     attack_type: Late freeze coverage on cross-border proceeds
     arrival_min: 26
     recommended_action:
-      action: verify_health
-      target: FREEZE-DESK-01
+      action: disable_user
+      target: mule-cashout-accounts
     mitre:
     - T1657
   - id: ALT-38204

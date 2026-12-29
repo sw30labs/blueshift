@@ -3,16 +3,20 @@
 # Modeled on the 15-17 October 2026 Central Bank of India case, reported on 29 December
 # 2026 as one of about 11 banks in a two-month core-banking heist wave: unauthorised
 # access to the core banking system and to the IFTAS-run SFMS/RTGS layer, then 187
-# transfers of Rs 13.96 crore out of the bank's settlement account with the RBI to
-# accounts at other banks. Fictional Indian public-sector bank analog. Detection and
-# analyst context only — no exploit, payload, or reproduction procedures.
+# transfers of Rs 13.96 crore (also reported as Rs 13.97 crore) out of the bank's
+# settlement account with the RBI to accounts at other banks. The sourced facts are
+# the 15–17 October window, 187 transfers, 36 beneficiary accounts, missing CBS/branch
+# records, and the Rs 1.5 crore first hop. The overnight 00:41–02:12 batch, the CBS
+# administrator session from an external address, and the 07:30 reconciliation as first
+# detection are simulated training steps. Fictional Indian public-sector bank analog.
+# Detection and analyst context only — no exploit, payload, or reproduction procedures.
 # After review, paste this block under `scenarios:` in scenarios.yaml.
 T-CBS-SFMS-RTGS-SETTLEMENT-FRAUD:
   id: T-CBS-SFMS-RTGS-SETTLEMENT-FRAUD
   name: Settlement-message fraud from core banking into the SFMS/RTGS layer
   company: Vindhya Commercial Bank
   profile: 9,800 staff · Indian public-sector bank · core banking system, SFMS/RTGS gateway, RBI settlement account, settlement reconciliation, transaction SIEM
-  brief: Overnight the SFMS gateway queued 187 outbound RTGS and NEFT messages that never sat in a treasury maker's queue. Each message was well-formed, each beneficiary account existed, and the bank's settlement account with the central bank is short by Rs 13.96 crore by morning. The morning reconciliation is the first control to notice.
+  brief: In this simulated overnight window the SFMS gateway queued 187 outbound RTGS and NEFT messages that never sat in a treasury maker's queue. Each message was well-formed, each beneficiary account existed, and the bank's settlement account with the central bank is short by Rs 13.96 crore. The sourced case ran across 15–17 October; the overnight timing and the morning reconciliation as first detection are simulated.
   threat_level: CRITICAL
   sla:
     critical: 45
@@ -73,13 +77,13 @@ T-CBS-SFMS-RTGS-SETTLEMENT-FRAUD:
   iocs:
     MSG-BATCH-88421:
       verdict: malicious
-      note: Outbound SFMS message batch built 00:41-02:12 without a maker approval record
+      note: Simulated overnight outbound SFMS message batch built 00:41-02:12 without a maker approval record; the sourced transfers ran 15–17 October
       mitre:
       - T1565.002
       - T1657
     198.51.100.77:
       verdict: malicious
-      note: External address that opened the CBS administrator session at 00:38, outside office and VPN ranges
+      note: Simulated external address for a CBS administrator session; the sourced complaint did not publish this session or address
       mitre:
       - T1078
       - T1133
@@ -99,14 +103,14 @@ T-CBS-SFMS-RTGS-SETTLEMENT-FRAUD:
       mitre: []
   alerts:
   - id: ALT-38000
-    title: CBS administrator session from an external address at 00:38
+    title: Simulated CBS administrator session from an external address at 00:38
     source: CBS audit · CBS-APP-01
     severity: critical
     entity: CBS-APP-01
     entity_type: host
     signal: Interactive core banking administrator session opened from an address outside the bank's office and vendor VPN ranges
     evidence:
-    - 00:38 CBS-APP-01 admin session from 198.51.100.77, not in office, DC or vendor VPN ranges
+    - Simulated training step — 00:38 CBS-APP-01 admin session from 198.51.100.77, not in office, DC or vendor VPN ranges
     - Session authenticated as a.naik; no change ticket and no overnight maintenance window
     - a.naik last interactive login yesterday 17:52 from the Mumbai office range
     - Same address appears in the SFMS gateway access log at 00:40
@@ -114,8 +118,8 @@ T-CBS-SFMS-RTGS-SETTLEMENT-FRAUD:
     attack_type: External access to core banking administration
     arrival_min: 0
     recommended_action:
-      action: block_ip
-      target: 198.51.100.77
+      action: disable_user
+      target: a.naik
     mitre:
     - T1078
     - T1133
@@ -128,7 +132,7 @@ T-CBS-SFMS-RTGS-SETTLEMENT-FRAUD:
     entity_type: host
     signal: Outbound RTGS and NEFT messages queued by the gateway service account directly from the core banking host, with no maker-checker record
     evidence:
-    - 00:41-02:12 SFMS-GW-01 queued 187 outbound messages in batch MSG-BATCH-88421
+    - Simulated overnight window — 00:41-02:12 SFMS-GW-01 queued 187 outbound messages in batch MSG-BATCH-88421; the sourced transfers ran 15–17 October
     - No maker submission and no checker approval exist for any message in the batch
     - Queue writes came from CBS-APP-01 using svc-sfms, not from the gateway's own maker queue
     - Message formats, IFSC codes and beneficiary account checks all passed
@@ -143,14 +147,14 @@ T-CBS-SFMS-RTGS-SETTLEMENT-FRAUD:
     - T1078
     - T1657
   - id: ALT-38002
-    title: Settlement account debited across 36 beneficiary banks
+    title: Settlement account debited across 36 beneficiary accounts
     source: Transaction SIEM · SIEM-TXN-01
     severity: critical
     entity: SETTLE-OPS-01
     entity_type: host
-    signal: 187 high-value RTGS and NEFT transfers from the bank's settlement account to beneficiary accounts at 36 banks, each appearing as a genuine interbank message
+    signal: 187 high-value RTGS and NEFT transfers from the bank's settlement account to 36 beneficiary accounts, each appearing as a genuine interbank message
     evidence:
-    - 00:41-02:12 Rs 13.96 crore left SETTLE-RBI-01 in 187 transfers to 36 beneficiary banks
+    - Simulated overnight window — Rs 13.96 crore left SETTLE-RBI-01 in 187 transfers to 36 beneficiary accounts; sources also report Rs 13.97 crore
     - Every message carried a valid format and a beneficiary account that exists
     - No branch, internet-banking or mobile-banking record exists for any of the 187 transfers
     - First beneficiary hop concentrates Rs 1.5 crore in one small-finance-bank account
@@ -171,7 +175,7 @@ T-CBS-SFMS-RTGS-SETTLEMENT-FRAUD:
     entity_type: host
     signal: Settlement reconciliation shows a large gap between the central bank statement and the core banking ledger
     evidence:
-    - 07:30 RECON-01 daily run: statement total and CBS postings differ by Rs 13.96 crore
+    - "Simulated training step — 07:30 RECON-01 daily run: statement total and CBS postings differ by Rs 13.96 crore"
     - Break lines up with batch MSG-BATCH-88421 and the 187 transfers
     - p.deshmukh confirms no treasury user submitted an overnight RTGS batch
     - Bank has not yet been able to trace the transfers through any customer channel
@@ -179,8 +183,8 @@ T-CBS-SFMS-RTGS-SETTLEMENT-FRAUD:
     attack_type: Delayed detection of settlement-account theft
     arrival_min: 12
     recommended_action:
-      action: verify_health
-      target: RECON-01
+      action: isolate_host
+      target: SFMS-GW-01
     mitre:
     - T1657
     - T1565.001

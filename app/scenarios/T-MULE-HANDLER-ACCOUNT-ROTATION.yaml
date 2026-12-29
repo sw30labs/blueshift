@@ -2,18 +2,20 @@
 # app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
 # Modeled on the receiving-bank side of the same two-month wave: rented accounts at
 # commission, accounts opened on fake documents for a purported logistics company
-# (15 accounts at six branches, reported 29 December 2026), and handlers arranging
-# fresh accounts whenever existing ones are flagged or frozen (6,000+ accounts under
-# scrutiny in one case, 1,100+ in the other). Fictional Indian cooperative-bank
-# analog. Detection and analyst context only — no account-opening, structuring, or
-# reproduction procedures.
+# (about 15 accounts at six banks in Shivamogga, reported 29 December 2026), and
+# handlers arranging fresh accounts whenever existing ones are flagged or frozen
+# (6,000+ accounts under scrutiny in one case, 1,100+ in the other). The freeze
+# dates, replacement-account timing, and "six branches" wording in earlier drafts
+# are simulated; the sourced report is six banks in Shivamogga. Fictional Indian
+# cooperative-bank analog. Detection and analyst context only — no account-opening,
+# structuring, or reproduction procedures.
 # After review, paste this block under `scenarios:` in scenarios.yaml.
 T-MULE-HANDLER-ACCOUNT-ROTATION:
   id: T-MULE-HANDLER-ACCOUNT-ROTATION
   name: Rented mule accounts and handler rotation after freezes
   company: Konkan Sahakari Bank
   profile: 1,200 staff · Indian cooperative bank · branch onboarding, KYC, transaction monitoring, cheque clearing, fraud desk
-  brief: Fifteen accounts opened in three months at six branches share one rented shop address and two photographs on their KYC forms. Credits arrive from a single corporate payment batch and leave by cheque within hours. The week four accounts are frozen, six new ones open at two other branches with the same address and a new mobile number.
+  brief: About fifteen accounts opened over three months at six banks in Shivamogga share one rented shop address; photographs of the suspects appeared on some KYC forms. Credits of more than Rs 60 lakh arrived and cash was withdrawn. The freeze-and-replace timing in the later alerts is simulated.
   threat_level: HIGH
   sla:
     critical: 45
@@ -58,7 +60,7 @@ T-MULE-HANDLER-ACCOUNT-ROTATION:
       dept: Retail Banking
       role: Branch operations manager
       mfa: push
-      notes: Branch that opened nine of the fifteen accounts
+      notes: Branch operations contact for the cooperative-bank analog of the Shivamogga mule cluster
     k.patil:
       name: Kavita Patil
       dept: Risk
@@ -71,21 +73,33 @@ T-MULE-HANDLER-ACCOUNT-ROTATION:
       role: Service account
       mfa: none
       notes: Branch CRM to document store connector
+    mule-cluster-accounts:
+      name: Shivamogga mule account cluster
+      dept: Fraud
+      role: Cluster of mule accounts
+      mfa: none
+      notes: About 15 accounts opened with fake documents at six banks in Shivamogga
+    mule-replacement-accounts:
+      name: Replacement mule accounts
+      dept: Fraud
+      role: Cluster of newly opened mule accounts
+      mfa: none
+      notes: Simulated replacement accounts opened after earlier accounts in the cluster were frozen
   iocs:
     SHOP-ADDR-SHIVAMOGGA-14:
       verdict: malicious
-      note: One rented shop address used on 15 accounts at six branches; described as a logistics company with no trade licence on file
+      note: One rented shop address used on about 15 accounts at six banks in Shivamogga; described as a logistics company
       mitre:
       - T1585
       - T1586
     KYC-PHOTO-REUSE-2:
       verdict: suspicious
-      note: Two photographs recur across the KYC forms of the 15 accounts
+      note: Photographs of the suspects appeared on KYC documents and account-opening forms of some of the accounts
       mitre:
       - T1585
     198.51.100.140:
       verdict: suspicious
-      note: Mobile number and device fingerprint shared by six accounts opened the week after four were frozen
+      note: Simulated mobile number and device fingerprint for replacement accounts; the sourced report did not publish this identifier
       mitre:
       - T1586
       - T1585
@@ -95,23 +109,23 @@ T-MULE-HANDLER-ACCOUNT-ROTATION:
       mitre: []
   alerts:
   - id: ALT-38100
-    title: Fifteen accounts at six branches share one shop address
+    title: Fifteen accounts at six banks share one shop address
     source: Onboarding analytics · ONBOARD-CRM-01
     severity: high
     entity: ONBOARD-CRM-01
     entity_type: host
     signal: Cluster of newly opened accounts shares a single non-residential address, two KYC photographs and no operating history
     evidence:
-    - 15 accounts opened since September at six branches, all using the same rented-shop address
-    - The business is described as a logistics company; no trade licence or GST record is attached
-    - Two photographs recur across the KYC forms; three mobile numbers rotate between accounts
-    - No salary credits or business receipts until the first large credit in December
+    - About 15 accounts opened over three months at six banks in Shivamogga, all using the same rented-shop address
+    - The business is described as a logistics company
+    - Photographs of the suspects appeared on KYC documents of some of the accounts
+    - The accounts received more than Rs 60 lakh of the stolen funds
     ground_truth: true_positive
     attack_type: Mule account set opened on a fabricated business identity
     arrival_min: 0
     recommended_action:
-      action: verify_health
-      target: ONBOARD-CRM-01
+      action: disable_user
+      target: mule-cluster-accounts
     mitre:
     - T1585
     - T1586
@@ -131,8 +145,8 @@ T-MULE-HANDLER-ACCOUNT-ROTATION:
     attack_type: Mule intake and cheque cash-out of stolen funds
     arrival_min: 8
     recommended_action:
-      action: verify_health
-      target: FRAUD-DESK-01
+      action: disable_user
+      target: mule-cluster-accounts
     mitre:
     - T1657
     - T1585
@@ -144,16 +158,16 @@ T-MULE-HANDLER-ACCOUNT-ROTATION:
     entity_type: host
     signal: New accounts with the same address or device fingerprint open within days of a freeze on earlier accounts in the cluster
     evidence:
-    - Four cluster accounts frozen 18-22 December on a request from another bank
-    - Six new accounts opened 23-27 December at two other branches, same address, new mobile number
-    - One handler phone number appears on two applications and on a frozen account
-    - Onboarding staff describe the same person accompanying different applicants
+    - Simulated training step — four cluster accounts frozen 18-22 December on a request from another bank
+    - Simulated training step — six new accounts opened 23-27 December, same address, new mobile number
+    - Handlers arranged fresh accounts when existing ones were flagged or frozen
+    - Freeze the replacement accounts; resetting the onboarding connector leaves those accounts open
     ground_truth: true_positive
     attack_type: Handler-driven replacement of frozen mule accounts
     arrival_min: 14
     recommended_action:
-      action: reset_credentials
-      target: svc-onboard
+      action: disable_user
+      target: mule-replacement-accounts
     mitre:
     - T1585
     - T1586
@@ -173,8 +187,8 @@ T-MULE-HANDLER-ACCOUNT-ROTATION:
     attack_type: Multi-state cheque cash-out of mule balances
     arrival_min: 20
     recommended_action:
-      action: verify_health
-      target: CHQ-CLEAR-01
+      action: disable_user
+      target: mule-cluster-accounts
     mitre:
     - T1657
     - T1585
