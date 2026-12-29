@@ -1,0 +1,235 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the December 2026 Ansible Galaxy registry breach, stages 5–6: a customer
+# downloads a pinned, previously approved automation collection through an internal
+# mirror or CI cache. Replacement of an already approved version was not reported in
+# the real incident. In this simulation, an exposed registry administrator token is
+# used to replace the same version and its checksum, so verification against the
+# registry itself still passes. The customer must preserve cached copies and compare
+# against an independent trusted copy before privileged automation runs. Independent
+# review found no malicious change among recovered collection versions in the real
+# incident, but that review was not an all-clear. Fictional analog. Detection and
+# analyst context only — no exploit steps, payloads, or reproduction procedures.
+# Related partial overlaps: T-OSS-PKG-MAINTAINER-BACKDOOR on main; PR #21
+# T-REGISTRY-ADMIN-TOKEN-TRUSTED-UPDATE.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-AUTOMATION-REGISTRY-PINNED-RELEASE-MIRROR:
+  id: T-AUTOMATION-REGISTRY-PINNED-RELEASE-MIRROR
+  name: Pinned collection pulled through a mirror after a simulated registry replacement
+  company: Northline Manufacturing
+  profile: 2,100 staff · industrial manufacturer · AWX control node, internal collection mirror, CI cache, privileged plant automation, GitHub Enterprise
+  brief: Northline pins previously approved automation collections and pulls them through an internal mirror and CI cache. After the public registry breach, administrator tokens were reported exposed. In this simulation, an exposed registry administrator token is used to replace an already approved version and its checksum, so verification against the registry itself still passes. Cached copies must be preserved and compared with an independent trusted copy before privileged automation runs. Downstream replacement of approved collections was not reported in the real incident.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    MIRROR-NL-01:
+      owner: Platform
+      criticality: high
+      os: Linux
+      services: Internal collection mirror and checksum cache for pinned versions
+    CI-CACHE-NL-01:
+      owner: Platform
+      criticality: high
+      os: Linux
+      services: CI cache of previously downloaded collection archives
+    AUTO-CTL-NL-02:
+      owner: Plant Automation
+      criticality: critical
+      os: Linux
+      services: AWX control node; privileged playbooks against plant hosts
+    PLANT-HOST-NL-18:
+      owner: Plant Operations
+      criticality: critical
+      os: RHEL 9
+      services: Privileged automation target on the plant network
+    REG-PUB-LF-01:
+      owner: Lumenforge Registry
+      criticality: high
+      os: Public registry
+      services: Upstream collection registry at lumenforge-registry.example
+  users:
+    svc-awx-nl:
+      name: Northline AWX service account
+      dept: Plant Automation
+      role: Service account
+      mfa: none
+      notes: Runs scheduled privileged playbooks from collections resolved on the internal mirror
+    k.lindholm:
+      name: Karin Lindholm
+      dept: Platform
+      role: Automation engineer
+      mfa: fido2
+      notes: Owns the requirements pins, internal mirror, and CI cache
+    o.brennan:
+      name: Owen Brennan
+      dept: Security
+      role: SOC duty officer
+      mfa: push
+      notes: Reviewing mirror integrity after the registry breach notice
+    f.daoud:
+      name: Farah Daoud
+      dept: Plant Operations
+      role: Change manager
+      mfa: push
+      notes: Holds the change freeze on privileged plant automation
+    admin-token-lf:
+      name: Exposed registry administrator token
+      dept: Lumenforge Registry
+      role: Administrator API token
+      mfa: none
+      notes: Simulated exposure; an administrator token can publish to any namespace
+  iocs:
+    lumenforge-registry.example:
+      verdict: suspicious
+      note: Fictional upstream registry whose administrator tokens were reported exposed
+      mitre:
+      - T1199
+      - T1195.002
+    pinned-release-sim-replace:
+      verdict: malicious
+      note: Simulated replacement of an already approved collection version and its checksum; not reported in the real incident
+      mitre:
+      - T1195.002
+      - T1565.001
+    admin-token-lf:
+      verdict: compromised
+      note: Simulated use of an exposed registry administrator token; reuse was not established in the real incident
+      mitre:
+      - T1078
+      - T1550.001
+    192.0.2.55:
+      verdict: benign
+      note: Documented Northline mirror sync host
+      mitre: []
+    independent-trusted-copy:
+      verdict: benign
+      note: Independently saved archive from the original approval, used for comparison outside the registry
+      mitre: []
+  alerts:
+  - id: ALT-37200
+    title: Registry breach notice — administrator tokens exposed; pinned versions need independent comparison
+    source: Threat intel · Vendor advisory
+    severity: high
+    entity: REG-PUB-LF-01
+    entity_type: host
+    signal: Upstream registry reports administrator token exposure and warns that version pinning alone may not protect consumers
+    evidence:
+    - Advisory — administrator API tokens for the public registry were exposed in import logs
+    - An administrator can publish to any namespace on lumenforge-registry.example
+    - Northline pins collections by version and verifies against the registry copy
+    - Replacement of an already approved release was not reported in the real incident; this scenario simulates that risk
+    ground_truth: true_positive
+    attack_type: Trusted registry administrator credential exposure
+    arrival_min: 0
+    recommended_action:
+      action: disable_user
+      target: admin-token-lf
+    mitre:
+    - T1199
+    - T1195.002
+  - id: ALT-37201
+    title: Simulated replacement of a pinned collection version and its checksum
+    source: Mirror integrity check
+    severity: critical
+    entity: MIRROR-NL-01
+    entity_type: host
+    signal: Same version number now carries a different archive and checksum on the upstream registry
+    evidence:
+    - 08:20 MIRROR-NL-01 — pinned version of an approved collection no longer matches the cached archive
+    - Simulated event — exposed administrator token admin-token-lf replaced the same version and its checksum
+    - Downstream replacement of approved collections was not reported in the real incident
+    - k.lindholm confirmed the requirements file pins by version number
+    ground_truth: true_positive
+    attack_type: Simulated in-place replacement of an approved collection release
+    arrival_min: 12
+    recommended_action:
+      action: isolate_host
+      target: MIRROR-NL-01
+    mitre:
+    - T1195.002
+    - T1565.001
+    - T1550.001
+  - id: ALT-37202
+    title: Verification against the registry itself still passes after the simulated replacement
+    source: CI · Collection verification
+    severity: high
+    entity: CI-CACHE-NL-01
+    entity_type: host
+    signal: Online verification compares the download with the registry's current copy, which now matches the replaced archive
+    evidence:
+    - 08:28 CI-CACHE-NL-01 — verification against lumenforge-registry.example succeeded for the pinned version
+    - Registry checksum and downloaded archive agree with each other
+    - Cached copy from the original approval does not match the current registry copy
+    - o.brennan directed the team to preserve CI cache and build logs before any refresh
+    ground_truth: true_positive
+    attack_type: Registry-side verification defeated by simulated checksum replacement
+    arrival_min: 20
+    recommended_action:
+      action: isolate_host
+      target: CI-CACHE-NL-01
+    mitre:
+    - T1553
+    - T1195.002
+    - T1036
+  - id: ALT-37203
+    title: Privileged automation queued before comparison with an independent trusted copy
+    source: AWX audit
+    severity: high
+    entity: AUTO-CTL-NL-02
+    entity_type: host
+    signal: Scheduled plant playbook would resolve the pinned collection from the mirror without an independent comparison
+    evidence:
+    - 08:35 AUTO-CTL-NL-02 — privileged playbook queued against PLANT-HOST-NL-18
+    - Job template resolves the collection from MIRROR-NL-01 at run time
+    - Independent trusted copy from the original approval has not yet been compared
+    - f.daoud applied the change freeze pending cache preservation and comparison
+    ground_truth: true_positive
+    attack_type: Privileged automation ready to consume a simulated replaced collection
+    arrival_min: 28
+    recommended_action:
+      action: disable_user
+      target: svc-awx-nl
+    mitre:
+    - T1072
+    - T1195.002
+  - id: ALT-37204
+    title: Independent trusted copy matches the preserved cache; registry copy does not
+    source: Integrity review
+    severity: medium
+    entity: CI-CACHE-NL-01
+    entity_type: host
+    signal: Preserved cache matches the independently saved approval archive; current registry download does not
+    evidence:
+    - 08:50 CI-CACHE-NL-01 — preserved cache hash matches independent-trusted-copy
+    - Current download from lumenforge-registry.example matches the simulated replacement, not the trusted copy
+    - Build logs from the original approval were preserved as requested
+    - Comparison used the saved archive, not a fresh query of the registry
+    ground_truth: true_positive
+    attack_type: Independent comparison detecting a simulated registry replacement
+    arrival_min: 40
+    recommended_action:
+      action: isolate_host
+      target: MIRROR-NL-01
+    mitre:
+    - T1195.002
+    - T1553
+  - id: ALT-37205
+    title: Mirror sync of an unchanged pinned collection from the documented sync host
+    source: Mirror integrity check
+    severity: low
+    entity: MIRROR-NL-01
+    entity_type: host
+    signal: Scheduled mirror sync refreshed metadata for a different pinned collection
+    evidence:
+    - 09:10 MIRROR-NL-01 — sync from 192.0.2.55 refreshed index metadata only
+    - Archive hash matches both the preserved cache and the independent trusted copy
+    - No administrator token use and no version replacement
+    - k.lindholm confirmed the sync is on the weekday mirror schedule
+    ground_truth: false_positive
+    attack_type: Scheduled mirror metadata sync
+    arrival_min: 55
+    mitre: []

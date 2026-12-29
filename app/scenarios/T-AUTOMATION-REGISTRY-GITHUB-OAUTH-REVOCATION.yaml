@@ -1,0 +1,236 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the December 2026 Ansible Galaxy registry breach, stage 5: after the
+# developer registry is breached, its operators rotate their own credentials and
+# invalidate sessions, but users must separately revoke the registry's GitHub OAuth
+# authorization and rotate publishing tokens. The registry had asked GitHub for
+# permission to read users' email addresses and organization membership. Reuse of
+# the exposed GitHub OAuth tokens was not reported in the real incident. In this
+# simulation, a bank reviews use of those tokens to read email addresses and
+# organization membership, including users who downloaded nothing. Fictional analog.
+# Detection and analyst context only — no exploit steps, payloads, or reproduction
+# procedures.
+# Related partial overlaps: T-MOBILE-APP-TOKEN-REPLAY-VENDOR-LOGS (PR #14); PR #21
+# T-REGISTRY-IMPORT-LOG-EXFIL.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-AUTOMATION-REGISTRY-GITHUB-OAUTH-REVOCATION:
+  id: T-AUTOMATION-REGISTRY-GITHUB-OAUTH-REVOCATION
+  name: Registry session invalidation leaves GitHub OAuth grants and publishing tokens active
+  company: Harbor & Vale Bank
+  profile: 3,400 staff · retail and commercial bank · GitHub Enterprise, developer workstations, automation publishing tokens, Okta
+  brief: The public automation registry used by Harbor & Vale developers reports a breach. Registry operators rotate their own credentials and invalidate registry sessions. Bank users still need to revoke the registry's GitHub OAuth authorization and rotate publishing tokens. The registry had asked GitHub for permission to read email addresses and organization membership. In this simulation, exposed GitHub OAuth tokens are used to read those fields, including for users who downloaded nothing. Token reuse was not reported in the real incident.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    GH-HV-01:
+      owner: Developer Platform
+      criticality: critical
+      os: GitHub Enterprise
+      services: Organization harbor-vale.example; authorized OAuth applications
+    REG-PUB-LF-01:
+      owner: Lumenforge Registry
+      criticality: high
+      os: Public registry
+      services: Developer registry at lumenforge-registry.example; GitHub OAuth login
+    IDP-HV-01:
+      owner: Identity
+      criticality: high
+      os: Okta
+      services: Workforce identity; GitHub Enterprise SSO
+    AUTO-PUB-HV-01:
+      owner: Platform
+      criticality: high
+      os: Linux
+      services: Automation publishing workstation; registry publishing tokens
+    MAIL-HV-01:
+      owner: Collaboration
+      criticality: medium
+      os: Microsoft 365
+      services: Staff mailboxes; GitHub notification mail
+  users:
+    a.rahman:
+      name: Amina Rahman
+      dept: Developer Platform
+      role: GitHub organization owner
+      mfa: fido2
+      notes: Owns authorized OAuth applications for harbor-vale.example
+    d.cho:
+      name: Daniel Cho
+      dept: Platform
+      role: Automation publisher
+      mfa: fido2
+      notes: Holds a registry publishing token; signed in to the registry with GitHub
+    m.silva:
+      name: Marta Silva
+      dept: Security
+      role: SOC duty officer
+      mfa: push
+      notes: Tracking OAuth revocation separately from registry session invalidation
+    j.patel:
+      name: Jai Patel
+      dept: Application Development
+      role: Developer
+      mfa: push
+      notes: Signed in to the registry with GitHub; has not downloaded collections
+    oauth-lf-github:
+      name: Lumenforge Registry GitHub OAuth application
+      dept: Lumenforge Registry
+      role: OAuth application
+      mfa: none
+      notes: Requested permission to read users' email addresses and organization membership
+  iocs:
+    lumenforge-registry.example:
+      verdict: suspicious
+      note: Fictional registry whose GitHub OAuth tokens were exposed in public import logs
+      mitre:
+      - T1528
+      - T1199
+    oauth-lf-github:
+      verdict: compromised
+      note: Registry GitHub OAuth application; user grants remain until each user revokes them
+      mitre:
+      - T1528
+      - T1550.001
+    203.0.113.64:
+      verdict: malicious
+      note: Fictional documentation-range address used in the simulated OAuth token review; reuse was not reported in the real incident
+      mitre:
+      - T1550.001
+      - T1087.004
+    192.0.2.18:
+      verdict: benign
+      note: Documented Harbor & Vale developer egress
+      mitre: []
+    publishing-token-hv:
+      verdict: suspicious
+      note: Bank publishing token that must be rotated separately from registry operator credential rotation
+      mitre:
+      - T1528
+  alerts:
+  - id: ALT-37300
+    title: Registry operators rotated their credentials and invalidated sessions
+    source: Threat intel · Vendor advisory
+    severity: high
+    entity: REG-PUB-LF-01
+    entity_type: host
+    signal: Registry containment covered operator credentials and registry sessions, not customer GitHub OAuth grants
+    evidence:
+    - Advisory — lumenforge-registry.example rotated operator credentials and invalidated all registry sessions
+    - Notice does not revoke GitHub OAuth authorizations held by users
+    - Harbor & Vale developers who signed in with GitHub still show the registry application as authorized
+    - m.silva recorded that user-side revocation is a separate action
+    ground_truth: true_positive
+    attack_type: Incomplete containment after registry credential rotation
+    arrival_min: 0
+    recommended_action:
+      action: reset_credentials
+      target: oauth-lf-github
+    mitre:
+    - T1199
+    - T1528
+  - id: ALT-37301
+    title: Bank users still have the registry GitHub OAuth application authorized
+    source: GitHub Enterprise · Authorized applications
+    severity: high
+    entity: GH-HV-01
+    entity_type: host
+    signal: Registry OAuth grant remains on developer accounts after registry session invalidation
+    evidence:
+    - 08:18 GH-HV-01 — oauth-lf-github still authorized for d.cho and j.patel
+    - Application permissions include reading email addresses and organization membership
+    - j.patel signed in to the registry with GitHub and downloaded nothing
+    - a.rahman confirmed organization policy does not auto-revoke third-party OAuth grants
+    ground_truth: true_positive
+    attack_type: Residual GitHub OAuth authorization after registry session invalidation
+    arrival_min: 12
+    recommended_action:
+      action: reset_credentials
+      target: oauth-lf-github
+    mitre:
+    - T1528
+    - T1098
+  - id: ALT-37302
+    title: Simulated use of exposed GitHub OAuth tokens to read email and organization membership
+    source: GitHub audit · Simulated review
+    severity: high
+    entity: GH-HV-01
+    entity_type: host
+    signal: Simulated token use reads email addresses and organization membership, including a user who downloaded nothing
+    evidence:
+    - Simulated event — exposed GitHub OAuth tokens used from 203.0.113.64
+    - Reads covered email addresses and organization membership for d.cho and j.patel
+    - j.patel had signed in to the registry and downloaded nothing
+    - Reuse of the exposed tokens was not reported in the real incident; this alert is simulated
+    ground_truth: true_positive
+    attack_type: Simulated GitHub OAuth token misuse after registry exposure
+    arrival_min: 22
+    recommended_action:
+      action: reset_credentials
+      target: oauth-lf-github
+    mitre:
+    - T1550.001
+    - T1528
+    - T1087.004
+    - T1069.003
+  - id: ALT-37303
+    title: Registry publishing token still active after the breach notice
+    source: Registry account audit
+    severity: high
+    entity: AUTO-PUB-HV-01
+    entity_type: host
+    signal: Bank publishing token has not been rotated after the registry incident
+    evidence:
+    - 08:40 AUTO-PUB-HV-01 — publishing-token-hv still valid for d.cho
+    - Registry operators rotated their own credentials; customer publishing tokens were not rotated by that action
+    - Advisory asks users to rotate any registry API token used to publish
+    - d.cho confirmed the token is stored on the publishing workstation
+    ground_truth: true_positive
+    attack_type: Unrotated customer publishing token after registry breach
+    arrival_min: 32
+    recommended_action:
+      action: rotate_access_key
+      target: publishing-token-hv
+    mitre:
+    - T1528
+    - T1078
+  - id: ALT-37304
+    title: Users who only signed in with GitHub remain in the OAuth exposure set
+    source: Identity · GitHub organization review
+    severity: medium
+    entity: j.patel
+    entity_type: user
+    signal: Account that never downloaded a collection still holds the registry OAuth grant
+    evidence:
+    - j.patel authorized oauth-lf-github to sign in to lumenforge-registry.example
+    - No collection download or publish is recorded for this user
+    - Simulated review includes this account because the grant can read email and organization membership
+    - m.silva added sign-in-only users to the revocation list
+    ground_truth: true_positive
+    attack_type: OAuth exposure for users who downloaded nothing
+    arrival_min: 44
+    recommended_action:
+      action: reset_credentials
+      target: oauth-lf-github
+    mitre:
+    - T1528
+    - T1087.004
+  - id: ALT-37305
+    title: Developer already revoked the registry OAuth application last quarter
+    source: GitHub Enterprise · Authorized applications
+    severity: low
+    entity: a.rahman
+    entity_type: user
+    signal: Watchlist hit on a GitHub account that no longer authorizes the registry application
+    evidence:
+    - 09:05 GH-HV-01 — a.rahman has no oauth-lf-github grant; revocation recorded last quarter
+    - Account signs in to GitHub from 192.0.2.18 with hardware MFA
+    - No publishing token is stored for this user
+    - a.rahman confirmed the earlier revocation was unrelated to this incident
+    ground_truth: false_positive
+    attack_type: Previously revoked OAuth grant on the watchlist
+    arrival_min: 58
+    mitre: []
