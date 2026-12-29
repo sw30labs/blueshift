@@ -1,0 +1,234 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the December 2026 Ansible Galaxy registry breach, stages 0–2: a public
+# automation-collection registry ran code from an uploaded package while extracting
+# documentation. The import worker was not isolated and held production credentials.
+# Nobody had to install a collection or run a playbook. A self-hosted registry using
+# the same importer still needs the documentation step disabled and worker credentials
+# rotated. Fictional analog. Detection and analyst context only — no exploit steps,
+# payloads, or reproduction procedures.
+# Related partial overlaps: T-OSS-PKG-MAINTAINER-BACKDOOR on main; PR #21
+# T-REGISTRY-IMPORT-WORKER-EXEC.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-AUTOMATION-REGISTRY-IMPORT-WORKER-RCE:
+  id: T-AUTOMATION-REGISTRY-IMPORT-WORKER-RCE
+  name: Public automation registry import worker ran uploaded collection code
+  company: Lumenforge Registry
+  profile: 140 staff · fictional public automation-collection registry · import workers, documentation extraction, AWS, Kubernetes, PostgreSQL, GitHub OAuth login
+  brief: On a Monday morning the Lumenforge import worker processed a burst of newly uploaded collections. Documentation extraction ran code that arrived with those packages. The worker was not isolated and held production credentials. Telemetry shows searches for cloud and Kubernetes credentials. Attempts to create a new AWS access key and to assume other roles were denied. No customer installed a collection or ran a playbook. A separate self-hosted registry that uses the same importer still has documentation extraction enabled and has not rotated worker credentials.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    REG-IMP-LF-01:
+      owner: Platform Engineering
+      criticality: critical
+      os: Linux
+      services: Public registry import worker; documentation extraction; holds production credentials
+    REG-WEB-LF-01:
+      owner: Platform Engineering
+      criticality: high
+      os: Linux
+      services: Public collection upload and import job pages for lumenforge-registry.example
+    AWS-LF-01:
+      owner: Cloud Operations
+      criticality: critical
+      os: AWS
+      services: Registry production account; worker instance role and access keys
+    K8S-LF-01:
+      owner: Platform Engineering
+      criticality: high
+      os: Kubernetes
+      services: Registry cluster; worker service-account token
+    HUB-SELF-WM-01:
+      owner: Westmere Grid Platform
+      criticality: high
+      os: Linux
+      services: Self-hosted automation registry using the same importer; documentation extraction still enabled
+  users:
+    svc-lf-import:
+      name: Lumenforge import worker
+      dept: Platform Engineering
+      role: Service account
+      mfa: none
+      notes: Runs documentation extraction on uploads; holds the production database password and cloud credentials
+    n.varga:
+      name: Nora Varga
+      dept: Platform Engineering
+      role: Registry platform lead
+      mfa: fido2
+      notes: Owns importer configuration for the public registry
+    p.okonkwo:
+      name: Paul Okonkwo
+      dept: Security
+      role: SOC duty officer
+      mfa: push
+      notes: Correlating import-worker telemetry with cloud and cluster audit
+    r.chen:
+      name: Rui Chen
+      dept: Westmere Grid Platform
+      role: Self-hosted registry owner
+      mfa: fido2
+      notes: Runs HUB-SELF-WM-01; documentation extraction still enabled after the public advisory
+    svc-wm-import:
+      name: Westmere Grid import worker
+      dept: Westmere Grid Platform
+      role: Service account
+      mfa: none
+      notes: Self-hosted importer identity; credentials not rotated after the advisory
+  iocs:
+    203.0.113.88:
+      verdict: malicious
+      note: Fictional documentation-range address that uploaded the probe collections to lumenforge-registry.example
+      mitre:
+      - T1190
+      - T1195.002
+    docs-probe-alpha:
+      verdict: malicious
+      note: Fictional collection name in the upload burst; processed by the import worker without any customer install
+      mitre:
+      - T1195.002
+      - T1059.006
+    169.254.169.254:
+      verdict: dual-use
+      note: Cloud instance metadata endpoint queried from the import worker during the upload window
+      mitre:
+      - T1552.005
+    192.0.2.40:
+      verdict: benign
+      note: Documented Lumenforge publisher egress used for routine collection uploads
+      mitre: []
+    hub-self-wm.example:
+      verdict: suspicious
+      note: Self-hosted registry that still runs the shared importer with documentation extraction enabled
+      mitre:
+      - T1195.001
+  alerts:
+  - id: ALT-37000
+    title: Import worker ran code from an uploaded collection during documentation extraction
+    source: Registry audit · Import worker
+    severity: critical
+    entity: REG-IMP-LF-01
+    entity_type: host
+    signal: Documentation extraction on a new upload executed code that arrived with the collection
+    evidence:
+    - 09:02 REG-IMP-LF-01 — import of docs-probe-alpha started documentation extraction on an uploaded collection
+    - No host installed the collection and no playbook referenced it
+    - Worker process is not isolated from production credentials
+    - p.okonkwo matched the upload burst to six collection names and fourteen versions between 09:02 and 09:18
+    ground_truth: true_positive
+    attack_type: Code execution in a registry import worker during documentation extraction
+    arrival_min: 0
+    recommended_action:
+      action: isolate_host
+      target: REG-IMP-LF-01
+    mitre:
+    - T1190
+    - T1059.006
+    - T1195.002
+  - id: ALT-37001
+    title: Import worker searched for cloud and Kubernetes credentials
+    source: Cloud audit · Kubernetes audit
+    severity: high
+    entity: AWS-LF-01
+    entity_type: host
+    signal: Worker identity looked for cloud keys, instance metadata, and cluster credentials during the import window
+    evidence:
+    - 09:09 AWS-LF-01 — svc-lf-import queried instance metadata at 169.254.169.254
+    - Same window — K8S-LF-01 recorded cluster credential and secret-path lookups from the worker identity
+    - Worker also read local configuration and secret files outside the documentation path
+    - n.varga confirmed the worker holds production credentials that uploads should never reach
+    ground_truth: true_positive
+    attack_type: Credential discovery from a privileged import worker
+    arrival_min: 7
+    recommended_action:
+      action: rotate_access_key
+      target: svc-lf-import
+    mitre:
+    - T1552.001
+    - T1552.005
+    - T1552.007
+    - T1613
+  - id: ALT-37002
+    title: Attempts to create a new AWS key and assume other roles were denied
+    source: AWS CloudTrail
+    severity: high
+    entity: AWS-LF-01
+    entity_type: host
+    signal: Worker cloud identity tried to mint a new access key and assume additional roles; both calls failed
+    evidence:
+    - 09:12 CloudTrail — CreateAccessKey denied for the worker identity
+    - 09:13 CloudTrail — AssumeRole denied for two roles outside the worker's baseline
+    - No new access key was issued and no additional role session was created
+    - Existing worker key remained in use until rotation started
+    ground_truth: true_positive
+    attack_type: Denied cloud privilege expansion from a compromised worker identity
+    arrival_min: 12
+    recommended_action:
+      action: rotate_access_key
+      target: AWS-LF-01
+    mitre:
+    - T1098.001
+    - T1078.004
+    - T1580
+  - id: ALT-37003
+    title: Self-hosted registry still runs documentation extraction with unrotated worker credentials
+    source: Configuration audit · Advisory
+    severity: high
+    entity: HUB-SELF-WM-01
+    entity_type: host
+    signal: Shared importer on a self-hosted registry still extracts documentation and still holds the original worker credentials
+    evidence:
+    - 09:40 HUB-SELF-WM-01 — documentation extraction remains enabled on hub-self-wm.example
+    - Upstream advisory says self-hosted registries that ship the same importer are likely affected
+    - r.chen has not disabled the documentation step and has not rotated svc-wm-import credentials
+    - Public registry operators disabled documentation extraction for uploads after the incident
+    ground_truth: true_positive
+    attack_type: Unremediated self-hosted importer after a public registry breach
+    arrival_min: 38
+    recommended_action:
+      action: rotate_access_key
+      target: svc-wm-import
+    mitre:
+    - T1195.001
+    - T1195.002
+  - id: ALT-37004
+    title: Fourteen versions across six collection names uploaded in sixteen minutes
+    source: Registry audit
+    severity: medium
+    entity: REG-WEB-LF-01
+    entity_type: host
+    signal: Upload burst from one publisher path; each failed import was followed quickly by another version
+    evidence:
+    - 09:02–09:18 REG-WEB-LF-01 — fourteen versions across six collection names from 203.0.113.88
+    - Uploads reached lumenforge-registry.example; no customer download is required for worker execution
+    - Publisher path was not on the routine 192.0.2.40 publisher egress
+    - n.varga opened containment to stop further imports on REG-IMP-LF-01
+    ground_truth: true_positive
+    attack_type: Rapid upload burst against a public automation registry
+    arrival_min: 16
+    recommended_action:
+      action: block_ip
+      target: 203.0.113.88
+    mitre:
+    - T1195.002
+    - T1190
+  - id: ALT-37005
+    title: Routine community collection import completed documentation extraction
+    source: Registry audit · Import worker
+    severity: low
+    entity: REG-IMP-LF-01
+    entity_type: host
+    signal: Known publisher uploaded a signed community collection during the same morning window
+    evidence:
+    - 09:44 REG-IMP-LF-01 — documentation extraction completed for a long-standing community collection
+    - Upload came from 192.0.2.40, the documented publisher egress
+    - No credential search, metadata query, or cloud API denial followed the import
+    - n.varga confirmed the publisher and version were already on the approved list
+    ground_truth: false_positive
+    attack_type: Routine collection import with documentation extraction
+    arrival_min: 42
+    mitre: []
