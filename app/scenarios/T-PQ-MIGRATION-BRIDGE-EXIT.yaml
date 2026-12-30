@@ -1,0 +1,218 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the 30 December 2026 Bittensor (TAO) takeover, Stages 4-5: stolen native
+# TAO crossed the Ethereum bridge as wTAO, one wallet sold 139,204 wTAO and 19,049 TAO
+# for 7,871 ETH (about $12.36M) at falling prices, wrapped TAO traded 77-85% below the
+# native asset, and venues suspended TAO deposits, withdrawals, trading and staking
+# while the chain halted at block 9,833,943 with 69,161 TAO still in the attacker's
+# wallet. Bridge backing and redemption queue figures are the published analysis.
+# Fictional network-foundation analog. Detection and analyst context only — no
+# bridging, swapping or exchange procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-PQ-MIGRATION-BRIDGE-EXIT:
+  id: T-PQ-MIGRATION-BRIDGE-EXIT
+  name: Stolen bridged tokens dumped while the chain halt strands the rest
+  company: Aurelian Tensor Network
+  profile: 58 staff foundation · decentralized AI network · Ethereum wTAO bridge, wTAO/ETH liquidity, exchange status feeds, on-chain monitoring, blockchain analytics
+  brief: After five coldkeys were emptied, one Ethereum wallet takes 139,204 wTAO and 19,049 TAO across the bridge and sells them for 7,871 ETH at falling prices. Wrapped TAO trades far below native TAO because redemptions queue behind a halted chain. Venues suspend TAO deposits, withdrawals, trading and staking within 80 minutes, and 69,161 TAO is left sitting in the receiving wallet when block production stops.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    BRIDGE-WTAO-01:
+      owner: Bridge Operations
+      criticality: critical
+      os: Ethereum bridge wallet
+      services: wTAO mint, redemption and backing
+    DEX-WTAO-01:
+      owner: Market Operations
+      criticality: high
+      os: Ethereum DEX pools
+      services: wTAO/ETH liquidity and trade monitoring
+    EXCH-SUSP-01:
+      owner: Market Operations
+      criticality: high
+      os: Exchange status feed aggregator
+      services: Deposit, withdrawal, trading and staking suspension notices
+    CHAIN-MON-01:
+      owner: Protocol Security
+      criticality: critical
+      os: Ubuntu 24.04
+      services: Chain monitoring, block-production alerting
+    ATTR-ETH-01:
+      owner: Financial Crime
+      criticality: high
+      os: Ethereum address cluster
+      services: Attacker wallet tracking and venue freeze requests
+  users:
+    j.okafor:
+      name: Jide Okafor
+      dept: Protocol Security
+      role: Security Lead
+      mfa: fido2
+      notes: On call for chain and bridge incidents
+    m.santos:
+      name: Marta Santos
+      dept: Financial Crime
+      role: On-chain Analyst
+      mfa: push
+      notes: Tracks bridge flows and prepares venue freeze requests
+    p.novak:
+      name: Petra Novak
+      dept: Bridge Operations
+      role: Bridge Duty Manager
+      mfa: fido2
+      notes: Authorized to pause bridge mint and redemption
+    t.lindqvist:
+      name: Tomas Lindqvist
+      dept: Protocol Engineering
+      role: On-call Protocol Engineer
+      mfa: fido2
+      notes: Authorized to pause block production through governance
+  iocs:
+    '0x7bace913a4c25f18d6e09b3a1f7c4d2e8b5a6c90':
+      verdict: malicious
+      note: Synthetic Ethereum wallet that received 139,204 wTAO and 19,049 TAO and sold them for 7,871 ETH
+      mitre:
+      - T1657
+    '0x2d84f6c19e0a7b53d1c8f4e6a9b2d7c3e5f8a1b4':
+      verdict: malicious
+      note: Synthetic collecting address that received the swept native TAO before bridging
+      mitre:
+      - T1657
+    'wTAO/ETH pool 0x5c1d9e3f7a2b48d6c0e9f1a3b7d5c8e2f4a6b9d1':
+      verdict: suspicious
+      note: Synthetic liquidity pool where the bridged tokens were sold at falling prices
+      mitre:
+      - T1657
+    'TAO deposit and withdrawal suspension list':
+      verdict: suspicious
+      note: Venue notices citing signs of a security incident, starting 05:59 UTC
+      mitre: []
+    'bridge-operations.aurelian.internal':
+      verdict: benign
+      note: Normal bridge mint and redemption telemetry endpoint
+      mitre: []
+  alerts:
+  - id: ALT-39100
+    title: One Ethereum wallet receives 139,204 wTAO and 19,049 TAO from the bridge
+    source: Blockchain analytics
+    severity: high
+    entity: BRIDGE-WTAO-01
+    entity_type: host
+    signal: A single wallet takes a large wTAO position and a matching native TAO transfer within minutes
+    evidence:
+    - 04:44 wallet 0x7bace913a4c25f18d6e09b3a1f7c4d2e8b5a6c90 begins receiving bridged wTAO
+    - 139,204 wTAO and 19,049 TAO received over the next two hours
+    - About 139,900 of the 229,157 TAO from the emptied wallets crossed the bridge
+    - About 20,100 TAO left by other routes
+    ground_truth: true_positive
+    attack_type: Cross-chain movement of stolen funds
+    arrival_min: 0
+    recommended_action:
+      action: isolate_host
+      target: BRIDGE-WTAO-01
+    mitre:
+    - T1657
+  - id: ALT-39101
+    title: The same wallet sells the bridged tokens at falling prices for 7,871 ETH
+    source: Blockchain analytics · DEX trade trace
+    severity: critical
+    entity: DEX-WTAO-01
+    entity_type: host
+    signal: The receiving wallet sells wTAO and TAO into ETH in a descending price ladder
+    evidence:
+    - 04:44 sales start near $170 per token, by 06:33 down to $24
+    - 7,871 ETH realised, about $12.36M
+    - Sales continue on Ethereum after the native chain stops producing blocks
+    - Proceeds consolidated in one Ethereum address
+    ground_truth: true_positive
+    attack_type: Dumping stolen bridged tokens for ETH
+    arrival_min: 6
+    recommended_action:
+      action: isolate_host
+      target: DEX-WTAO-01
+    mitre:
+    - T1657
+  - id: ALT-39102
+    title: wTAO trades 77% below native TAO while redemptions queue behind a halted chain
+    source: Market monitoring
+    severity: high
+    entity: DEX-WTAO-01
+    entity_type: host
+    signal: Wrapped TAO diverges sharply from the native asset as bridge redemptions go unpaid
+    evidence:
+    - wTAO falls from $175 at 04:45 to about $40, recovering to $119 by 09:20
+    - Native TAO down 7.3% to $163 over the same window
+    - Every burn from 05:02 UTC onward is unpaid; the 60 largest redemptions show no TAO out
+    - Bridge wallet holds 256,866 TAO and owes 255,692, 139,904 of it from the emptied wallets
+    ground_truth: true_positive
+    attack_type: Bridge redemption stall and wrapped-asset depeg
+    arrival_min: 12
+    recommended_action:
+      action: verify_health
+      target: BRIDGE-WTAO-01
+    mitre:
+    - T1657
+  - id: ALT-39103
+    title: Venues suspend TAO deposits, withdrawals, trading and staking within 80 minutes
+    source: Exchange status feed aggregator
+    severity: high
+    entity: EXCH-SUSP-01
+    entity_type: host
+    signal: Several exchanges stop TAO movement citing signs of a security incident
+    evidence:
+    - 05:59 one Korean venue suspends deposits and withdrawals, trading stays open
+    - 06:05 a second Korean venue follows; four more close transfers by 07:00
+    - A US venue suspends trading and staking and delays deposit and withdrawal processing
+    - No venue gives a reopening time
+    ground_truth: true_positive
+    attack_type: Venue suspension of a compromised asset
+    arrival_min: 18
+    recommended_action:
+      action: verify_health
+      target: EXCH-SUSP-01
+    mitre:
+    - T1657
+  - id: ALT-39104
+    title: 69,161 TAO left in the receiving wallet when block production stopped
+    source: Chain monitor
+    severity: medium
+    entity: CHAIN-MON-01
+    entity_type: host
+    signal: A large balance remains in the collecting wallet because no blocks are being produced
+    evidence:
+    - Last block 9,833,943 at 06:22:48 UTC, 13 minutes after the largest transfer
+    - 69,161 TAO, more than $11M, still in the receiving wallet on the native chain
+    - No transfer possible until block production resumes
+    - Governance pause announced through the project's community channel only
+    ground_truth: true_positive
+    attack_type: Stranded proceeds cut off by the chain halt
+    arrival_min: 26
+    recommended_action:
+      action: isolate_host
+      target: CHAIN-MON-01
+    mitre:
+    - T1657
+  - id: ALT-39105
+    title: Market maker redeems a large wTAO position through the bridge
+    source: Bridge Operations · redemption log
+    severity: low
+    entity: BRIDGE-WTAO-01
+    entity_type: host
+    signal: A large redemption batch was paid out to a known counterparty
+    evidence:
+    - Counterparty is on the bridge's published market-maker list
+    - Redemption paid before 05:02 UTC, when burns stop being settled
+    - Batch matches the counterparty's usual weekly size
+    - No link to the emptied wallets
+    ground_truth: false_positive
+    attack_type: Routine market-maker redemption
+    arrival_min: 34
+    recommended_action:
+      action: verify_health
+      target: BRIDGE-WTAO-01
+    mitre: []
