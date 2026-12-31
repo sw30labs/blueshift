@@ -1,0 +1,206 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on Woolworths Group's December 2026 disclosures (ASX 4, 8, 14, 16 and 31 Dec;
+# Guardian 7 Dec; nine.com.au 16 Dec; NZ Herald 18 Dec): a customer database of about
+# 14 million Australian loyalty members was accessed on 3-4 December, a 93 GB archive
+# of 10.3 million records was advertised for sale at US$100,000-200,000 on 7 December,
+# and a researcher reported the file set on a misconfigured public server on 16 December.
+# Mechanics are kept at the reporting level; the entry vector is undisclosed.
+# Fictional analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-RETAIL-LOYALTY-DATA-FORUM-SALE:
+  id: T-RETAIL-LOYALTY-DATA-FORUM-SALE
+  name: Loyalty-member dataset advertised for sale after the database breach
+  company: Marketrow Grocers
+  profile: 25,000 staff · grocery retail · loyalty platform, e-commerce, M365
+  brief: A criminal-forum seller is advertising a 93 GB archive said to hold 10.3 million loyalty-member records for US$100,000-200,000. The claimed record count matches the member database contained last week. A researcher then reports the same file set on a misconfigured public server.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    LOYALTY-DB-01:
+      owner: Loyalty
+      criticality: critical
+      os: PostgreSQL 17 (managed)
+      services: Member records, points balances, contact details
+    LOYALTY-API-01:
+      owner: Loyalty
+      criticality: high
+      os: Linux (container)
+      services: Loyalty query API used by app, website and store POS
+    ECOM-WEB-03:
+      owner: Digital
+      criticality: high
+      os: Linux (container)
+      services: Online shopping and account portal
+    LEGAL-MR-01:
+      owner: Legal
+      criticality: high
+      os: Windows 11
+      services: Breach response, court filings, notification register
+  users:
+    k.boyne:
+      name: Kim Boyne
+      dept: Data Protection
+      role: Privacy officer
+      mfa: fido2
+      notes: Owns breach notification and the regulator lodgement
+    r.adeyemi:
+      name: Ron Adeyemi
+      dept: Loyalty
+      role: Loyalty data platform lead
+      mfa: fido2
+      notes: Runs the weekly member export to the warehouse
+    s.petrova:
+      name: Sasha Petrova
+      dept: Security
+      role: Threat intelligence analyst
+      mfa: fido2
+      notes: Monitors criminal forums for the group's data
+    l.farquhar:
+      name: Liam Farquhar
+      dept: Legal
+      role: General counsel
+      mfa: fido2
+      notes: Holds the interim injunction application
+  iocs:
+    crackboard.example:
+      verdict: malicious
+      note: Criminal forum where the 10.3 million record archive was advertised
+      mitre:
+      - T1585
+      - T1657
+    203.0.113.77:
+      verdict: malicious
+      note: Address that read member records through the loyalty API before containment
+      mitre:
+      - T1213
+      - T1530
+    python-httpx:
+      verdict: dual-use
+      note: Scripting client seen on the bulk member read; also used by the approved warehouse export
+      mitre:
+      - T1020
+      - T1059.006
+    198.51.100.24:
+      verdict: benign
+      note: Approved data warehouse export host
+      mitre: []
+  alerts:
+  - id: ALT-40000
+    title: Forum listing advertises loyalty dataset at 10.3 million records
+    source: Threat intel · Forum monitoring
+    severity: high
+    entity: crackboard.example
+    entity_type: host
+    signal: Criminal-forum seller advertises a 93 GB archive of loyalty-member records for US$100,000-200,000
+    evidence:
+    - 07:40 AEST — listing by seller "sableco" offers 10.3 million records with email and phone fields
+    - Archive size 93 GB; price US$100,000-200,000; sample file posted in the thread
+    - Claimed record count matches the member database contained on 4 December
+    - Sample rows match the member schema (name, email, phone, date of birth, card number)
+    ground_truth: true_positive
+    attack_type: Stolen customer data offered for sale
+    arrival_min: 10
+    recommended_action:
+      action: verify_health
+      target: LOYALTY-DB-01
+    mitre:
+    - T1657
+    - T1585
+  - id: ALT-40001
+    title: Loyalty query API called by unknown client before containment
+    source: Loyalty API · Access logs
+    severity: high
+    entity: LOYALTY-API-01
+    entity_type: host
+    signal: A single client reads member records far above normal volume before the database was contained
+    evidence:
+    - 03:12-04:40 4 Dec — 41,000 member reads from 203.0.113.77 using python-httpx
+    - Client is not in the API allowlist and has no registered application
+    - Reads span every state and include email, phone and date-of-birth fields
+    - Same address appears in the 4 December containment notes
+    ground_truth: true_positive
+    attack_type: Bulk read of loyalty member records
+    arrival_min: 25
+    recommended_action:
+      action: block_ip
+      target: 203.0.113.77
+    mitre:
+    - T1213
+    - T1530
+    - T1020
+  - id: ALT-40002
+    title: Researcher reports the file set on a misconfigured public server
+    source: External researcher report
+    severity: high
+    entity: public-store.mr-loyalty.example
+    entity_type: host
+    signal: Researcher reports a 100 GB archive, including a staff directory and delivery-address files, on storage open to any browser
+    evidence:
+    - 14:05 — researcher posts that the "entire data package and more" is readable without authentication
+    - Server has been reachable for at least three to four days and holds files beyond the forum sample
+    - Includes delivery addresses, an employee directory and two small subsidiary data sets
+    - Researcher assesses it was left by the same seller as the forum listing
+    ground_truth: true_positive
+    attack_type: Stolen data published on misconfigured storage
+    arrival_min: 240
+    mitre:
+    - T1530
+    - T1567.002
+  - id: ALT-40003
+    title: Same seller handle listed another company's records last month
+    source: Threat intel · Forum monitoring
+    severity: medium
+    entity: sableco
+    entity_type: user
+    signal: The seller handle has prior listings for other Australian breach victims
+    evidence:
+    - Same handle advertised 5 million records of a postal operator for US$15,000 in November
+    - Escrow and crypto-only payment terms; forum feedback history from two prior sales
+    - Listing language matches the November post
+    - No confirmed link between the two victims beyond the handle
+    ground_truth: true_positive
+    attack_type: Broker account linked to prior victim listings
+    arrival_min: 250
+    mitre:
+    - T1585
+    - T1657
+  - id: ALT-40004
+    title: Customers report calls quoting membership number and points balance
+    source: Contact centre · Call logs
+    severity: high
+    entity: contactcentre@marketrow.com
+    entity_type: mailbox
+    signal: Callers impersonating the loyalty team quote membership numbers and point balances to request card details
+    evidence:
+    - 09:20-15:00 — 37 customers report calls in one day, up from none last week
+    - Callers know membership number, tier and points balance
+    - Script asks for card details to "verify a refund"; no remote-access request observed
+    - No call from the group's outbound numbers
+    ground_truth: true_positive
+    attack_type: Impersonation using stolen member data
+    arrival_min: 320
+    mitre:
+    - T1657
+    - T1684
+  - id: ALT-40005
+    title: Weekly member export to the data warehouse
+    source: Loyalty platform · Export audit
+    severity: low
+    entity: r.adeyemi
+    entity_type: user
+    signal: Scripted client exports a large member extract overnight
+    evidence:
+    - 02:00 scheduled export of 2.1 million rows to the reporting warehouse
+    - Source 198.51.100.24, the approved warehouse host
+    - User agent python-httpx, matching the documented export job
+    - Change record CHG-4412 owned by r.adeyemi; no new forum listing after it
+    ground_truth: false_positive
+    attack_type: Scheduled loyalty export
+    arrival_min: 400
+    mitre:
+    - T1530

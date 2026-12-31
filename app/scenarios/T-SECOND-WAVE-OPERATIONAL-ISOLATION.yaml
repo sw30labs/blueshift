@@ -1,0 +1,208 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on Woolworths Group's December 2026 disclosures: on 8 December, four days after
+# the customer database was contained, the group reported potential unauthorised activity
+# across additional systems and isolated them. Online shopping, Everyday Rewards, BIG W
+# and MILKRUN were shut; SAP, Warehouse Management Systems and the core operational cloud
+# environment went offline; staff reported 20+ internal systems unavailable and moved to
+# manual picking, paper temperature logs and personal phones; stores in SE QLD, Adelaide
+# and metro Melbourne reported supply gaps. Mechanics are kept at the reporting level.
+# Fictional analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-SECOND-WAVE-OPERATIONAL-ISOLATION:
+  id: T-SECOND-WAVE-OPERATIONAL-ISOLATION
+  name: Second intrusion into warehouse and store systems, and the isolation that empties the shelves
+  company: Marketrow Grocers
+  profile: 25,000 staff · grocery retail · SAP, warehouse management, store systems, M365
+  brief: Four days after the member database was contained, monitoring shows the intruder in the operational estate - a service account created after the first incident, a warehouse console session from a store workstation, and a distribution-centre share being enumerated. The group isolates the systems, and the picking, transport and stocking that fill shelves stop with them.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    WMS-01:
+      owner: Supply chain IT
+      criticality: critical
+      os: Windows Server 2022
+      services: Warehouse management; picking, replenishment, distribution centre scheduling
+    SAP-ERP-01:
+      owner: Finance and IT
+      criticality: critical
+      os: SUSE Linux (SAP)
+      services: SAP ERP - inventory, purchasing, store replenishment
+    DC-SHARE-01:
+      owner: Distribution
+      criticality: high
+      os: Windows Server 2022
+      services: Distribution centre share - delivery schedules, temperature logs
+    STORE-WS-22:
+      owner: Store operations
+      criticality: medium
+      os: Windows 11
+      services: Store back office - receiving, markdowns, labels, scan-and-go
+  users:
+    svc-wms-batch:
+      name: WMS batch service account
+      dept: IT
+      role: Service account
+      mfa: none
+      notes: Created 7 December; no interactive logins expected
+    t.nguyen:
+      name: Thao Nguyen
+      dept: Supply chain IT
+      role: WMS platform owner
+      mfa: fido2
+      notes: Owns the WMS change calendar
+    store.mgr22:
+      name: Priya Raman
+      dept: Store operations
+      role: Store manager, store 22
+      mfa: push
+      notes: Store back-office workstation owner
+    p.delgado:
+      name: Paulo Delgado
+      dept: Distribution
+      role: Distribution centre manager
+      mfa: fido2
+      notes: Runs the manual picking fallback
+  iocs:
+    svc-wms-batch:
+      verdict: compromised
+      note: Service account created 7 December and added to the warehouse operators group
+      mitre:
+      - T1136
+      - T1078
+    203.0.113.88:
+      verdict: malicious
+      note: Address behind the warehouse console session and the share enumeration
+      mitre:
+      - T1021
+      - T1135
+    dc-share-01.marketrow.local:
+      verdict: suspicious
+      note: Distribution centre share enumerated by the new service account
+      mitre:
+      - T1135
+    198.51.100.31:
+      verdict: benign
+      note: Approved WMS batch host
+      mitre: []
+  alerts:
+  - id: ALT-40100
+    title: Service account created after the first incident added to warehouse operators
+    source: Active Directory · Security log
+    severity: high
+    entity: svc-wms-batch
+    entity_type: user
+    signal: New service account created four days after the member database was contained and added to warehouse operator groups
+    evidence:
+    - 23:40 6 Dec — svc-wms-batch created
+    - 00:05 7 Dec — added to WMS-OPERATORS and the distribution share read group
+    - Creator account was disabled during the first incident response
+    - No change record and no owner listed for the account
+    ground_truth: true_positive
+    attack_type: Persistence after first containment
+    arrival_min: 15
+    recommended_action:
+      action: disable_user
+      target: svc-wms-batch
+    mitre:
+    - T1136
+    - T1098
+    - T1078
+  - id: ALT-40101
+    title: Warehouse management console session from a store workstation
+    source: WMS · Admin console audit
+    severity: critical
+    entity: WMS-01
+    entity_type: host
+    signal: Warehouse console login for svc-wms-batch from a store back-office workstation
+    evidence:
+    - 02:10 session from STORE-WS-22 for svc-wms-batch
+    - Account has no interactive console logins in the previous 90 days
+    - Session opened picking and replenishment screens and changed two delivery schedules
+    - Source address 203.0.113.88; store workstation user is not on shift
+    ground_truth: true_positive
+    attack_type: Lateral movement from store network into warehouse systems
+    arrival_min: 30
+    recommended_action:
+      action: isolate_host
+      target: WMS-01
+    mitre:
+    - T1021
+    - T1078
+    - T1078.002
+  - id: ALT-40102
+    title: Distribution-centre file share enumerated by the same account
+    source: Windows file server · Audit
+    severity: high
+    entity: DC-SHARE-01
+    entity_type: host
+    signal: svc-wms-batch lists store delivery schedules and temperature logs across the share
+    evidence:
+    - 02:14-02:31 — 3,100 file listings across the share
+    - Share not used by this service account before
+    - Same source address 203.0.113.88
+    - Reads stop when the console session ends
+    ground_truth: true_positive
+    attack_type: Collection from distribution share
+    arrival_min: 45
+    recommended_action:
+      action: isolate_host
+      target: DC-SHARE-01
+    mitre:
+    - T1135
+    - T1083
+  - id: ALT-40103
+    title: Group isolates warehouse and store-support systems; picking moves to manual
+    source: Incident bridge · Decision log
+    severity: critical
+    entity: WMS-01
+    entity_type: host
+    signal: WMS, the SAP interface and store-support systems isolated on 8 December; manual picking, paper logs and phone ordering begin
+    evidence:
+    - 09:30 8 Dec — isolation approved for WMS, SAP interfaces and store-support systems
+    - Distribution centres switch to manual order processing; picking lists printed
+    - Store phones out, staff use personal mobiles; hot-food temperatures logged on paper
+    - Online shopping and loyalty services shut for all banners
+    ground_truth: true_positive
+    attack_type: Containment by isolation - operational shutdown
+    arrival_min: 60
+    mitre:
+    - T1489
+    - T1529
+  - id: ALT-40104
+    title: Replenishment orders stop and stores report supply gaps
+    source: Store operations · Daily supply report
+    severity: high
+    entity: SAP-ERP-01
+    entity_type: host
+    signal: Automatic replenishment stops flowing and stores report empty shelves across three states
+    evidence:
+    - 9-13 Dec — stores in SE QLD, Adelaide and metro Melbourne report gaps
+    - All distribution centres open, but sections of some centres affected
+    - Combination of system-driven and manual procedures in use
+    - Group sales down about A$180 million to 13 December
+    ground_truth: true_positive
+    attack_type: Supply-chain disruption from system isolation
+    arrival_min: 180
+    mitre:
+    - T1489
+  - id: ALT-40105
+    title: Planned WMS maintenance window on the change calendar
+    source: Change management · WMS
+    severity: low
+    entity: t.nguyen
+    entity_type: user
+    signal: A WMS outage coincides with a scheduled maintenance window
+    evidence:
+    - CHG-4588 scheduled 9 Dec 01:00-04:00, approved by t.nguyen
+    - Applies to the WMS-01 test instance only
+    - Production console session and the new service account are unaffected
+    - No new accounts or share access during the window
+    ground_truth: false_positive
+    attack_type: Scheduled WMS maintenance
+    arrival_min: 240
+    mitre: []

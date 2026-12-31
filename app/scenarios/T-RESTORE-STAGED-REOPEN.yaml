@@ -1,0 +1,195 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on Woolworths Group's 31 December 2026 ASX update: SAP, Warehouse Management
+# Systems and the core operational cloud environment were operational again about three
+# weeks after the 8 December isolation; the website returned in browse-only form;
+# online shopping in Australia was expected back before the end of January, core retail
+# systems by then, and the broader systems environment during Q3; the H1 financial impact
+# will be reported in February. Mechanics are kept at the reporting level.
+# Fictional analog. Detection and analyst context only.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-RESTORE-STAGED-REOPEN:
+  id: T-RESTORE-STAGED-REOPEN
+  name: Staged restore of SAP, warehouse systems and the storefront with standing access left from the incident
+  company: Marketrow Grocers
+  profile: 25,000 staff · grocery retail · SAP, warehouse management, e-commerce, identity provider
+  brief: Three weeks after the second intrusion, SAP, the warehouse systems and the core cloud environment are back, and the group plans to reopen online shopping before the end of January. Review finds accounts created during the incident still enabled, an integration secret never rotated, and the storefront re-enable queued ahead of the inventory reconciliation.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    SAP-ERP-01:
+      owner: Finance and IT
+      criticality: critical
+      os: SUSE Linux (SAP)
+      services: SAP ERP - inventory, purchasing, store replenishment
+    WMS-01:
+      owner: Supply chain IT
+      criticality: critical
+      os: Windows Server 2022
+      services: Warehouse management; picking, replenishment, distribution centre scheduling
+    ECOM-WEB-03:
+      owner: Digital
+      criticality: high
+      os: Linux (container)
+      services: Online shopping and account portal
+    IDP-MR-01:
+      owner: IT Security
+      criticality: critical
+      os: Identity provider (SaaS)
+      services: Single sign-on, service accounts, group membership
+  users:
+    s.petrova:
+      name: Sasha Petrova
+      dept: Security
+      role: Threat intelligence analyst
+      mfa: fido2
+      notes: Tracks residual access from the incident period
+    t.nguyen:
+      name: Thao Nguyen
+      dept: Supply chain IT
+      role: WMS platform owner
+      mfa: fido2
+      notes: Owns the WMS restore sequence
+    m.hollis:
+      name: Maya Hollis
+      dept: Digital
+      role: Director of e-commerce
+      mfa: fido2
+      notes: Pressing for the storefront re-enable
+    b.okoro:
+      name: Ben Okoro
+      dept: Finance
+      role: Inventory controller
+      mfa: fido2
+      notes: Owns the store inventory reconciliation
+  iocs:
+    svc-pos-sync:
+      verdict: suspicious
+      note: Account created during the isolation period, still enabled with store-support roles
+      mitre:
+      - T1136
+      - T1078
+    sap-wms-integration-key:
+      verdict: suspicious
+      note: SAP-to-WMS integration secret last rotated before the incident
+      mitre:
+      - T1552
+    198.51.100.44:
+      verdict: benign
+      note: Approved batch host for the nightly replenishment job
+      mitre: []
+  alerts:
+  - id: ALT-40200
+    title: Core retail systems restored and storefront re-enable requested
+    source: Incident bridge · Restoration plan
+    severity: high
+    entity: ECOM-WEB-03
+    entity_type: host
+    signal: SAP, WMS and core cloud restored; online shopping re-enable proposed before the end of January
+    evidence:
+    - 31 Dec — SAP, Warehouse Management Systems and core operational cloud infrastructure reported operational
+    - Website returns in browse-only mode; cart and checkout stay disabled
+    - Plan proposes staged e-commerce return in Australia before the end of January
+    - Broader systems environment expected fully restored during Q3; NZ e-commerce has no date
+    ground_truth: true_positive
+    attack_type: Staged restoration under commercial pressure
+    arrival_min: 10
+    recommended_action:
+      action: verify_health
+      target: ECOM-WEB-03
+    mitre: []
+  - id: ALT-40201
+    title: Accounts created during the incident still enabled after restore
+    source: Identity provider · Admin audit
+    severity: high
+    entity: svc-pos-sync
+    entity_type: user
+    signal: Two accounts created during the isolation period remain enabled and hold standing store-support roles
+    evidence:
+    - svc-pos-sync created 9 Dec, during the isolation, and added to the store-support group
+    - No owner recorded and not in the joiner-mover-leaver file
+    - Second account, svc-label-print, created 11 Dec with label printing access
+    - Both authenticate successfully after the restore
+    ground_truth: true_positive
+    attack_type: Standing access from the incident period
+    arrival_min: 40
+    recommended_action:
+      action: disable_user
+      target: svc-pos-sync
+    mitre:
+    - T1078
+    - T1098
+    - T1136
+  - id: ALT-40202
+    title: Integration secret from the isolated period not rotated
+    source: Secrets vault · Rotation report
+    severity: high
+    entity: sap-wms-integration-key
+    entity_type: key
+    signal: The SAP-to-WMS integration secret has not been rotated since before the isolation
+    evidence:
+    - Last rotation 14 Nov; interface re-enabled 30 Dec with the same secret
+    - Owner left the WMS team in October; no rotation ticket raised
+    - Key has read and write on WMS scheduling tables
+    - Not listed in the incident credential-rotation register
+    ground_truth: true_positive
+    attack_type: Unrotated integration credential after incident
+    arrival_min: 55
+    recommended_action:
+      action: rotate_access_key
+      target: sap-wms-integration-key
+    mitre:
+    - T1552
+    - T1078
+  - id: ALT-40203
+    title: Website browse restored while ordering stays disabled
+    source: eCommerce · Feature flags
+    severity: medium
+    entity: ECOM-WEB-03
+    entity_type: host
+    signal: Product and price browsing enabled from 31 December with ordering still off
+    evidence:
+    - Browse, prices and specials enabled; cart and checkout remain disabled
+    - On-demand delivery resumes through a partner marketplace and a limited own-fleet pilot
+    - New Zealand e-commerce remains off with no date
+    - Change record covers browse only; no checkout flag change
+    ground_truth: true_positive
+    attack_type: Partial service restore
+    arrival_min: 70
+    mitre: []
+  - id: ALT-40204
+    title: Inventory reconciliation incomplete when re-enable was requested
+    source: Finance · Inventory control
+    severity: medium
+    entity: SAP-ERP-01
+    entity_type: host
+    signal: Store inventory and markdown data are still reconciling while the storefront re-enable is queued
+    evidence:
+    - Inventory management described as progressively improving; no reconciliation sign-off attached
+    - Core retail systems expected operational by the end of January; broader environment during Q3
+    - Store markdown and label data restored from a point-in-time copy taken during the isolation
+    - Re-enable request from Digital carries no finance approval
+    ground_truth: true_positive
+    attack_type: Data integrity risk during staged restore
+    arrival_min: 90
+    mitre: []
+  - id: ALT-40205
+    title: Nightly replenishment batch after restore
+    source: SAP · Job log
+    severity: low
+    entity: 198.51.100.44
+    entity_type: host
+    signal: Large overnight replenishment batch runs from the approved batch host
+    evidence:
+    - 02:00 scheduled replenishment batch for 1,100 stores
+    - Source 198.51.100.44, the approved batch host
+    - Volumes consistent with the pre-incident baseline
+    - No new accounts or integration changes in the same window
+    ground_truth: false_positive
+    attack_type: Scheduled replenishment batch
+    arrival_min: 120
+    mitre: []
