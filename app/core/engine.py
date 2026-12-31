@@ -12,6 +12,7 @@ import os
 import re
 import sys
 import time
+import uuid
 from typing import Any, TypedDict
 
 from langchain.agents.middleware import AgentMiddleware
@@ -26,7 +27,7 @@ from deepagents import create_deep_agent
 
 from .. import mitre
 from ..knowledge import kb
-from . import store
+from . import store, tracing
 from ..prompts import ROLE_PROMPTS, SUBAGENT_PROMPTS, report_prompt, task_prompt
 from ..runbooks import (
     ALLOWED_ACTIONS,
@@ -213,6 +214,7 @@ class Engine:
         self._approval_event = None
         self._approval_result = None
         self.run_id = None
+        self._trace_session = None
         self.kind = "shift"
         self.feed_event("SYS", "SYS", f"Shift A ready · {self.scenario['company']} · threat level {self.scenario['threat_level']} · "
                                      f"{len(self._pending)} alerts queued for the day", "system")
@@ -713,7 +715,11 @@ class Engine:
         try:
             res = await agent.ainvoke(
                 {"messages": [{"role": "user", "content": prompt}]},
-                config={"recursion_limit": 30},
+                config=self._traced(
+                    {"recursion_limit": 30},
+                    f"blueshift-agent-{role}",
+                    {"agent_role": role, **self._case_metadata(case)},
+                ),
             )
             msgs = res.get("messages", [])
             rejected = set(case.get("_rejected_call_ids") or [])
@@ -1057,7 +1063,37 @@ class Engine:
 
     # ------------------------------------------------------------------ run loop
     def _graph_config(self, case: dict, token: int) -> dict:
-        return {"configurable": {"thread_id": f"run-{token}-{case['id']}"}, "recursion_limit": 80}
+        cfg = {"configurable": {"thread_id": f"run-{token}-{case['id']}"}, "recursion_limit": 80}
+        return self._traced(cfg, "blueshift-case", self._case_metadata(case))
+
+    @staticmethod
+    def _case_metadata(case: dict) -> dict:
+        return {
+            "case_id": str(case["id"]),
+            "alert_id": str(case.get("alert_id", "")),
+            "case_severity": str(case.get("severity", "")),
+            "playbook_id": str(case.get("playbook_id", "")),
+        }
+
+    def _traced(self, config: dict, name: str, metadata: dict) -> dict:
+        session = self.run_id
+        if not session:
+            if not getattr(self, "_trace_session", None):
+                self._trace_session = f"blueshift-{uuid.uuid4().hex}"
+            session = self._trace_session
+        extra = {
+            "blueshift_run_id": session,
+            "scenario_id": self.scenario_id,
+            "scenario_name": str(self.scenario.get("name", "")),
+            "run_kind": self.kind,
+            "approval_mode": self.approval_mode,
+            "model": MODEL,
+            **metadata,
+        }
+        return tracing.traced_config(
+            config, name=name, metadata=extra, session_id=session,
+            tags=["blueshift", f"scenario:{self.scenario_id}", f"kind:{self.kind}"],
+        )
 
     @staticmethod
     def _interrupted(result: Any) -> bool:
@@ -1149,6 +1185,15 @@ class Engine:
 
     async def run(self, scenario_id: str | None = None, approval_mode: str = "human",
                   kind: str = "shift", persist: bool = True):
+        try:
+            return await self._run(scenario_id, approval_mode, kind, persist)
+        finally:
+            if tracing.active():
+                # flush without blocking the event loop; also covers cancellation
+                await asyncio.to_thread(tracing.flush)
+
+    async def _run(self, scenario_id: str | None = None, approval_mode: str = "human",
+                   kind: str = "shift", persist: bool = True):
         self.run_token += 1
         token = self.run_token
         self.reset(scenario_id or self.scenario_id, emit=False)
@@ -1372,7 +1417,12 @@ class Engine:
             cases_text="\n".join(cases_txt),
         )
         try:
-            res = await self.llm.ainvoke([{"role": "user", "content": prompt}])
+            messages = [{"role": "user", "content": prompt}]
+            report_cfg = self._traced({}, "blueshift-after-action-review", {})
+            if report_cfg:
+                res = await self.llm.ainvoke(messages, config=report_cfg)
+            else:
+                res = await self.llm.ainvoke(messages)
             data = _extract_json(_text(res.content))
             parsed = LLMReportOutput.model_validate(data)
             return {
