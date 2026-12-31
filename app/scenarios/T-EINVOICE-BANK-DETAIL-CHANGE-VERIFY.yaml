@@ -1,0 +1,202 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the invoice-fraud follow-on warned of after the 15-21 December 2026
+# Basware e-invoicing platform breach: supplier bank details and invoice numbers,
+# amounts and payment terms were in the exposed data set, and customers warned
+# suppliers to verify any request to change payment details (some dating the
+# window to 18 December). Fictional manufacturer analog. Detection and analyst
+# context only — no exploit, payload, or reproduction procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-EINVOICE-BANK-DETAIL-CHANGE-VERIFY:
+  id: T-EINVOICE-BANK-DETAIL-CHANGE-VERIFY
+  name: Invoice redirection request quoting a genuine invoice number and amount
+  company: Nordmark Industri
+  profile: 2,900 staff · Swedish manufacturer · AP shared-service desk, supplier master, invoice register, corporate bank portal, email gateway, SOC
+  brief: A supplier writes to the AP inbox asking to change its bank details. The request quotes a real invoice number, the matching amount and a purchase-order reference, and the new account is in another country. A supplier master record has already been changed from a lookalike domain, and the number in the request signature block is not the one on file.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    AP-WS-04:
+      owner: Finance Shared Services
+      criticality: high
+      os: Windows 11 24H2
+      services: AP invoice queue, supplier correspondence, call-back log
+    ERP-FIN-02:
+      owner: Finance Systems
+      criticality: critical
+      os: RHEL 9
+      services: Supplier master, invoice register, payment proposal
+    MAIL-GW-01:
+      owner: IT Security
+      criticality: high
+      os: RHEL 9
+      services: Email gateway, DMARC and domain reputation
+    BANK-PORTAL-02:
+      owner: Treasury
+      criticality: critical
+      os: Windows 11 24H2
+      services: Corporate bank portal, beneficiary maintenance, payment release
+    SOC-SIEM-01:
+      owner: Security
+      criticality: high
+      os: Ubuntu 24.04
+      services: Mail and ERP audit correlation, supplier master change monitor
+  users:
+    e.lindqvist:
+      name: Emma Lindqvist
+      dept: Finance Shared Services
+      role: AP clerk
+      mfa: push
+      notes: Opened the change request; called the number in the signature block
+    k.nystrom:
+      name: Karl Nystrom
+      dept: Treasury
+      role: Treasury analyst
+      mfa: fido2
+      notes: Holds payment release; put the proposal on hold
+    a.berg:
+      name: Anna Berg
+      dept: Finance Systems
+      role: Supplier master data owner
+      mfa: fido2
+      notes: Owns dual control on bank-detail changes
+    j.sundberg:
+      name: Johan Sundberg
+      dept: Security
+      role: SOC analyst
+      mfa: push
+      notes: Watching for further invoice-redirection attempts
+    svc-ap-inbound:
+      name: AP Inbound Mail Service Account
+      dept: IT
+      role: Service account
+      mfa: none
+      notes: Reads the AP inbox and writes supplier correspondence to the ERP
+  iocs:
+    nordmark-supplier.example:
+      verdict: malicious
+      note: Lookalike domain used for the change request; one character from the registered supplier domain, registered 2 days ago
+      mitre:
+      - T1585.002
+      - T1660
+    GB29 NWBK 6016 1331 9268 19:
+      verdict: suspicious
+      note: New beneficiary IBAN on the change request; holder name matches the real supplier
+      mitre:
+      - T1657
+    +46 70 000 00 00:
+      verdict: suspicious
+      note: Number printed in the request signature block; not the supplier contact in the master record
+      mitre:
+      - T1660
+    invoicing.nordmark-industri.example:
+      verdict: benign
+      note: Official AP contact domain published to suppliers
+      mitre: []
+  alerts:
+  - id: ALT-39400
+    title: Bank-detail change request quotes a real invoice number and amount
+    source: Email Gateway
+    severity: high
+    entity: ap@nordmark-industri.example
+    entity_type: mailbox
+    signal: Supplier asks to change bank details, citing a live invoice number, matching amount and PO reference
+    evidence:
+    - 08:12 request cites invoice 4471-88213 for EUR 184,600 and PO 88-20441, both matching the register
+    - New account is in another country; sender domain differs by one character from the registered supplier domain
+    - SPF softfail; domain registered 2 days ago; reply-to is a free-mail address
+    - Body copies the supplier's real invoice footer and payment terms
+    ground_truth: true_positive
+    attack_type: Invoice redirection request using genuine invoice data
+    arrival_min: 0
+    recommended_action:
+      action: quarantine_email
+      target: ap@nordmark-industri.example
+    mitre:
+    - T1660
+    - T1585.002
+  - id: ALT-39401
+    title: Supplier master record changed from a lookalike domain
+    source: ERP audit · ERP-FIN-02
+    severity: high
+    entity: ERP-FIN-02
+    entity_type: host
+    signal: Supplier bank details updated after an email request from a domain that is not the registered one
+    evidence:
+    - 08:21 a.berg's queue shows the supplier's IBAN changed to GB29 NWBK 6016 1331 9268 19 with one approval
+    - Change reason field reads 'supplier email 08:12'; no call-back reference recorded
+    - Second approval was the AP clerk, not the master-data owner
+    - The supplier's registered contact has not been reached on the number on file
+    ground_truth: true_positive
+    attack_type: Supplier master bank-detail change from a lookalike domain
+    arrival_min: 9
+    recommended_action:
+      action: isolate_host
+      target: AP-WS-04
+    mitre:
+    - T1657
+    - T1565.001
+  - id: ALT-39402
+    title: Call-back verification reached a number supplied in the request email
+    source: AP desk · ops call
+    severity: medium
+    entity: e.lindqvist
+    entity_type: user
+    signal: Clerk called the number in the request signature; the registered contact confirms no change
+    evidence:
+    - 08:26 e.lindqvist called the number printed in the request; it answered as the supplier's finance desk
+    - The number is not in the supplier master; the registered contact was reached separately and denied any bank change
+    - Registered contact confirmed the invoice number and amount are genuine but the new account is not theirs
+    - Clerk flagged the request before the payment proposal was released
+    ground_truth: true_positive
+    attack_type: Call-back to an attacker-supplied number on a bank-detail change
+    arrival_min: 17
+    recommended_action:
+      action: quarantine_email
+      target: ap@nordmark-industri.example
+    mitre:
+    - T1660
+  - id: ALT-39403
+    title: Invoice already paid in November re-presented with new bank details
+    source: Invoice register · ERP-FIN-02
+    severity: critical
+    entity: ERP-FIN-02
+    entity_type: host
+    signal: Paid invoice number re-enters the payment proposal against a different beneficiary account
+    evidence:
+    - 08:38 invoice 4471-88213 was paid on 27 November to the registered IBAN; a second copy now sits in the proposal
+    - Second copy carries the same amount and PO reference with the new IBAN and a new invoice date
+    - Payment proposal 2026-12-W52 holds EUR 412,000 across 6 invoices with unverified bank-detail changes
+    - k.nystrom put the proposal on hold; no payment released
+    ground_truth: true_positive
+    attack_type: Re-presented paid invoice with redirected bank details
+    arrival_min: 26
+    recommended_action:
+      action: isolate_host
+      target: ERP-FIN-02
+    mitre:
+    - T1657
+    - T1565.001
+  - id: ALT-39404
+    title: Another supplier confirms a bank-detail change after a merger
+    source: AP desk · ops call
+    severity: low
+    entity: ap@nordmark-industri.example
+    entity_type: mailbox
+    signal: Supplier notifies a bank-detail change
+    evidence:
+    - 09:02 supplier wrote from its registered domain about a change following a merger
+    - Verified on the registered number; merger documentation on file; change approved through dual control
+    - No invoice re-presentation and no lookalike domain involved
+    - a.berg closed the change request with a call-back reference
+    ground_truth: false_positive
+    attack_type: Verified supplier bank-detail change
+    arrival_min: 40
+    recommended_action:
+      action: verify_health
+      target: AP-WS-04
+    mitre: []

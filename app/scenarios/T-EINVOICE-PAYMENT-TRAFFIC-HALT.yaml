@@ -1,0 +1,208 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the payment-traffic suspension in the 15-21 December 2026 Basware
+# e-invoicing platform breach: the vendor halted payment traffic on discovery and
+# restored it two days later, a customer suspended and then restored its Peppol
+# e-invoice sending, and other customers' purchase-invoice systems were still
+# unavailable at year-end close. Fictional public-sector shared-service analog.
+# Detection and analyst context only — no exploit, payload, or reproduction procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-EINVOICE-PAYMENT-TRAFFIC-HALT:
+  id: T-EINVOICE-PAYMENT-TRAFFIC-HALT
+  name: E-invoice flow offline at year-end close and duplicate-payment hazard on restore
+  company: Aurora Municipal Services
+  profile: 1,800 staff · Finnish municipal shared-service finance · Peppol access point connector, AP invoice queue, payment proposals, year-end close desk, email gateway
+  brief: The e-invoice provider has suspended payment traffic after an intrusion. Peppol dispatch and supplier-invoice ingest are down, queued invoices are past due, and staff have started re-keying invoices that were already queued at the vendor. A notice in the organisation's name is circulating to suppliers from a lookalike domain. Close is in four days.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    EINV-CONN-01:
+      owner: Integration
+      criticality: critical
+      os: RHEL 9
+      services: Peppol access point connector, supplier invoice ingest, e-invoice dispatch
+    AP-QUEUE-02:
+      owner: Finance Shared Services
+      criticality: high
+      os: Windows 11 24H2
+      services: AP invoice queue, due-date monitor, manual re-key log
+    PAY-RUN-01:
+      owner: Payments
+      criticality: critical
+      os: RHEL 9
+      services: Payment proposal builder, duplicate detection, payment release
+    CLOSE-WS-03:
+      owner: Finance
+      criticality: high
+      os: Windows 11 24H2
+      services: Year-end close pack, accruals, manual payment schedule
+    NOTICE-WS-01:
+      owner: Communications
+      criticality: medium
+      os: Windows 11 24H2
+      services: Supplier notice desk, out-of-band verification guidance
+  users:
+    h.makinen:
+      name: Hanna Makinen
+      dept: Finance Shared Services
+      role: AP queue lead
+      mfa: push
+      notes: Started the manual re-key list; holds the duplicate check
+    p.rautiainen:
+      name: Pekka Rautiainen
+      dept: Payments
+      role: Payments duty officer
+      mfa: fido2
+      notes: Holds payment release; froze the proposal after the re-key
+    l.virtanen:
+      name: Leena Virtanen
+      dept: Finance
+      role: Year-end close lead
+      mfa: push
+      notes: Owns the close calendar; needs a decision on late invoices
+    o.salmi:
+      name: Outi Salmi
+      dept: Communications
+      role: Supplier notice lead
+      mfa: push
+      notes: Issued the do-not-rekey and verify-by-phone guidance
+    j.heikkinen:
+      name: Jari Heikkinen
+      dept: Integration
+      role: Integration engineer
+      mfa: fido2
+      notes: Watching the connector and the vendor's restore notices
+    svc-einvoice-conn:
+      name: E-Invoice Connector Service Account
+      dept: Integration
+      role: Service account
+      mfa: none
+      notes: Peppol connector credentials, valid until explicit revoke after the vendor cut
+  iocs:
+    aurora-services-reconnect.example:
+      verdict: malicious
+      note: Lookalike domain sending payment-detail change notices in the organisation's name; registered 2 days ago
+      mitre:
+      - T1660
+      - T1585.002
+    FI21 1234 5600 0007 85:
+      verdict: suspicious
+      note: New beneficiary IBAN quoted on the lookalike notices alongside real purchase-order numbers
+      mitre:
+      - T1657
+    FI49 5000 1520 0930 11:
+      verdict: benign
+      note: Registered connector counterparty for the e-invoice provider; traffic suspended at the vendor
+      mitre: []
+    10.60.8.21:
+      verdict: benign
+      note: EINV-CONN-01 internal address
+      mitre: []
+  alerts:
+  - id: ALT-39500
+    title: E-invoice connector offline after the provider suspends payment traffic
+    source: Integration monitor
+    severity: high
+    entity: EINV-CONN-01
+    entity_type: host
+    signal: Peppol dispatch and supplier-invoice ingest down after the vendor halted payment traffic
+    evidence:
+    - 06:10 EINV-CONN-01 dispatch and ingest return 503; vendor notice cites an intrusion and suspended payment traffic
+    - 1,240 supplier invoices received since the cut are held at the connector and have not entered the queue
+    - Vendor gave no restore time; one peer organisation restored its own flow after two days
+    - Own systems are not compromised; the cut is on the vendor path
+    ground_truth: true_positive
+    attack_type: Vendor payment-traffic suspension takes the e-invoice flow offline
+    arrival_min: 0
+    recommended_action:
+      action: verify_health
+      target: EINV-CONN-01
+    mitre:
+    - T1489
+    - T1199
+  - id: ALT-39501
+    title: Queued supplier invoices pass their due date at year-end close
+    source: AP queue audit · AP-QUEUE-02
+    severity: high
+    entity: AP-QUEUE-02
+    entity_type: host
+    signal: Invoices held by the outage pass due date while close is open
+    evidence:
+    - 06:24 AP-QUEUE-02 shows 318 invoices past due; 3,100 invoices and EUR 6.2M in the held queue
+    - 41 invoices are in the year-end accrual list; late-payment interest may apply to municipal suppliers
+    - Vendor cannot confirm when payment traffic resumes; close is in four days
+    - l.virtanen opened a manual payment schedule as a fallback
+    ground_truth: true_positive
+    attack_type: Queued invoices past due during a vendor outage at close
+    arrival_min: 14
+    recommended_action:
+      action: verify_health
+      target: AP-QUEUE-02
+    mitre:
+    - T1489
+  - id: ALT-39502
+    title: Staff re-keyed invoices that were already queued at the vendor
+    source: Payments ops · PAY-RUN-01
+    severity: high
+    entity: PAY-RUN-01
+    entity_type: host
+    signal: Re-keyed invoices enter the payment proposal while the vendor queue still holds them
+    evidence:
+    - 06:37 PAY-RUN-01 shows 63 invoices re-keyed by hand since the outage; 11 invoice numbers match the held vendor queue
+    - Duplicate detection held 47; the remainder carry no vendor reference
+    - Manual re-key log sits on AP-QUEUE-02 and does not reconcile with the held queue
+    - p.rautiainen froze the payment proposal; notice N-1203 told staff not to re-key
+    ground_truth: true_positive
+    attack_type: Duplicate-payment hazard on restore of a suspended e-invoice flow
+    arrival_min: 27
+    recommended_action:
+      action: isolate_host
+      target: PAY-RUN-01
+    mitre:
+    - T1657
+    - T1489
+  - id: ALT-39503
+    title: Payment-detail change notice sent to suppliers in the organisation's name
+    source: Email Gateway
+    severity: medium
+    entity: notice@aurora-services.example
+    entity_type: mailbox
+    signal: Suppliers receive a bank-detail change notice attributed to the organisation
+    evidence:
+    - '07:02 From: billing@aurora-services-reconnect.example SPF fail, domain registered 2 days ago'
+    - Body quotes three real purchase-order numbers and the annual framework amount
+    - Asks suppliers to send a confirmation of new bank details to a free-mail reply-to
+    - o.salmi confirmed the organisation never asks suppliers to confirm bank details by email
+    ground_truth: true_positive
+    attack_type: Impersonation of the organisation to suppliers after a vendor breach
+    arrival_min: 38
+    recommended_action:
+      action: quarantine_email
+      target: notice@aurora-services.example
+    mitre:
+    - T1660
+    - T1585.002
+    - T1657
+  - id: ALT-39504
+    title: Connector restore notice arrives from the vendor's official domain
+    source: Email Gateway
+    severity: low
+    entity: ap@aurora-services.example
+    entity_type: mailbox
+    signal: Vendor announces a restore window for payment traffic
+    evidence:
+    - 07:18 sender domain matches the vendor's registered domain; DKIM and DMARC pass
+    - Notice matches the contact recorded by the notice desk; no credential entry or payment change requested
+    - j.heikkinen scheduled the connector restart inside the announced window
+    - No links, no attachments beyond the notice PDF
+    ground_truth: false_positive
+    attack_type: Genuine vendor restore notice
+    arrival_min: 52
+    recommended_action:
+      action: verify_health
+      target: EINV-CONN-01
+    mitre: []

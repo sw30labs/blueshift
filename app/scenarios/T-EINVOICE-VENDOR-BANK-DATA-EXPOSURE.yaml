@@ -1,0 +1,213 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the 15-21 December 2026 Basware e-invoicing platform breach:
+# unauthorised access to customer data in an accounts-payable / e-invoicing
+# platform, with supplier master data, bank account details, invoice and
+# purchase-order records in scope; payment traffic suspended 21-23 December.
+# Fictional platform-operator analog. Detection and analyst context only — no
+# exploit, payload, or reproduction procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-EINVOICE-VENDOR-BANK-DATA-EXPOSURE:
+  id: T-EINVOICE-VENDOR-BANK-DATA-EXPOSURE
+  name: E-invoicing platform intrusion exposes supplier bank details across customer tenants
+  company: Pohjavirta E-Invoicing
+  profile: 900 staff · Finnish accounts-payable and e-invoicing platform · 6,500+ customer organisations, Peppol access point, supplier master, invoice and purchase-order archive, tenant API, payment-traffic scheduler, incident bridge
+  brief: Late on a Monday the incident bridge confirms an outside party reached customer data in the platform. The exposure-scope query returns supplier IBANs, invoice and purchase-order records across customer tenants. Bank-detail change requests queued since the intrusion window cannot be attributed. Payment traffic is suspended and the e-invoice dispatch queue is backing up.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    EINV-CORE-01:
+      owner: Platform Engineering
+      criticality: critical
+      os: RHEL 9
+      services: Invoice ingestion, supplier master, Peppol access point
+    EINV-DB-02:
+      owner: Platform Engineering
+      criticality: critical
+      os: PostgreSQL 16
+      services: Supplier register, invoice archive, purchase-order store
+    TENANT-API-01:
+      owner: Platform Engineering
+      criticality: critical
+      os: RHEL 9
+      services: Customer tenant API, bank-detail change feed
+    PAY-TRAFFIC-GW:
+      owner: Payments
+      criticality: critical
+      os: RHEL 9
+      services: Payment-traffic scheduler, e-invoice dispatch queue
+    NOTICE-DESK-03:
+      owner: Customer Operations
+      criticality: medium
+      os: Windows 11 24H2
+      services: Customer notice desk, regulator filing tracker
+    SOC-SIEM-01:
+      owner: Security
+      criticality: high
+      os: Ubuntu 24.04
+      services: Audit correlation, exposure-scope dashboard
+  users:
+    s.aalto:
+      name: Sanna Aalto
+      dept: Security
+      role: Security lead
+      mfa: fido2
+      notes: Owns the incident bridge and the exposure-scope decision
+    m.korhonen:
+      name: Mikko Korhonen
+      dept: Platform Engineering
+      role: Platform duty engineer
+      mfa: fido2
+      notes: Ran the tenant-environment check; holds the affected-tenant list
+    a.virtanen:
+      name: Aino Virtanen
+      dept: Legal and Privacy
+      role: Data protection officer
+      mfa: push
+      notes: Filing list to the Data Protection Ombudsman still incomplete
+    j.laine:
+      name: Jussi Laine
+      dept: Customer Operations
+      role: Notice-desk lead
+      mfa: push
+      notes: Drafted the customer notice; warned tenants about fake invoices
+    t.nieminen:
+      name: Tiina Nieminen
+      dept: Payments
+      role: Payments duty officer
+      mfa: push
+      notes: Suspended payment traffic on discovery; watching the dispatch queue
+    svc-peppol-dispatch:
+      name: Peppol Dispatch Service Account
+      dept: Platform Engineering
+      role: Service account
+      mfa: none
+      notes: Trusted-integration credentials for payment-traffic scheduling and e-invoice dispatch
+  iocs:
+    203.0.113.44:
+      verdict: suspicious
+      note: Address that pulled supplier-register rows through the tenant API outside the documented integration window
+      mitre:
+      - T1213
+      - T1530
+    DE89 3704 0044 0532 0130 00:
+      verdict: suspicious
+      note: Example beneficiary IBAN appearing on bank-detail change requests queued since 15 December
+      mitre:
+      - T1657
+    peppol-dispatch.pohjavirta.example:
+      verdict: benign
+      note: Documented e-invoice dispatch endpoint; suspended during the incident
+      mitre: []
+    10.20.4.11:
+      verdict: benign
+      note: EINV-DB-02 internal address
+      mitre: []
+  alerts:
+  - id: ALT-39300
+    title: Incident bridge confirms unauthorised access to customer data in the e-invoicing platform
+    source: Vendor advisory · incident bridge
+    severity: critical
+    entity: EINV-CORE-01
+    entity_type: host
+    signal: Outside party reached customer tenant data; vector and scope not yet established
+    evidence:
+    - 21:40 s.aalto opened the incident bridge after the platform team confirmed unauthorised access to customer data
+    - 'Vendor statement: intrusion began on 15 December; affected systems taken offline on discovery'
+    - Tenants confirmed affected so far include a construction group, a city, a state forestry enterprise and a bank's invoicing arm
+    - No entry vector, vulnerability class or attacker claim is on record; access is said to be revoked
+    ground_truth: true_positive
+    attack_type: Third-party e-invoicing platform intrusion
+    arrival_min: 0
+    recommended_action:
+      action: rotate_access_key
+      target: svc-peppol-dispatch
+    mitre:
+    - T1199
+    - T1213
+  - id: ALT-39301
+    title: Exposure-scope query returns supplier IBANs, invoice and purchase-order records across tenants
+    source: Data-scope query · EINV-DB-02
+    severity: high
+    entity: EINV-DB-02
+    entity_type: host
+    signal: Supplier bank details and invoice records sit inside the affected data set for more than one tenant
+    evidence:
+    - 21:52 scope query on EINV-DB-02 returned supplier identification, tax IDs, addresses, emails and bank account information
+    - Invoice numbers, dates, amounts, supplier codes, bank account details and payment messages are in the same result set
+    - Purchase-order numbers, dates, amounts and buyer names are present; user records of tenant employees are also in scope
+    - One tenant has told the platform that data was copied; another says exposure is possible but not confirmed
+    ground_truth: true_positive
+    attack_type: Supplier bank-detail and invoice record exposure at the vendor
+    arrival_min: 12
+    recommended_action:
+      action: isolate_host
+      target: EINV-DB-02
+    mitre:
+    - T1213
+    - T1530
+  - id: ALT-39302
+    title: Bank-detail change requests queued since the intrusion window cannot be attributed
+    source: Tenant API audit · TENANT-API-01
+    severity: high
+    entity: TENANT-API-01
+    entity_type: host
+    signal: Change requests received between 15 and 21 December exceed baseline and cannot be tied to a supplier confirmation
+    evidence:
+    - 22:04 TENANT-API-01 shows 31 supplier bank-detail change requests between 15 and 21 December against a baseline of 4
+    - 9 requests carry an IBAN in a country where the supplier has no registered presence
+    - Source 203.0.113.44 pulled supplier-register rows outside the documented integration window
+    - Change feed is frozen; tenants are asked to hold every bank-detail change until re-verified on a registered number
+    ground_truth: true_positive
+    attack_type: Unattributable supplier bank-detail change queue after vendor intrusion
+    arrival_min: 21
+    recommended_action:
+      action: block_ip
+      target: 203.0.113.44
+    mitre:
+    - T1657
+    - T1565.001
+  - id: ALT-39303
+    title: Payment traffic suspended and e-invoice dispatch queue backing up
+    source: Payments ops · PAY-TRAFFIC-GW
+    severity: critical
+    entity: PAY-TRAFFIC-GW
+    entity_type: host
+    signal: Payment traffic suspended while exposure is scoped; e-invoice dispatch queue grows past due dates
+    evidence:
+    - 22:16 PAY-TRAFFIC-GW stopped payment traffic on discovery; restored for the first tenant on 23 December
+    - Dispatch queue holds 41,000 e-invoices; 3,100 are past their due date
+    - Tenants have cut their own connections; one city's supplier-invoice system is still unavailable
+    - No estimate for full restoration; some tenants are re-keying invoices by hand
+    ground_truth: true_positive
+    attack_type: Vendor payment-traffic suspension during exposure scoping
+    arrival_min: 33
+    recommended_action:
+      action: verify_health
+      target: PAY-TRAFFIC-GW
+    mitre:
+    - T1489
+    - T1199
+  - id: ALT-39304
+    title: Large invoice-archive download from a customer tenant
+    source: Tenant API audit · TENANT-API-01
+    severity: low
+    entity: EINV-DB-02
+    entity_type: host
+    signal: Bulk invoice-archive pull by a tenant administrator
+    evidence:
+    - 23:10 tenant administrator downloaded 14 months of invoice archive from the declared office address
+    - Scheduled year-end export on the tenant's change calendar; MFA approved
+    - Export excludes supplier-register bank columns; no change-feed write in the session
+    - Tenant confirmed the export to the notice desk
+    ground_truth: false_positive
+    attack_type: Approved year-end invoice archive export
+    arrival_min: 48
+    recommended_action:
+      action: verify_health
+      target: EINV-DB-02
+    mitre: []
