@@ -69,6 +69,20 @@ BLUESHIFT_MODEL=qwen3:14b ./run.sh
 
 If the model fails or times out, each step falls back to a deterministic playbook decision so the shift never dies.
 
+## Langfuse tracing (optional)
+
+Set all three of these in the environment or in the repo-root `.env` to send traces to a Langfuse server:
+
+- `LANGFUSE_PUBLIC_KEY` — project public key
+- `LANGFUSE_SECRET_KEY` — project secret key
+- `LANGFUSE_BASE_URL` — server URL, e.g. `http://localhost:3100` (`LANGFUSE_HOST` is accepted as an older alias)
+
+If any of them is missing, tracing is off and the simulator runs as before. Set `LANGFUSE_TRACING_ENABLED=false`
+to turn it off while keeping the other variables. Each case is traced with its LangGraph steps, role agents,
+model calls and tools; the after-action review is traced separately. Traces from one shift share a session
+(the run ID) and carry the run, scenario and case as metadata and tags. Traces include prompts and tool
+results, so only point this at a Langfuse server you trust with that data.
+
 ## How it is built
 
 ### LangGraph process graph (per case)
