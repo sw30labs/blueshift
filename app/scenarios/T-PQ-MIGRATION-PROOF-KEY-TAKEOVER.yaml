@@ -1,0 +1,246 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the 30 December 2026 Bittensor (TAO) key-migration takeover, Stages 2-3:
+# six long-dormant coldkeys were bound to one attacker-controlled post-quantum key
+# through migration calls that carried no signature, accepted on a zero-knowledge
+# proof instead. Five were unstaked and emptied within two hours (reported 229,157
+# TAO, about $37-39M); a sixth still holds 20,371 TAO staked with the new key
+# attached. The proof verifier the live runtime pinned was a version an upstream
+# critical advisory said can accept forged proofs. Fictional network-foundation
+# analog. Detection and analyst context only — no proof, key or migration procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-PQ-MIGRATION-PROOF-KEY-TAKEOVER:
+  id: T-PQ-MIGRATION-PROOF-KEY-TAKEOVER
+  name: Signature-less key migration binds dormant wallets to one new key
+  company: Aurelian Tensor Network
+  profile: 58 staff foundation · decentralized AI network · 11.9M TAO supply, 300+ subnets, consensus runtime upgrades, zero-knowledge proof verifier, Ethereum wTAO bridge, on-chain monitoring, blockchain analytics
+  brief: Early morning. Six long-dormant coldkeys are each bound to the same new post-quantum key by migration calls that carry no signature. Five are unstaked and emptied within two hours. A sixth still holds 20,371 TAO staked with the new key attached. The proof verifier the live runtime pins is a version an upstream critical advisory says can accept forged proofs.
+  threat_level: CRITICAL
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    CHAIN-MON-01:
+      owner: Protocol Security
+      criticality: critical
+      os: Ubuntu 24.04
+      services: Chain monitoring, migration-call detection, block-production alerting
+    VERIFIER-ZK-01:
+      owner: Protocol Engineering
+      criticality: critical
+      os: Consensus runtime v604
+      services: Zero-knowledge proof verification, receipt acceptance
+    RUNTIME-REL-01:
+      owner: Protocol Engineering
+      criticality: high
+      os: GitHub Actions release pipeline
+      services: Runtime release, dependency pinning
+    COLDKEY-5G6X:
+      owner: External holder
+      criticality: critical
+      os: Coldkey with ML-DSA migration key
+      services: 34,143 TAO staked, no outbound transaction in over a year
+    COLDKEY-5GYR:
+      owner: External holder
+      criticality: critical
+      os: Coldkey with ML-DSA migration key
+      services: 25,253 TAO staked, dormant
+    COLDKEY-5FQ7:
+      owner: External holder
+      criticality: critical
+      os: Coldkey with ML-DSA migration key
+      services: 108,064 TAO staked, first outbound transaction ever
+    COLDKEY-5GYL:
+      owner: External holder
+      criticality: high
+      os: Coldkey with ML-DSA migration key
+      services: 20,371 TAO staked, dormant, sixth wallet bound to the new key
+    BRIDGE-WTAO-01:
+      owner: Bridge Operations
+      criticality: critical
+      os: Ethereum bridge wallet
+      services: wTAO mint, redemption and backing
+  users:
+    r.iyer:
+      name: Rhea Iyer
+      dept: Protocol Engineering
+      role: Release Manager
+      mfa: fido2
+      notes: Signs off runtime upgrades and dependency changes
+    j.okafor:
+      name: Jide Okafor
+      dept: Protocol Security
+      role: Security Lead
+      mfa: fido2
+      notes: On call for chain and bridge incidents
+    t.lindqvist:
+      name: Tomas Lindqvist
+      dept: Protocol Engineering
+      role: On-call Protocol Engineer
+      mfa: fido2
+      notes: Authorized to pause block production through governance
+    m.santos:
+      name: Marta Santos
+      dept: Financial Crime
+      role: On-chain Analyst
+      mfa: push
+      notes: Tracks wallet migrations and bridge flows
+    svc-aireview:
+      name: Automated PR Review
+      dept: Protocol Engineering
+      role: Service account
+      mfa: none
+      notes: Advisory automated review on pull requests; findings are not blocking
+  iocs:
+    '5Fq7mXk2Vb9pRt4Ns8LwYc3Hd6Jz1Qg5Tb2Mn9Xr7Kc4Wp3Zs':
+      verdict: compromised
+      note: Synthetic coldkey emptied of 108,064 TAO on its first ever outbound transaction
+      mitre:
+      - T1657
+      - T1098
+    '0x9c4e1d7a2b8f60c3e5a1d9b7f4c2e8a6d0b3f5c7':
+      verdict: malicious
+      note: Synthetic ML-DSA migration key that all six replaced coldkeys now point to
+      mitre:
+      - T1556
+      - T1098
+    'migrate_with_commitment':
+      verdict: suspicious
+      note: Signature-less key-migration call used for all six replacements
+      mitre:
+      - T1556
+    'risc0-zkvm 3.1.0':
+      verdict: compromised
+      note: Proof library pinned by runtime v604 after the upstream forged-receipt advisory
+      mitre:
+      - T1190
+    'chain-monitor.aurelian.internal':
+      verdict: benign
+      note: Normal migration and staking telemetry endpoint
+      mitre: []
+  alerts:
+  - id: ALT-39000
+    title: Six long-dormant coldkeys bound to one new post-quantum key in under three hours
+    source: Chain monitor
+    severity: high
+    entity: CHAIN-MON-01
+    entity_type: host
+    signal: Six migration calls attached the same ML-DSA key to six coldkeys, none of them carrying a signature from the wallet being moved
+    evidence:
+    - 03:07-06:09 six migration calls, each in a different block, all naming the same new key
+    - Five of the six coldkeys had not sent a transaction in over a year
+    - No signature from any of the six existing coldkeys appears in the calls
+    - All six calls came from the same submitting address
+    ground_truth: true_positive
+    attack_type: Signature-less account takeover through key migration
+    arrival_min: 0
+    recommended_action:
+      action: isolate_host
+      target: CHAIN-MON-01
+    mitre:
+    - T1556
+    - T1098
+  - id: ALT-39001
+    title: Migration accepted a proof in place of the wallet signature
+    source: Chain monitor · migration trace
+    severity: critical
+    entity: VERIFIER-ZK-01
+    entity_type: host
+    signal: Each key replacement passed the proof verifier without any signature from the existing coldkey
+    evidence:
+    - Runtime v604 pins risc0-zkvm 3.1.0
+    - Upstream critical advisory of 15 December says 3.1.0 accepts forged receipts for a false statement
+    - Six migration calls, six proofs verified, one key output
+    - Verifier accepts every receipt kind, including the on-chain verifier
+    ground_truth: true_positive
+    attack_type: Proof accepted in place of a signature by a known-vulnerable verifier
+    arrival_min: 4
+    recommended_action:
+      action: isolate_host
+      target: VERIFIER-ZK-01
+    mitre:
+    - T1190
+    - T1556
+  - id: ALT-39002
+    title: First replaced wallet unstaked and swept minutes after the migration call
+    source: Chain monitor
+    severity: critical
+    entity: COLDKEY-5G6X
+    entity_type: host
+    signal: The new key unstaked the whole balance and sent it to one collecting address
+    evidence:
+    - 03:07 COLDKEY-5G6X bound to the new key, then 34,143 TAO unstaked and transferred
+    - 05:03 and 05:29 two more wallets swept, 30,267 TAO and 25,253 TAO
+    - 05:49 and 06:09 the last two swept, 31,430 TAO and 108,064 TAO
+    - Five wallets total 229,157 TAO, about 1.93% of supply
+    ground_truth: true_positive
+    attack_type: Financial theft through a replaced wallet key
+    arrival_min: 8
+    recommended_action:
+      action: isolate_host
+      target: BRIDGE-WTAO-01
+    mitre:
+    - T1657
+    - T1098
+  - id: ALT-39003
+    title: Sixth replaced wallet still holds 20,371 TAO staked with the new key attached
+    source: Chain monitor
+    severity: high
+    entity: COLDKEY-5GYL
+    entity_type: host
+    signal: A sixth migration call attached the same new key but no transfer followed
+    evidence:
+    - 05:27 sixth wallet bound to the same key, 20,371 TAO left staked
+    - Nothing moved from that wallet before block production stopped
+    - Key remains attached and no owner has reported the change
+    - Same submitting address as the five emptied wallets
+    ground_truth: true_positive
+    attack_type: Residual control over a staked wallet
+    arrival_min: 15
+    recommended_action:
+      action: isolate_host
+      target: COLDKEY-5GYL
+    mitre:
+    - T1098
+    - T1556
+  - id: ALT-39004
+    title: Validator operator re-delegated stake from a migrated coldkey
+    source: Chain monitor
+    severity: medium
+    entity: COLDKEY-5GYL
+    entity_type: host
+    signal: A staked wallet changed delegation after a key migration
+    evidence:
+    - Operator confirmed the migration in the public chat channel
+    - Migration call carried the operator's own signature
+    - No outbound transfer followed the change
+    - Wallet appears on the foundation's published migration register
+    ground_truth: false_positive
+    attack_type: Owner-initiated key migration
+    arrival_min: 22
+    recommended_action:
+      action: verify_health
+      target: COLDKEY-5GYL
+    mitre:
+    - T1098
+  - id: ALT-39005
+    title: Migration call volume rises during the documented post-quantum upgrade window
+    source: Chain monitor
+    severity: low
+    entity: CHAIN-MON-01
+    entity_type: host
+    signal: Migration calls are running well above the daily average
+    evidence:
+    - Volume consistent with the published upgrade schedule
+    - Calls carry signatures from the wallets being migrated
+    - No shared destination key across wallets
+    - Documented in the release calendar for the week
+    ground_truth: false_positive
+    attack_type: Documented migration window
+    arrival_min: 30
+    recommended_action:
+      action: verify_health
+      target: CHAIN-MON-01
+    mitre: []

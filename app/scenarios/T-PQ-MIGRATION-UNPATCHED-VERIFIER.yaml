@@ -1,0 +1,220 @@
+# DRAFT pending review — not loaded by the simulator.
+# app/scenarios/__init__.py loads only scenarios.yaml; this file is a standalone draft.
+# Modeled on the 30 December 2026 Bittensor (TAO) takeover, Stage 1: a post-quantum
+# key-migration feature its own documentation called a prototype went to mainnet six
+# days after the pull request opened, merged 34 minutes after an automated review
+# restated VULNERABLE with three high and five medium findings open. Seven runtime
+# upgrades shipped after the 15 December critical forged-receipt advisory, every one
+# still pinning the affected proof verifier; the last went live eight hours before the
+# first wallet was taken over. Fictional network-foundation analog. Detection and
+# analyst context only — no build, proof or deployment procedures.
+# After review, paste this block under `scenarios:` in scenarios.yaml.
+T-PQ-MIGRATION-UNPATCHED-VERIFIER:
+  id: T-PQ-MIGRATION-UNPATCHED-VERIFIER
+  name: Prototype key-migration feature shipped over open findings, on an unpatched verifier
+  company: Aurelian Tensor Network
+  profile: 58 staff foundation · decentralized AI network · consensus runtime releases, zero-knowledge proof verifier, pull-request review with an advisory automated reviewer, on-chain monitoring
+  brief: A critical advisory says the proof library the live runtime pins can accept forged receipts. Since it landed, seven runtime upgrades have shipped and every one still pins the affected version. Separately, the key-migration feature that advisory puts at risk was documented as a prototype, merged 34 minutes after the automated reviewer restated VULNERABLE with eight findings open, and reached mainnet six days after the pull request opened.
+  threat_level: HIGH
+  sla:
+    critical: 45
+    high: 90
+    medium: 180
+    low: 300
+  assets:
+    VERIFIER-ZK-01:
+      owner: Protocol Engineering
+      criticality: critical
+      os: Consensus runtime v604
+      services: Zero-knowledge proof verification, receipt acceptance
+    RUNTIME-REL-01:
+      owner: Protocol Engineering
+      criticality: high
+      os: GitHub Actions release pipeline
+      services: Runtime release, dependency pinning
+    REPO-MIGRATE-01:
+      owner: Protocol Engineering
+      criticality: high
+      os: Git repository
+      services: Key-migration feature, pull-request review
+    DOC-PQ-01:
+      owner: Protocol Engineering
+      criticality: medium
+      os: Documentation site
+      services: Feature status and deployment guidance
+    CHAIN-MON-01:
+      owner: Protocol Security
+      criticality: critical
+      os: Ubuntu 24.04
+      services: Chain monitoring, proof and migration telemetry
+  users:
+    r.iyer:
+      name: Rhea Iyer
+      dept: Protocol Engineering
+      role: Release Manager
+      mfa: fido2
+      notes: Merges runtime releases and approves dependency changes
+    j.okafor:
+      name: Jide Okafor
+      dept: Protocol Security
+      role: Security Lead
+      mfa: fido2
+      notes: Owns dependency advisories and release sign-off
+    t.lindqvist:
+      name: Tomas Lindqvist
+      dept: Protocol Engineering
+      role: Protocol Engineer
+      mfa: fido2
+      notes: Sole author of the key-migration change
+    svc-aireview:
+      name: Automated PR Review
+      dept: Protocol Engineering
+      role: Service account
+      mfa: none
+      notes: Advisory automated reviewer on pull requests; findings are not blocking
+  iocs:
+    'risc0-zkvm 3.1.0':
+      verdict: compromised
+      note: Proof library pinned by runtimes 508, 509 and 600 to 604 after the critical forged-receipt advisory
+      mitre:
+      - T1190
+    'GHSA-pq7k-3m2x-9hwm':
+      verdict: suspicious
+      note: Synthetic stand-in for the critical forged-receipt advisory published 15 December
+      mitre:
+      - T1190
+    'runtime 604 Cargo.lock':
+      verdict: compromised
+      note: Live from 18:59 UTC on 29 December, eight hours before the first wallet takeover
+      mitre:
+      - T1195.002
+    'migrate_with_commitment':
+      verdict: suspicious
+      note: Migration call that accepts a proof instead of the wallet signature
+      mitre:
+      - T1556
+    'docs/guides/post-quantum status page':
+      verdict: benign
+      note: Public documentation page that still labels the feature a prototype
+      mitre: []
+  alerts:
+  - id: ALT-39200
+    title: Critical forged-receipt advisory names the proof library the live runtime pins
+    source: Threat Intel · Vendor advisory
+    severity: high
+    entity: VERIFIER-ZK-01
+    entity_type: host
+    signal: An upstream critical advisory says the proof library in production can verify receipts for a false statement
+    evidence:
+    - Advisory published 23:06 UTC on 15 December, severity critical
+    - Three under-constrained circuits, every receipt kind and the on-chain verifier affected
+    - Fixed version available; a selector check is offered as an interim workaround
+    - Runtime v604 Cargo.lock pins the affected 3.1.0 version
+    ground_truth: true_positive
+    attack_type: Known-vulnerable proof verifier left in production
+    arrival_min: 0
+    recommended_action:
+      action: isolate_host
+      target: VERIFIER-ZK-01
+    mitre:
+    - T1190
+  - id: ALT-39201
+    title: Seven runtime upgrades shipped after the advisory, all pinning the affected verifier
+    source: Release audit
+    severity: high
+    entity: RUNTIME-REL-01
+    entity_type: host
+    signal: Every release since the advisory carries the same affected proof library
+    evidence:
+    - Runtimes 508 on 16 December through 604 on 29 December, all with the affected pin
+    - Moving to the fixed version requires old proofs to be regenerated
+    - Last upgrade went live eight hours before the first wallet takeover
+    - No ticket records a decision to defer the upgrade
+    ground_truth: true_positive
+    attack_type: Unpatched dependency carried through repeated releases
+    arrival_min: 5
+    recommended_action:
+      action: isolate_host
+      target: RUNTIME-REL-01
+    mitre:
+    - T1190
+    - T1195.002
+  - id: ALT-39202
+    title: Key-migration feature merged 34 minutes after automated review restated VULNERABLE
+    source: Release audit · pull request review
+    severity: critical
+    entity: REPO-MIGRATE-01
+    entity_type: host
+    signal: A change that moves wallet control on a proof instead of a signature was merged with review findings still open
+    evidence:
+    - Pull request opened 5 December with one author and no human reviewer
+    - Automated reviewer restated VULNERABLE with three high and five medium findings unaddressed
+    - Merged 34 minutes later on 9 December; live on mainnet 11 December
+    - Feature documentation describes it as a prototype that is not deployable
+    ground_truth: true_positive
+    attack_type: Prototype authentication change shipped over unresolved review findings
+    arrival_min: 9
+    recommended_action:
+      action: rotate_access_key
+      target: REPO-MIGRATE-01
+    mitre:
+    - T1195.002
+  - id: ALT-39203
+    title: Feature documentation still says prototype and not deployable while the feature is live
+    source: Configuration audit · Documentation
+    severity: high
+    entity: DOC-PQ-01
+    entity_type: host
+    signal: The published status of the key-migration feature contradicts its presence on mainnet
+    evidence:
+    - Documentation page last edited before the merge and never updated
+    - Mainnet runtime includes the feature and accepts migration calls
+    - No public advisory or changelog entry mentions the exposure
+    - Same page still tells holders that no migration is required
+    ground_truth: true_positive
+    attack_type: Deployment status contradicts the feature's own release guidance
+    arrival_min: 14
+    recommended_action:
+      action: verify_health
+      target: DOC-PQ-01
+    mitre:
+    - T1195.002
+  - id: ALT-39204
+    title: Interim verifier check rejects seals that do not carry the fixed selector
+    source: Chain monitor
+    severity: medium
+    entity: VERIFIER-ZK-01
+    entity_type: host
+    signal: A rule now rejects proof seals that do not carry the fixed-version selector
+    evidence:
+    - Advisory workaround applied at the verifier entry point
+    - Proofs generated by the affected version are now refused
+    - Some legitimate migration proofs also fail and need regeneration
+    - Change recorded against the incident ticket
+    ground_truth: true_positive
+    attack_type: Interim workaround applied to reject unpatched proof seals
+    arrival_min: 21
+    recommended_action:
+      action: verify_health
+      target: VERIFIER-ZK-01
+    mitre:
+    - T1190
+  - id: ALT-39205
+    title: Approved runtime upgrade restarts validators on the documented schedule
+    source: Release audit
+    severity: low
+    entity: RUNTIME-REL-01
+    entity_type: host
+    signal: Validators restarted during a scheduled runtime upgrade
+    evidence:
+    - Change ticket and release calendar entry both present
+    - Dependency pin unchanged from the previous runtime
+    - No migration calls in the surrounding window
+    - Two approvals recorded, including the release manager
+    ground_truth: false_positive
+    attack_type: Scheduled runtime upgrade
+    arrival_min: 29
+    recommended_action:
+      action: verify_health
+      target: RUNTIME-REL-01
+    mitre: []
